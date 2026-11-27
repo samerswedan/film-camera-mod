@@ -1,0 +1,255 @@
+<h2>Which film look feels right?</h2>
+<p class="subtitle">The same Minecraft scene at the proposed 256×256 photo size, shown first as a plain screenshot and then through four film looks. Pick the color look you like best. The black-and-white one is what B&amp;W film would give you, so tell me if it looks right too.</p>
+
+<div class="section">
+  <div class="label">Before: plain screenshot</div>
+  <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">
+    <canvas id="raw" width="256" height="256" style="width:300px;max-width:100%;border-radius:4px"></canvas>
+    <p style="max-width:340px;margin:0">This is what a camera would save if it just took a screenshot: perfectly clean, flat colors, no texture. Everything below starts from this exact image.</p>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card" data-choice="warm" onclick="toggleSelect(this)">
+    <div class="card-image"><canvas id="warm" width="256" height="256" style="width:100%;display:block"></canvas></div>
+    <div class="card-body">
+      <h3>A. Warm color film</h3>
+      <p>Soft contrast, warm highlights, slightly lifted blacks, fine grain, a red glow around the sun. The classic "nice film photo" look.</p>
+    </div>
+  </div>
+  <div class="card" data-choice="disposable" onclick="toggleSelect(this)">
+    <div class="card-image"><canvas id="disposable" width="256" height="256" style="width:100%;display:block"></canvas></div>
+    <div class="card-body">
+      <h3>B. Disposable camera</h3>
+      <p>Punchy colors with a green tint, dark corners, heavier grain, a light leak on the edge and an orange date stamp.</p>
+    </div>
+  </div>
+  <div class="card" data-choice="expired" onclick="toggleSelect(this)">
+    <div class="card-image"><canvas id="expired" width="256" height="256" style="width:100%;display:block"></canvas></div>
+    <div class="card-body">
+      <h3>C. Old, faded film</h3>
+      <p>Washed-out colors with a pink-magenta cast and faded blacks, like a print that's sat in a shoebox for years.</p>
+    </div>
+  </div>
+  <div class="card" data-choice="bw" onclick="toggleSelect(this)">
+    <div class="card-image"><canvas id="bw" width="256" height="256" style="width:100%;display:block"></canvas></div>
+    <div class="card-body">
+      <h3>D. Black &amp; white film</h3>
+      <p>Strong contrast, darker sky (like a red filter), coarse grain, dark corners. This is the B&amp;W film type.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const W = 256, H = 256;
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- Scene ----------
+  function drawScene(ctx) {
+    const r = rng(42);
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    const set = (x, y, c) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      const i = (y * W + x) * 4;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    };
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const jitter = (c, amt) => { const k = 1 + (r() - 0.5) * amt; return [c[0] * k, c[1] * k, c[2] * k]; };
+
+    // sky
+    const skyTop = [92, 146, 245], skyLow = [176, 210, 255];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) set(x, y, mix(skyTop, skyLow, Math.min(1, y / 130)));
+    // square sun with glow
+    for (let y = 18; y < 62; y++) for (let x = 178; x < 222; x++) {
+      const dx = Math.max(Math.abs(x - 200) - 9, 0), dy = Math.max(Math.abs(y - 40) - 9, 0);
+      const dist = Math.hypot(dx, dy);
+      const i = (y * W + x) * 4, base = [d[i], d[i + 1], d[i + 2]];
+      set(x, y, dist === 0 ? [255, 252, 225] : mix(base, [255, 245, 200], Math.max(0, 1 - dist / 13) * 0.55));
+    }
+    // blocky clouds
+    const clouds = [[20, 22, 40, 8], [28, 16, 20, 6], [110, 34, 46, 8], [122, 28, 22, 6], [236, 14, 30, 7]];
+    for (const [cx, cy, cw, ch] of clouds)
+      for (let y = cy; y < cy + ch; y++) for (let x = cx; x < cx + cw; x++) set(x, y, [248, 250, 255]);
+
+    function block(x0, y0, s, top, side, fog, fogCol) {
+      const tex = Math.max(1, Math.round(s / 8));
+      for (let ty = 0; ty < s; ty += tex) for (let tx = 0; tx < s; tx += tex) {
+        const isTop = ty < Math.max(tex, Math.round(s * 0.25)) || (side !== top && ty < Math.round(s * 0.4) && r() < 0.35);
+        let c = jitter(isTop ? top : side, 0.28);
+        if (fog) c = mix(c, fogCol, fog);
+        for (let yy = 0; yy < tex; yy++) for (let xx = 0; xx < tex; xx++) set(x0 + tx + xx, y0 + ty + yy, c);
+      }
+    }
+    function solid(x0, y0, s, col, fog, fogCol, amt) {
+      const tex = Math.max(1, Math.round(s / 8));
+      for (let ty = 0; ty < s; ty += tex) for (let tx = 0; tx < s; tx += tex) {
+        let c = jitter(col, amt === undefined ? 0.3 : amt);
+        if (fog) c = mix(c, fogCol, fog);
+        for (let yy = 0; yy < tex; yy++) for (let xx = 0; xx < tex; xx++) set(x0 + tx + xx, y0 + ty + yy, c);
+      }
+    }
+
+    const GRASS = [104, 160, 62], DIRT = [134, 96, 67], STONE = [125, 125, 125];
+    const fogCol = [170, 200, 240];
+
+    // far hills
+    let h = 98;
+    for (let x = 0; x < W; x += 4) {
+      h += Math.round((r() - 0.5) * 3) * 4; h = Math.max(82, Math.min(112, h));
+      for (let y = h; y < H; y += 4) block(x, y, 4, y === h ? GRASS : STONE, STONE, 0.62, fogCol);
+    }
+    // mid terrain
+    const mid = [];
+    h = 136;
+    for (let x = 0; x < W; x += 8) {
+      if (r() < 0.4) h += (r() < 0.5 ? -8 : 8);
+      h = Math.max(120, Math.min(152, h));
+      mid.push(h);
+      for (let y = h; y < H; y += 8) block(x, y, 8, GRASS, y === h ? DIRT : (y > h + 16 ? STONE : DIRT), 0.25, fogCol);
+    }
+    // mid trees: poplars (tall narrow, autumn leaves) and an oak
+    const LOG = [109, 85, 50], POP = [[214, 120, 40], [232, 178, 52], [196, 74, 38]];
+    function poplar(col, color) {
+      const gx = col * 8, gy = mid[col];
+      for (let k = 1; k <= 2; k++) solid(gx, gy - k * 8, 8, LOG, 0.25, fogCol);
+      for (let k = 3; k <= 8; k++) solid(gx, gy - k * 8, 8, color, 0.22, fogCol, 0.4);
+      for (let k = 4; k <= 7; k++) { solid(gx - 8, gy - k * 8, 8, color, 0.25, fogCol, 0.4); solid(gx + 8, gy - k * 8, 8, color, 0.25, fogCol, 0.4); }
+    }
+    poplar(4, POP[0]); poplar(9, POP[1]); poplar(13, POP[2]);
+    function oak(col) {
+      const gx = col * 8, gy = mid[col];
+      for (let k = 1; k <= 3; k++) solid(gx, gy - k * 8, 8, LOG, 0.25, fogCol);
+      for (let ky = 3; ky <= 5; ky++) for (let kx = -2; kx <= 2; kx++) {
+        if (ky === 5 && Math.abs(kx) === 2) continue;
+        solid(gx + kx * 8, gy - ky * 8, 8, [58, 122, 40], 0.22, fogCol, 0.45);
+      }
+    }
+    oak(24); oak(29);
+
+    // pond across foreground-middle
+    for (let y = 170; y < 196; y++) for (let x = 120; x < 256; x++) {
+      const t = (y - 170) / 26;
+      let c = mix([92, 140, 235], [52, 92, 200], t);
+      if (r() < 0.06) c = [200, 225, 255];
+      set(x, y, c);
+    }
+
+    // foreground ground
+    h = 196;
+    for (let x = 0; x < W; x += 16) {
+      const gh = x < 120 ? (x < 48 ? 176 : 188) : 208;
+      for (let y = gh; y < H; y += 16) block(x, y, 16, GRASS, DIRT, 0, null);
+      // grass tufts and golden dandelions on top
+      if (r() < 0.6) {
+        const fx = x + 3 + Math.floor(r() * 10);
+        for (let k = 0; k < 6; k++) set(fx + (k % 2), gh - 1 - k, [80, 150, 50]);
+        if (r() < 0.6) for (let yy = -9; yy < -6; yy++) for (let xx = -1; xx < 2; xx++) set(fx + xx, gh + yy, [250, 200, 40]);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // ---------- Film processing ----------
+  function boxBlur(arr, rad) {
+    const out = new Float32Array(arr.length), tmp = new Float32Array(arr.length);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0, n = 0;
+      for (let k = -rad; k <= rad; k++) { const xx = x + k; if (xx >= 0 && xx < W) { s += arr[y * W + xx]; n++; } }
+      tmp[y * W + x] = s / n;
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0, n = 0;
+      for (let k = -rad; k <= rad; k++) { const yy = y + k; if (yy >= 0 && yy < H) { s += tmp[yy * W + x]; n++; } }
+      out[y * W + x] = s / n;
+    }
+    return out;
+  }
+
+  function develop(src, dst, p, seed) {
+    const r = rng(seed);
+    const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r());
+    const s = src.getImageData(0, 0, W, H).data;
+    const N = W * H;
+    let R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
+    for (let i = 0; i < N; i++) { R[i] = s[i * 4] / 255; G[i] = s[i * 4 + 1] / 255; B[i] = s[i * 4 + 2] / 255; }
+
+    if (p.soften) {
+      const bR = boxBlur(R, 1), bG = boxBlur(G, 1), bB = boxBlur(B, 1);
+      for (let i = 0; i < N; i++) { R[i] += (bR[i] - R[i]) * p.soften; G[i] += (bG[i] - G[i]) * p.soften; B[i] += (bB[i] - B[i]) * p.soften; }
+    }
+    if (p.halation) {
+      const m = new Float32Array(N);
+      for (let i = 0; i < N; i++) { const L = 0.3 * R[i] + 0.6 * G[i] + 0.1 * B[i]; m[i] = Math.max(0, L - 0.86) * 7; }
+      const g = boxBlur(boxBlur(m, 5), 5);
+      for (let i = 0; i < N; i++) { R[i] += g[i] * p.halation; G[i] += g[i] * p.halation * 0.35; B[i] += g[i] * p.halation * 0.1; }
+    }
+    for (let i = 0; i < N; i++) {
+      let r0 = R[i], g0 = G[i], b0 = B[i];
+      if (p.mono) { let L = p.mono[0] * r0 + p.mono[1] * g0 + p.mono[2] * b0; if (p.levels) L = Math.min(1, Math.max(0, (L - p.levels[0]) / (p.levels[1] - p.levels[0]))); r0 = g0 = b0 = L; }
+      let L = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+      r0 = L + (r0 - L) * p.sat; g0 = L + (g0 - L) * p.sat; b0 = L + (b0 - L) * p.sat;
+      const curve = v => { v = Math.min(1, Math.max(0, v)); const sm = v * v * (3 - 2 * v); return v + (sm - v) * p.contrast; };
+      r0 = curve(r0); g0 = curve(g0); b0 = curve(b0);
+      L = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+      const ws = (1 - L) * (1 - L), wh = L * L;
+      r0 = (r0 + p.shadow[0] * ws) * (1 + (p.high[0] - 1) * wh);
+      g0 = (g0 + p.shadow[1] * ws) * (1 + (p.high[1] - 1) * wh);
+      b0 = (b0 + p.shadow[2] * ws) * (1 + (p.high[2] - 1) * wh);
+      r0 = p.lift + r0 * (p.fade - p.lift); g0 = p.lift + g0 * (p.fade - p.lift); b0 = p.lift + b0 * (p.fade - p.lift);
+      const x = i % W, y = (i / W) | 0;
+      const dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2), dd = dx * dx + dy * dy;
+      const vig = 1 - p.vignette * Math.pow(dd / 2, 1.2) * 1.6;
+      r0 *= vig; g0 *= vig; b0 *= vig;
+      if (p.leak) {
+        const lk = Math.max(0, 1 - Math.hypot((x - W) / 70, (y - H * 0.3) / 140));
+        r0 += lk * 0.55; g0 += lk * 0.22; b0 += lk * 0.02;
+      }
+      L = Math.min(1, Math.max(0, 0.299 * r0 + 0.587 * g0 + 0.114 * b0));
+      const amp = p.grain * (0.55 + 1.8 * L * (1 - L));
+      const n = gauss() * amp;
+      const cn = p.mono ? 0 : p.grain * 0.35;
+      R[i] = r0 + n + (cn ? gauss() * cn : 0);
+      G[i] = g0 + n + (cn ? gauss() * cn : 0);
+      B[i] = b0 + n + (cn ? gauss() * cn : 0);
+    }
+    const out = dst.createImageData(W, H), o = out.data;
+    for (let i = 0; i < N; i++) {
+      o[i * 4] = Math.round(Math.min(1, Math.max(0, R[i])) * 255);
+      o[i * 4 + 1] = Math.round(Math.min(1, Math.max(0, G[i])) * 255);
+      o[i * 4 + 2] = Math.round(Math.min(1, Math.max(0, B[i])) * 255);
+      o[i * 4 + 3] = 255;
+    }
+    dst.putImageData(out, 0, 0);
+    if (p.date) {
+      dst.save();
+      dst.font = 'bold 11px "Courier New", monospace';
+      dst.fillStyle = 'rgba(255,140,40,0.92)';
+      dst.shadowColor = 'rgba(255,90,0,0.9)'; dst.shadowBlur = 4;
+      dst.fillText("'26 11 27", 172, 244);
+      dst.restore();
+    }
+  }
+
+  const looks = {
+    warm:       { soften: 0.35, halation: 0.9, sat: 0.92, contrast: 0.2, shadow: [0.03, 0.03, 0.0], high: [1.12, 1.03, 0.82], lift: 0.06, fade: 0.97, vignette: 0.35, grain: 0.03 },
+    disposable: { soften: 0.45, halation: 0.25, sat: 1.18, contrast: 0.55, shadow: [-0.02, 0.05, 0.02], high: [1.02, 1.05, 0.92], lift: 0.03, fade: 0.98, vignette: 0.75, grain: 0.06, leak: true, date: true },
+    expired:    { soften: 0.5,  halation: 0.2,  sat: 0.62, contrast: -0.15, shadow: [0.09, 0.02, 0.08], high: [1.05, 0.96, 1.0], lift: 0.14, fade: 0.9, vignette: 0.3, grain: 0.05 },
+    bw:         { soften: 0.3,  halation: 0,    sat: 1, contrast: 0.5, levels: [0.3, 0.8], shadow: [0, 0, 0], high: [1, 1, 1], lift: 0.03, fade: 0.98, vignette: 0.45, grain: 0.04, mono: [0.5, 0.44, 0.06] }
+  };
+
+  const raw = document.getElementById('raw').getContext('2d');
+  drawScene(raw);
+  let seed = 7;
+  for (const id in looks) develop(raw, document.getElementById(id).getContext('2d'), looks[id], seed++);
+})();
+</script>
