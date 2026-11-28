@@ -40,7 +40,7 @@ public final class ServerShotHandler {
 		ServerPlayNetworking.registerGlobalReceiver(ShotChunkPayload.TYPE, (payload, ctx) -> {
 			ServerPlayer player = ctx.player();
 			service.chunk(player.getUUID(), payload.shotId(), payload.index(), payload.data())
-				.ifPresent(pixels -> complete(player, payload.shotId(), pixels));
+				.ifPresent(pixels -> complete(player, pixels));
 		});
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> service.tick(System.currentTimeMillis()));
@@ -48,23 +48,26 @@ public final class ServerShotHandler {
 	}
 
 	/**
-	 * Records a finished shot if the player still holds a camera with room on its roll.
+	 * Records a finished shot if the player still holds a camera with room on its roll. The frame id is
+	 * made here, never taken from the client: the client's shot id only matches chunks to an upload, so a
+	 * modified client can't overwrite another player's photo file.
 	 *
-	 * @return true if the frame was recorded
+	 * @return the new frame's id, or empty if nothing was recorded
 	 */
-	public static boolean complete(ServerPlayer player, UUID shotId, int[] pixels) {
+	public static Optional<UUID> complete(ServerPlayer player, int[] pixels) {
 		ItemStack camera = player.getMainHandItem();
 		if (!(camera.getItem() instanceof CameraItem)) {
-			return false;
+			return Optional.empty();
 		}
 		Optional<FilmRollContents> film = CameraItem.loadedFilm(camera);
 		if (film.isEmpty() || film.get().isFull()) {
-			return false;
+			return Optional.empty();
 		}
-		ServerPhotos.get(player.level().getServer()).saveRaw(shotId, pixels);
-		camera.set(ModComponents.LOADED_FILM, film.get().withFrame(shotId));
+		UUID frameId = UUID.randomUUID();
+		ServerPhotos.get(player.level().getServer()).saveRaw(frameId, pixels);
+		camera.set(ModComponents.LOADED_FILM, film.get().withFrame(frameId));
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
 			SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.6F, 1.8F);
-		return true;
+		return Optional.of(frameId);
 	}
 }

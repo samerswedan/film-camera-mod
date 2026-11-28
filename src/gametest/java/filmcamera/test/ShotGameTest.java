@@ -32,11 +32,8 @@ public class ShotGameTest {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		camera.set(ModComponents.LOADED_FILM, FilmRollContents.empty(FilmType.COLOR, 16));
 		player.setItemInHand(InteractionHand.MAIN_HAND, camera);
-		UUID id = UUID.randomUUID();
+		UUID id = ServerShotHandler.complete(player, pixels()).orElseThrow();
 
-		boolean recorded = ServerShotHandler.complete(player, id, pixels());
-
-		helper.assertTrue(recorded, "shot should be recorded");
 		FilmRollContents film = CameraItem.loadedFilm(player.getMainHandItem()).orElseThrow();
 		helper.assertValueEqual(film.frames(), java.util.List.of(id), "frames");
 		helper.assertTrue(ServerPhotos.get(helper.getLevel().getServer()).hasRaw(id), "raw file saved");
@@ -47,12 +44,7 @@ public class ShotGameTest {
 	public void shotDiscardedWhenCameraSwapped(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-		UUID id = UUID.randomUUID();
-
-		boolean recorded = ServerShotHandler.complete(player, id, pixels());
-
-		helper.assertFalse(recorded, "no camera, no shot");
-		helper.assertFalse(ServerPhotos.get(helper.getLevel().getServer()).hasRaw(id), "nothing saved");
+		helper.assertTrue(ServerShotHandler.complete(player, pixels()).isEmpty(), "no camera, no shot");
 		helper.succeed();
 	}
 
@@ -62,10 +54,24 @@ public class ShotGameTest {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		camera.set(ModComponents.LOADED_FILM, FilmRollContents.empty(FilmType.COLOR, 1).withFrame(UUID.randomUUID()));
 		player.setItemInHand(InteractionHand.MAIN_HAND, camera);
-		UUID id = UUID.randomUUID();
+		helper.assertTrue(ServerShotHandler.complete(player, pixels()).isEmpty(), "full roll");
+		helper.assertValueEqual(CameraItem.loadedFilm(player.getMainHandItem()).orElseThrow().frames().size(), 1, "frames");
+		helper.succeed();
+	}
 
-		helper.assertFalse(ServerShotHandler.complete(player, id, pixels()), "full roll");
-		helper.assertFalse(ServerPhotos.get(helper.getLevel().getServer()).hasRaw(id), "nothing saved");
+	/** Frame ids are made by the server, so a modified client can't aim a shot at someone else's photo file. */
+	@GameTest
+	public void eachShotGetsFreshServerId(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		camera.set(ModComponents.LOADED_FILM, FilmRollContents.empty(FilmType.COLOR, 16));
+		player.setItemInHand(InteractionHand.MAIN_HAND, camera);
+
+		UUID first = ServerShotHandler.complete(player, pixels()).orElseThrow();
+		UUID second = ServerShotHandler.complete(player, pixels()).orElseThrow();
+
+		helper.assertFalse(first.equals(second), "ids differ");
+		helper.assertValueEqual(CameraItem.loadedFilm(player.getMainHandItem()).orElseThrow().frames(), java.util.List.of(first, second), "frames");
 		helper.succeed();
 	}
 }
