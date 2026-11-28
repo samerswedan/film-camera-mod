@@ -151,4 +151,23 @@ class FilmProcessorTest {
 	static double avgCorner(int[] px) {
 		return avgRegion(px, 0, 0, 16);
 	}
+
+	/** Grass, wool and stone in daylight sit around 0.35 luminance; B&W film must keep them grey, not black. */
+	@Test
+	void bwKeepsMinecraftMidtonesOffBlack() {
+		int grey = 0xFF000000 | 0x5A5A5A; // 90/255 ≈ 0.35
+		int[] px = new int[256 * 256];
+		Arrays.fill(px, grey);
+		int[] out = FilmProcessor.develop(px, 256, FilmLook.BLACK_AND_WHITE, 3);
+		long sum = 0;
+		int count = 0;
+		for (int y = 96; y < 160; y++) {
+			for (int x = 96; x < 160; x++) {
+				sum += out[y * 256 + x] & 0xFF;
+				count++;
+			}
+		}
+		double mean = (double) sum / count;
+		assertTrue(mean > 50, "mid-grey developed to " + mean + "/255");
+	}
 }

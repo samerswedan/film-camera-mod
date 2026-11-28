@@ -16,7 +16,8 @@
       "filmcamera.test.client.ItemsLookClientGameTest",
       "filmcamera.test.client.BathsLookClientGameTest",
       "filmcamera.test.client.PhotoViewClientGameTest",
-      "filmcamera.test.client.DarkroomLookClientGameTest"
+      "filmcamera.test.client.DarkroomLookClientGameTest",
+      "filmcamera.test.client.ShootingClientGameTest"
     ]
   }
 }

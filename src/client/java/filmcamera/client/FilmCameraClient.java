@@ -8,6 +8,8 @@ import net.minecraft.world.item.ItemStack;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
+import filmcamera.client.camera.CameraInput;
+import filmcamera.client.camera.ViewfinderOverlay;
 import filmcamera.client.photo.PhotoScreen;
 import filmcamera.client.photo.PhotoTextures;
 import filmcamera.client.print.DarkroomScreen;
@@ -20,6 +22,8 @@ public class FilmCameraClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		PhotoTextures.register();
+		CameraInput.register();
+		ViewfinderOverlay.register();
 		MenuScreens.register(ModMenus.DARKROOM, DarkroomScreen::new);
 
 		// Using a printed photo opens it full-screen. Client-only: nothing to do on the server.

@@ -2,7 +2,12 @@
   "required": true,
   "package": "filmcamera.mixin.client",
   "compatibilityLevel": "JAVA_21",
-  "client": [],
+  "client": [
+    "CameraFovMixin",
+    "FrameEndMixin",
+    "HideHandMixin",
+    "MouseScrollMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
