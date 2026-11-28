@@ -49,8 +49,53 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Client → server: please send this developed photo. */
+	public record PhotoRequestPayload(UUID id) implements CustomPacketPayload {
+		public static final Type<PhotoRequestPayload> TYPE = new Type<>(FilmCamera.id("photo_request"));
+		public static final StreamCodec<ByteBuf, PhotoRequestPayload> CODEC =
+			UUIDUtil.STREAM_CODEC.map(PhotoRequestPayload::new, PhotoRequestPayload::id);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: one piece of a developed photo's PNG. */
+	public record PhotoChunkPayload(UUID id, int index, int total, int totalBytes, byte[] data) implements CustomPacketPayload {
+		public static final Type<PhotoChunkPayload> TYPE = new Type<>(FilmCamera.id("photo_chunk"));
+		public static final StreamCodec<ByteBuf, PhotoChunkPayload> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, PhotoChunkPayload::id,
+			ByteBufCodecs.VAR_INT, PhotoChunkPayload::index,
+			ByteBufCodecs.VAR_INT, PhotoChunkPayload::total,
+			ByteBufCodecs.VAR_INT, PhotoChunkPayload::totalBytes,
+			ByteBufCodecs.byteArray(Chunks.CHUNK_SIZE), PhotoChunkPayload::data,
+			PhotoChunkPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: that photo doesn't exist or isn't developed. */
+	public record PhotoMissingPayload(UUID id) implements CustomPacketPayload {
+		public static final Type<PhotoMissingPayload> TYPE = new Type<>(FilmCamera.id("photo_missing"));
+		public static final StreamCodec<ByteBuf, PhotoMissingPayload> CODEC =
+			UUIDUtil.STREAM_CODEC.map(PhotoMissingPayload::new, PhotoMissingPayload::id);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(ShotBeginPayload.TYPE, ShotBeginPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShotChunkPayload.TYPE, ShotChunkPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PhotoRequestPayload.TYPE, PhotoRequestPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PhotoChunkPayload.TYPE, PhotoChunkPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PhotoMissingPayload.TYPE, PhotoMissingPayload.CODEC);
 	}
 }

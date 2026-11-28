@@ -11,6 +11,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
 import filmcamera.net.ModPayloads;
+import filmcamera.net.PhotoServing;
 import filmcamera.shot.ServerShotHandler;
 import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModComponents;
@@ -43,6 +44,7 @@ public class FilmCamera implements ModInitializer {
 		ModPayloads.register();
 		ServerShotHandler.register();
 		DeveloperInteractions.register();
+		PhotoServing.register();
 		LOGGER.info("Film Camera loaded");
 	}
 }

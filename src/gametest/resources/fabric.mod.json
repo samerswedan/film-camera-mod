@@ -13,7 +13,8 @@
     ],
     "fabric-client-gametest": [
       "filmcamera.test.client.ItemsLookClientGameTest",
-      "filmcamera.test.client.BathsLookClientGameTest"
+      "filmcamera.test.client.BathsLookClientGameTest",
+      "filmcamera.test.client.PhotoViewClientGameTest"
     ]
   }
 }
