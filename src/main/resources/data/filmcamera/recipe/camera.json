@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:stone_button",
+    "G": "minecraft:glass_pane"
+  },
+  "pattern": [
+    "SIB",
+    "IGI"
+  ],
+  "result": {
+    "id": "filmcamera:camera"
+  }
+}

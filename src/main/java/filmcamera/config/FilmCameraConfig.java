@@ -1,0 +1,49 @@
+package filmcamera.config;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+/** Server config, stored as {@code config/filmcamera.json}. */
+public final class FilmCameraConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+	public int shotsPerRoll = 16;
+	public long shotCooldownMillis = 1000;
+	public int maxUploadsPerMinute = 20;
+
+	/** Reads the file, writing defaults if it is missing. Bad JSON falls back to defaults (and leaves the file alone). */
+	public static FilmCameraConfig load(Path file) {
+		FilmCameraConfig config = null;
+		if (Files.exists(file)) {
+			try {
+				config = GSON.fromJson(Files.readString(file), FilmCameraConfig.class);
+			} catch (IOException | JsonParseException e) {
+				config = null;
+			}
+		} else {
+			config = new FilmCameraConfig();
+			try {
+				Files.createDirectories(file.getParent());
+				Files.writeString(file, GSON.toJson(config));
+			} catch (IOException e) {
+				// Running with defaults is fine if the file can't be written.
+			}
+		}
+		if (config == null) {
+			config = new FilmCameraConfig();
+		}
+		config.clamp();
+		return config;
+	}
+
+	private void clamp() {
+		shotsPerRoll = Math.max(1, shotsPerRoll);
+		shotCooldownMillis = Math.max(0, shotCooldownMillis);
+		maxUploadsPerMinute = Math.max(1, maxUploadsPerMinute);
+	}
+}

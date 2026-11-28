@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "filmcamera:block/darkroom_table_top",
+    "side": "filmcamera:block/darkroom_table_side",
+    "bottom": "filmcamera:block/darkroom_table_bottom"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:dried_kelp",
+    "minecraft:iron_nugget",
+    "minecraft:red_dye",
+    "minecraft:green_dye",
+    "minecraft:blue_dye"
+  ],
+  "result": {
+    "id": "filmcamera:color_film_roll",
+    "count": 2
+  }
+}

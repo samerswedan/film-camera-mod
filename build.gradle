@@ -22,7 +22,7 @@ fabricApi {
 		createSourceSet = true
 		modId = "filmcamera-test"
 		enableGameTests = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 		// The owner accepted the Minecraft EULA for local test runs (2026-11-27).
 		eula = true
 	}

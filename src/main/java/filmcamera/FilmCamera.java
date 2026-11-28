@@ -6,17 +6,37 @@ import org.slf4j.LoggerFactory;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+
+import filmcamera.config.FilmCameraConfig;
+import filmcamera.registry.ModBlocks;
+import filmcamera.registry.ModComponents;
+import filmcamera.registry.ModItems;
 
 public class FilmCamera implements ModInitializer {
 	public static final String MOD_ID = "filmcamera";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+	private static FilmCameraConfig config;
+
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
+	/** The loaded config, or defaults if the mod hasn't initialised (e.g. in unit tests). */
+	public static FilmCameraConfig config() {
+		if (config == null) {
+			config = new FilmCameraConfig();
+		}
+		return config;
+	}
+
 	@Override
 	public void onInitialize() {
+		config = FilmCameraConfig.load(FabricLoader.getInstance().getConfigDir().resolve("filmcamera.json"));
+		ModComponents.init();
+		ModBlocks.init();
+		ModItems.init();
 		LOGGER.info("Film Camera loaded");
 	}
 }

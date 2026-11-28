@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:paper",
+    "L": "minecraft:redstone_lamp",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "PLP",
+    "WWW",
+    "W W"
+  ],
+  "result": {
+    "id": "filmcamera:darkroom_table"
+  }
+}

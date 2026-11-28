@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:dried_kelp",
+    "minecraft:iron_nugget"
+  ],
+  "result": {
+    "id": "filmcamera:bw_film_roll",
+    "count": 2
+  }
+}
