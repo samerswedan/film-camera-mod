@@ -1,0 +1,117 @@
+package filmcamera.photo;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.UUID;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import filmcamera.film.FilmLook;
+import filmcamera.photo.PhotoStore.DevelopResult;
+
+class PhotoStoreTest {
+	@TempDir
+	Path dir;
+
+	@Test
+	void rawIsNotServed() {
+		var s = new PhotoStore(dir);
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		assertFalse(s.isDeveloped(id));
+		assertTrue(s.developedPng(id).isEmpty());
+	}
+
+	@Test
+	void developProducesPngAndRemovesRaw() {
+		var s = new PhotoStore(dir);
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		assertEquals(DevelopResult.DEVELOPED, s.develop(id, FilmLook.COLOR_WARM));
+		assertEquals(256 * 256, PhotoImages.decodePng(s.developedPng(id).orElseThrow()).length);
+		assertFalse(Files.exists(dir.resolve("raw").resolve(id + ".png")));
+	}
+
+	@Test
+	void developTwiceIsHarmless() {
+		var s = new PhotoStore(dir);
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		s.develop(id, FilmLook.COLOR_WARM);
+		assertEquals(DevelopResult.ALREADY_DEVELOPED, s.develop(id, FilmLook.COLOR_WARM));
+	}
+
+	@Test
+	void missingRawReportsMissing() {
+		assertEquals(DevelopResult.MISSING, new PhotoStore(dir).develop(UUID.randomUUID(), FilmLook.COLOR_WARM));
+	}
+
+	@Test
+	void corruptRawIsReportedNotThrown() throws IOException {
+		var id = UUID.randomUUID();
+		Files.createDirectories(dir.resolve("raw"));
+		Files.write(dir.resolve("raw").resolve(id + ".png"), new byte[] {1, 2, 3});
+		assertEquals(DevelopResult.CORRUPT, new PhotoStore(dir).develop(id, FilmLook.COLOR_WARM));
+	}
+
+	@Test
+	void storeSurvivesReopen() {
+		var id = UUID.randomUUID();
+		new PhotoStore(dir).saveRaw(id, gray());
+		assertEquals(DevelopResult.DEVELOPED, new PhotoStore(dir).develop(id, FilmLook.BLACK_AND_WHITE));
+		assertTrue(new PhotoStore(dir).isDeveloped(id));
+	}
+
+	@Test
+	void decodeRejectsWrongSize() throws IOException {
+		assertThrows(IllegalArgumentException.class, () -> PhotoImages.decodePng(pngOfSize(100, 100)));
+	}
+
+	@Test
+	void decodeRejectsGarbage() {
+		assertThrows(IllegalArgumentException.class, () -> PhotoImages.decodePng(new byte[] {9, 9, 9}));
+	}
+
+	@Test
+	void encodeDecodeRoundTrip() {
+		int[] px = gray();
+		px[5] = 0xFF123456;
+		assertArrayEquals(px, PhotoImages.decodePng(PhotoImages.encodePng(px)));
+	}
+
+	@Test
+	void developedPhotoUsesTheLook() {
+		var s = new PhotoStore(dir);
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		s.develop(id, FilmLook.BLACK_AND_WHITE);
+		int[] out = PhotoImages.decodePng(s.developedPng(id).orElseThrow());
+		assertFalse(Arrays.equals(gray(), out), "developed photo should differ from the raw capture");
+	}
+
+	static int[] gray() {
+		int[] px = new int[256 * 256];
+		Arrays.fill(px, 0xFF808080);
+		return px;
+	}
+
+	static byte[] pngOfSize(int w, int h) throws IOException {
+		var img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+		var out = new ByteArrayOutputStream();
+		ImageIO.write(img, "png", out);
+		return out.toByteArray();
+	}
+}
