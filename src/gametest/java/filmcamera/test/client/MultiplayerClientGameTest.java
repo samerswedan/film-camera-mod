@@ -240,8 +240,8 @@ public class MultiplayerClientGameTest implements FabricClientGameTest {
 				player.gameMode.useItemOn(player, player.level(), roll, InteractionHand.MAIN_HAND,
 					new BlockHitResult(Vec3.atCenterOf(bath), Direction.UP, bath, false));
 				check(player.getMainHandItem().is(ModItems.DEVELOPED_COLOR_FILM), "the roll developed after the restart");
-				check(ServerPhotos.get(s).isDeveloped(onRoll), "its frame is developed");
 			});
+			server.waitFor(s -> ServerPhotos.get(s).isDeveloped(onRoll), 200);
 		}
 	}
 

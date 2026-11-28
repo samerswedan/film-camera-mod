@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
 import filmcamera.FilmCamera;
@@ -47,6 +48,7 @@ public final class DeveloperInteractions {
 	}
 
 	public static void register() {
+		ServerLifecycleEvents.SERVER_STOPPING.register(ServerPhotos::stop);
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (player.isSpectator()) {
 				return InteractionResult.PASS;
@@ -100,13 +102,13 @@ public final class DeveloperInteractions {
 		ItemStack developed = new ItemStack(ModItems.developedFilm(type));
 		if (film != null) {
 			PhotoStore store = ServerPhotos.get(level.getServer());
-			FilmLook look = FilmLook.forType(type);
-			for (UUID frame : film.frames()) {
-				PhotoStore.DevelopResult result = store.develop(frame, look);
+			// The image processing runs on a background thread; the developed roll is handed over now and
+			// its photos become available to clients as each frame finishes.
+			ServerPhotos.developer(level.getServer()).develop(store, film.frames(), FilmLook.forType(type), (frame, result) -> {
 				if (result == PhotoStore.DevelopResult.MISSING || result == PhotoStore.DevelopResult.CORRUPT) {
 					FilmCamera.LOGGER.warn("Frame {} could not be developed: {}", frame, result);
 				}
-			}
+			});
 			developed.set(ModComponents.FILM_ROLL, film);
 		}
 		exposed.shrink(1);

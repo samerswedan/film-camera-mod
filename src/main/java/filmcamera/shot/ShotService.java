@@ -27,19 +27,11 @@ public final class ShotService {
 
 	/** Starts an upload. Returns false if the roll is full, the player is rate-limited, or the sizes are invalid. */
 	public synchronized boolean begin(UUID player, UUID shotId, int totalChunks, int totalBytes, long now, int shotsLeft) {
-		if (shotsLeft <= 0) {
+		// Check everything cheap first: the buffer is only allocated for an upload that is going ahead.
+		if (shotsLeft <= 0 || !ChunkAssembler.isValidShape(totalChunks, totalBytes) || !guard.tryBegin(player, now)) {
 			return false;
 		}
-		ChunkAssembler assembler;
-		try {
-			assembler = new ChunkAssembler(totalChunks, totalBytes, now);
-		} catch (IllegalArgumentException e) {
-			return false;
-		}
-		if (!guard.tryBegin(player, now)) {
-			return false;
-		}
-		pending.put(player, new Pending(shotId, assembler));
+		pending.put(player, new Pending(shotId, new ChunkAssembler(totalChunks, totalBytes, now)));
 		return true;
 	}
 

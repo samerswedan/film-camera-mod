@@ -18,11 +18,13 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import filmcamera.net.ModPayloads.PhotoChunkPayload;
 import filmcamera.net.ModPayloads.PhotoMissingPayload;
 import filmcamera.net.ModPayloads.PhotoRequestPayload;
+import filmcamera.photo.PhotoDeveloper;
 import filmcamera.photo.ServerPhotos;
 
 /**
  * Sends developed photos to clients that ask for them, a few chunks per player per tick so a wall of
- * photos trickles in instead of flooding the connection. Undeveloped or unknown ids are always "missing".
+ * photos trickles in instead of flooding the connection. A frame still being developed is held until it is
+ * done; undeveloped or unknown ids are always "missing".
  */
 public final class PhotoServing {
 	public static final int CHUNKS_PER_TICK = 4;
@@ -31,6 +33,8 @@ public final class PhotoServing {
 
 	private static final SendQueue<PhotoChunkPayload> QUEUE = new SendQueue<>(CHUNKS_PER_TICK);
 	private static final Map<UUID, Set<UUID>> IN_FLIGHT = new HashMap<>();
+	/** Requests for frames still being developed, answered once they finish. Also counted in IN_FLIGHT. */
+	private static final Map<UUID, Set<UUID>> WAITING = new HashMap<>();
 
 	private PhotoServing() {
 	}
@@ -46,7 +50,13 @@ public final class PhotoServing {
 		if (inFlight.contains(photo) || inFlight.size() >= MAX_IN_FLIGHT) {
 			return;
 		}
-		Optional<byte[]> png = ServerPhotos.get(player.level().getServer()).developedPng(photo);
+		MinecraftServer server = player.level().getServer();
+		Optional<byte[]> png = ServerPhotos.get(server).developedPng(photo);
+		if (png.isEmpty() && ServerPhotos.developer(server).isDeveloping(photo)) {
+			inFlight.add(photo);
+			WAITING.computeIfAbsent(player.getUUID(), p -> new HashSet<>()).add(photo);
+			return;
+		}
 		if (png.isEmpty() || png.get().length > Chunks.MAX_PHOTO_BYTES) {
 			ServerPlayNetworking.send(player, new PhotoMissingPayload(photo));
 			return;
@@ -60,6 +70,7 @@ public final class PhotoServing {
 	}
 
 	private static void tick(MinecraftServer server) {
+		retryFinishedDeveloping(server);
 		for (UUID playerId : QUEUE.playersWithWork()) {
 			ServerPlayer player = server.getPlayerList().getPlayer(playerId);
 			if (player == null) {
@@ -78,8 +89,35 @@ public final class PhotoServing {
 		}
 	}
 
+	/** Answers held requests whose frames have finished developing (or failed to). */
+	private static void retryFinishedDeveloping(MinecraftServer server) {
+		if (WAITING.isEmpty()) {
+			return;
+		}
+		PhotoDeveloper developer = ServerPhotos.developer(server);
+		for (UUID playerId : List.copyOf(WAITING.keySet())) {
+			ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+			if (player == null) {
+				forget(playerId);
+				continue;
+			}
+			Set<UUID> waiting = WAITING.get(playerId);
+			for (UUID photo : List.copyOf(waiting)) {
+				if (!developer.isDeveloping(photo)) {
+					waiting.remove(photo);
+					IN_FLIGHT.getOrDefault(playerId, new HashSet<>()).remove(photo);
+					request(player, photo);
+				}
+			}
+			if (waiting.isEmpty()) {
+				WAITING.remove(playerId);
+			}
+		}
+	}
+
 	private static void forget(UUID player) {
 		QUEUE.clear(player);
 		IN_FLIGHT.remove(player);
+		WAITING.remove(player);
 	}
 }

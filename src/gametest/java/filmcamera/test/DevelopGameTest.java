@@ -98,7 +98,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 400)
 	public void developBwRoll(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -114,8 +114,7 @@ public class DevelopGameTest {
 		helper.assertTrue(held.is(ModItems.DEVELOPED_BW_FILM), "developed film in hand, got " + held);
 		helper.assertValueEqual(held.get(ModComponents.FILM_ROLL).frames(), List.of(a, b), "frames");
 		helper.assertBlockPresent(Blocks.CAULDRON, POS);
-		helper.assertTrue(store.isDeveloped(a) && store.isDeveloped(b), "both frames developed");
-		helper.succeed();
+		helper.succeedWhen(() -> helper.assertTrue(store.isDeveloped(a) && store.isDeveloped(b), "both frames developed"));
 	}
 
 	@GameTest
@@ -132,7 +131,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 400)
 	public void developAfterReloadWorks(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		java.nio.file.Path root = ServerPhotos.root(helper.getLevel().getServer());
@@ -143,12 +142,11 @@ public class DevelopGameTest {
 		use(helper, player, exposedRoll(FilmType.COLOR, List.of(a)));
 
 		helper.assertTrue(player.getMainHandItem().is(ModItems.DEVELOPED_COLOR_FILM), "developed");
-		helper.assertTrue(new PhotoStore(root).isDeveloped(a), "developed file visible to a fresh store");
 		helper.assertBlockProperty(POS, LayeredCauldronBlock.LEVEL, 2);
-		helper.succeed();
+		helper.succeedWhen(() -> helper.assertTrue(new PhotoStore(root).isDeveloped(a), "developed file visible to a fresh store"));
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 400)
 	public void missingFrameStillDevelopsRoll(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -160,8 +158,36 @@ public class DevelopGameTest {
 		use(helper, player, exposedRoll(FilmType.BLACK_AND_WHITE, List.of(present, missing)));
 
 		helper.assertTrue(player.getMainHandItem().is(ModItems.DEVELOPED_BW_FILM), "roll still developed");
-		helper.assertTrue(store.isDeveloped(present), "present frame developed");
-		helper.assertFalse(store.isDeveloped(missing), "missing frame stays missing");
-		helper.succeed();
+		helper.succeedWhen(() -> {
+			helper.assertTrue(store.isDeveloped(present), "present frame developed");
+			helper.assertFalse(store.isDeveloped(missing), "missing frame stays missing");
+		});
+	}
+
+	/** Review finding I1: developing a full roll ran on the server thread and stalled it for ~0.5 s. */
+	@GameTest(maxTicks = 400)
+	public void developingFullRollDoesNotStallTheTick(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
+		List<UUID> frames = new java.util.ArrayList<>();
+		java.util.Random random = new java.util.Random(7);
+		for (int i = 0; i < 16; i++) {
+			int[] px = new int[256 * 256];
+			for (int j = 0; j < px.length; j++) {
+				px[j] = 0xFF000000 | random.nextInt(0xFFFFFF);
+			}
+			UUID id = UUID.randomUUID();
+			store.saveRaw(id, px);
+			frames.add(id);
+		}
+		cauldron(helper, ModBlocks.COLOR_DEVELOPER_CAULDRON, 3);
+
+		long start = System.nanoTime();
+		use(helper, player, exposedRoll(FilmType.COLOR, frames));
+		long millis = (System.nanoTime() - start) / 1_000_000;
+
+		helper.assertTrue(player.getMainHandItem().is(ModItems.DEVELOPED_COLOR_FILM), "developed film handed over at once");
+		helper.assertTrue(millis < 100, "using the bath took " + millis + " ms on the server thread");
+		helper.succeedWhen(() -> helper.assertTrue(frames.stream().allMatch(store::isDeveloped), "all 16 frames developed"));
 	}
 }

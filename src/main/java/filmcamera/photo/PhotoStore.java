@@ -31,7 +31,11 @@ public final class PhotoStore {
 		write(rawPath(id), PhotoImages.encodePng(argb));
 	}
 
-	public synchronized DevelopResult develop(UUID id, FilmLook look) {
+	/**
+	 * Develops one frame. Not synchronized: it runs on the developer thread and takes tens of milliseconds,
+	 * and serving must not wait on it. File writes are atomic moves, so readers never see a partial file.
+	 */
+	public DevelopResult develop(UUID id, FilmLook look) {
 		if (Files.exists(developedPath(id))) {
 			return DevelopResult.ALREADY_DEVELOPED;
 		}

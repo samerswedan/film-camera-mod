@@ -6,7 +6,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
+import java.util.Iterator;
+
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 /** PNG encode/decode for 256x256 photos. Pure Java: no Minecraft imports. */
 public final class PhotoImages {
@@ -15,19 +19,37 @@ public final class PhotoImages {
 	private PhotoImages() {
 	}
 
-	/** Decodes a PNG into opaque ARGB pixels. Throws IllegalArgumentException unless it is a valid 256x256 image. */
+	/**
+	 * Decodes a PNG into opaque ARGB pixels. Throws IllegalArgumentException unless it is a valid 256x256 image.
+	 * The size is read from the header before any pixels are decoded, so a tiny file that claims to be
+	 * enormous is refused without allocating for it.
+	 */
 	public static int[] decodePng(byte[] png) {
 		BufferedImage img;
-		try {
-			img = ImageIO.read(new ByteArrayInputStream(png));
+		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(png))) {
+			Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("png");
+			if (in == null || !readers.hasNext()) {
+				throw new IllegalArgumentException("Not a readable image");
+			}
+			ImageReader reader = readers.next();
+			try {
+				reader.setInput(in, true, true);
+				int width = reader.getWidth(0);
+				int height = reader.getHeight(0);
+				if (width != SIZE || height != SIZE) {
+					throw new IllegalArgumentException("Expected " + SIZE + "x" + SIZE + ", got " + width + "x" + height);
+				}
+				img = reader.read(0);
+			} finally {
+				reader.dispose();
+			}
+		} catch (IllegalArgumentException e) {
+			throw e;
 		} catch (IOException | RuntimeException e) {
 			throw new IllegalArgumentException("Not a readable image", e);
 		}
-		if (img == null) {
+		if (img == null || img.getWidth() != SIZE || img.getHeight() != SIZE) {
 			throw new IllegalArgumentException("Not a readable image");
-		}
-		if (img.getWidth() != SIZE || img.getHeight() != SIZE) {
-			throw new IllegalArgumentException("Expected " + SIZE + "x" + SIZE + ", got " + img.getWidth() + "x" + img.getHeight());
 		}
 		int[] px = img.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
 		for (int i = 0; i < px.length; i++) {

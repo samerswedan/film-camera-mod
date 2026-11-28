@@ -54,6 +54,21 @@ class ShotServiceTest {
 	}
 
 	@Test
+	void rateLimitedBeginsAllocateNothing() {
+		var s = new ShotService(new UploadGuard(1000, 100));
+		assertTrue(s.begin(player, UUID.randomUUID(), Chunks.chunkCount(Chunks.MAX_PHOTO_BYTES), Chunks.MAX_PHOTO_BYTES, 0, 5));
+		var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+		long tid = Thread.currentThread().threadId();
+		long before = threads.getThreadAllocatedBytes(tid);
+		for (int i = 0; i < 200; i++) {
+			assertFalse(s.begin(player, UUID.randomUUID(), Chunks.chunkCount(Chunks.MAX_PHOTO_BYTES), Chunks.MAX_PHOTO_BYTES, 1, 5));
+		}
+		long allocated = threads.getThreadAllocatedBytes(tid) - before;
+		// 200 refused begins at the max size would be ~100 MB if each built its buffer.
+		assertTrue(allocated < 5_000_000, "refused begins allocated " + allocated + " bytes");
+	}
+
+	@Test
 	void rejectsWhenRollFull() {
 		assertFalse(new ShotService(new UploadGuard(0, 100)).begin(player, UUID.randomUUID(), 1, 10, 0, 0));
 	}

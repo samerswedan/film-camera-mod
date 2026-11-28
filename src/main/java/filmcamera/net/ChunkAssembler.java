@@ -15,6 +15,11 @@ public final class ChunkAssembler {
 	private final boolean[] received;
 	private int receivedCount;
 
+	/** Whether a transfer of this shape would be accepted. Allocates nothing. */
+	public static boolean isValidShape(int totalChunks, int totalBytes) {
+		return totalBytes > 0 && totalBytes <= Chunks.MAX_PHOTO_BYTES && totalChunks == Chunks.chunkCount(totalBytes);
+	}
+
 	public ChunkAssembler(int totalChunks, int totalBytes, long startedAtMillis) {
 		if (totalBytes <= 0 || totalBytes > Chunks.MAX_PHOTO_BYTES) {
 			throw new IllegalArgumentException("Bad size: " + totalBytes);
