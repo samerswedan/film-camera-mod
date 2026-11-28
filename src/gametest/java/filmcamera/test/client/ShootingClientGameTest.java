@@ -38,7 +38,7 @@ import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 /**
- * Task 11, Steps 5ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ6, scripted: raise the camera with a real right-click, zoom with the wheel, shoot with
+ * Task 11, Steps 5-6, scripted: raise the camera with a real right-click, zoom with the wheel, shoot with
  * real left-clicks, check the counter and the raw files, try with no film, then develop, print and view
  * a B&W and a color roll. Screenshots task11_* are the record; the raw capture is copied next to them.
  */

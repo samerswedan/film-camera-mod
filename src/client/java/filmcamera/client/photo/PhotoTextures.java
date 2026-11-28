@@ -109,6 +109,11 @@ public final class PhotoTextures {
 		return location;
 	}
 
+	/** Where this photo's download stands. Does not start a request. */
+	public static PhotoCache.State state(UUID id) {
+		return CACHE.state(id);
+	}
+
 	public static void clear() {
 		for (Map<UUID, Identifier> map : List.of(LOADED, NEGATIVES)) {
 			for (Identifier location : map.values()) {

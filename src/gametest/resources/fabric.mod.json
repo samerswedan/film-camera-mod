@@ -19,7 +19,8 @@
       "filmcamera.test.client.PhotoViewClientGameTest",
       "filmcamera.test.client.DarkroomLookClientGameTest",
       "filmcamera.test.client.ShootingClientGameTest",
-      "filmcamera.test.client.FramesAndAlbumClientGameTest"
+      "filmcamera.test.client.FramesAndAlbumClientGameTest",
+      "filmcamera.test.client.MultiplayerClientGameTest"
     ]
   }
 }

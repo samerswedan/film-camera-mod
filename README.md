@@ -4,6 +4,66 @@ A film camera mod for Minecraft **26.3** on **Fabric**. Load a roll of film, sho
 
 The mod is needed on both the server and every player's game.
 
+## How to play
+
+### 1. Make a camera and film
+
+| Item | Recipe |
+|---|---|
+| Film Camera | String, iron ingot, stone button on top; iron ingot, glass pane, iron ingot below |
+| Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
+| Color Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
+| Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
+| Photo Album | Book + leather (shapeless) |
+
+Load film by picking up a roll and clicking it onto the camera in your inventory. Right-click the camera in your inventory with an empty cursor to take the roll out.
+
+### 2. Shoot
+
+- **Right-click** with the camera to raise it to your eye. Right-click again to lower it.
+- **Scroll** to zoom (1× to 4×).
+- **Left-click** to take a photo. The counter at the top right shows how many shots are left (16 per roll).
+
+There is no preview. You find out what you got when you develop the roll.
+
+### 3. Develop
+
+You need sulfur, and cinnabar for color film. Both come from the **sulfur caves added in 26.2**. Those caves only generate in chunks created in 26.2 or later, so on an older world you have to travel to new terrain to find them.
+
+1. Fill a cauldron with water.
+2. Right-click it with **sulfur**. It becomes a black & white developer bath.
+3. For color film, also right-click the bath with **cinnabar**. It becomes a color developer bath.
+4. Right-click the bath with the exposed roll. The roll comes out developed and the bath loses one level.
+
+Black & white film needs the black & white bath, and color film needs the color bath. Breaking a bath gives back the cauldron.
+
+### 4. Print
+
+Right-click a **Darkroom Table**. Put the developed film in the bottom-left slot and paper in the bottom-right slot. The print comes out in the top-right slot. Use the arrows to choose a frame, then press **Print**. Each print uses one paper. Every frame can be printed as many times as you like.
+
+### 5. Show them off
+
+- **Right-click a photo** to look at it full-screen.
+- Put a photo in an **item frame** or **glow item frame**. It fills the frame like a map, and you can turn it by clicking the frame.
+- **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
+- Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back.
+
+### On a server
+
+The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`. Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
+
+## Configuration
+
+`config/filmcamera.json` on the server is created with defaults on first start:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `shotsPerRoll` | `16` | Shots on a newly loaded roll |
+| `shotCooldownMillis` | `1000` | Minimum time between two shots from one player |
+| `maxUploadsPerMinute` | `20` | Most shots one player can upload per minute |
+
+The sulfur and cinnabar items are taken from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can swap them.
+
 ## Building
 
 Needs JDK 25 (set in `gradle.properties` as `org.gradle.java.home`).
