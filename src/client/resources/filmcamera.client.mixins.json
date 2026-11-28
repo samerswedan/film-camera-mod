@@ -5,6 +5,9 @@
   "client": [
     "ArmPoseMixin",
     "CameraFovMixin",
+    "CameraToEyeExtractMixin",
+    "CameraToEyeLayerMixin",
+    "CameraToEyeStateMixin",
     "FrameEndMixin",
     "HeldPhotoRendererMixin",
     "HeldPhotoStateMixin",
