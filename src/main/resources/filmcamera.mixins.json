@@ -2,7 +2,7 @@
   "required": true,
   "package": "filmcamera.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": ["LecternBlockMixin"],
   "injectors": {
     "defaultRequire": 1
   }

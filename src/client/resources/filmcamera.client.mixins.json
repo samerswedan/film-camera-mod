@@ -6,6 +6,7 @@
     "CameraFovMixin",
     "FrameEndMixin",
     "HideHandMixin",
+    "ItemFrameRendererMixin",
     "MouseScrollMixin"
   ],
   "injectors": {

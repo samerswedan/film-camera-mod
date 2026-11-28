@@ -9,6 +9,8 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
+import filmcamera.album.AlbumContents;
+import filmcamera.album.AlbumEntry;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.photo.PhotoData;
@@ -45,5 +47,23 @@ public final class ModCodecs {
 		FILM_TYPE_STREAM, PhotoData::type,
 		PhotoData::new
 	);
+
+	public static final Codec<AlbumEntry> ALBUM_ENTRY = RecordCodecBuilder.create(i -> i.group(
+		PHOTO.fieldOf("photo").forGetter(AlbumEntry::photo),
+		Codec.STRING.optionalFieldOf("caption", "").forGetter(AlbumEntry::caption)
+	).apply(i, AlbumEntry::new));
+
+	public static final Codec<AlbumContents> ALBUM =
+		ALBUM_ENTRY.listOf().xmap(AlbumContents::new, AlbumContents::entries);
+
+	/** Captions are at most 32 characters once sanitized; 64 leaves room without accepting junk. */
+	public static final StreamCodec<ByteBuf, AlbumEntry> ALBUM_ENTRY_STREAM = StreamCodec.composite(
+		PHOTO_STREAM, AlbumEntry::photo,
+		ByteBufCodecs.stringUtf8(AlbumContents.MAX_CAPTION * 2), AlbumEntry::caption,
+		AlbumEntry::new
+	);
+
+	public static final StreamCodec<ByteBuf, AlbumContents> ALBUM_STREAM =
+		ALBUM_ENTRY_STREAM.apply(ByteBufCodecs.list(AlbumContents.MAX)).map(AlbumContents::new, AlbumContents::entries);
 
 }

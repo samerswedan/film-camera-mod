@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 
+import filmcamera.album.AlbumService;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
 import filmcamera.net.ModPayloads;
@@ -49,6 +50,7 @@ public class FilmCamera implements ModInitializer {
 		ServerShotHandler.register();
 		DeveloperInteractions.register();
 		PhotoServing.register();
+		AlbumService.register();
 		LOGGER.info("Film Camera loaded");
 	}
 }

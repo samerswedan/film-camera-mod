@@ -25,5 +25,14 @@
   "filmcamera.darkroom.print": "Print",
   "filmcamera.darkroom.insert_film": "Insert developed film",
   "filmcamera.camera.no_film": "No film in the camera",
-  "filmcamera.camera.roll_full": "The roll is full"
+  "filmcamera.camera.roll_full": "The roll is full",
+  "filmcamera.tooltip.album_photos": "%s / %s photos",
+  "filmcamera.album.title": "Photo Album",
+  "filmcamera.album.add": "Add photo",
+  "filmcamera.album.remove": "Remove",
+  "filmcamera.album.empty": "This album is empty",
+  "filmcamera.album.no_photo": "No photos in your inventory",
+  "filmcamera.album.full": "The album is full",
+  "filmcamera.album.page": "%s / %s",
+  "filmcamera.album.caption_hint": "Caption"
 }

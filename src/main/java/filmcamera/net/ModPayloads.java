@@ -11,6 +11,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
 import filmcamera.FilmCamera;
+import filmcamera.album.AlbumContents;
+import filmcamera.registry.ModCodecs;
 
 /** All custom packets. Registered on both sides at mod init. */
 public final class ModPayloads {
@@ -91,7 +93,62 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Client → server: move the photo in this inventory slot into the held album. */
+	public record AlbumAddPayload(int slot) implements CustomPacketPayload {
+		public static final Type<AlbumAddPayload> TYPE = new Type<>(FilmCamera.id("album_add"));
+		public static final StreamCodec<ByteBuf, AlbumAddPayload> CODEC =
+			ByteBufCodecs.VAR_INT.map(AlbumAddPayload::new, AlbumAddPayload::slot);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: take this photo out of the held album. */
+	public record AlbumRemovePayload(int index) implements CustomPacketPayload {
+		public static final Type<AlbumRemovePayload> TYPE = new Type<>(FilmCamera.id("album_remove"));
+		public static final StreamCodec<ByteBuf, AlbumRemovePayload> CODEC =
+			ByteBufCodecs.VAR_INT.map(AlbumRemovePayload::new, AlbumRemovePayload::index);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: set a caption in the held album. The server sanitizes it. */
+	public record AlbumCaptionPayload(int index, String caption) implements CustomPacketPayload {
+		public static final Type<AlbumCaptionPayload> TYPE = new Type<>(FilmCamera.id("album_caption"));
+		public static final StreamCodec<ByteBuf, AlbumCaptionPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, AlbumCaptionPayload::index,
+			ByteBufCodecs.stringUtf8(AlbumContents.MAX_CAPTION * 2), AlbumCaptionPayload::caption,
+			AlbumCaptionPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: show this album read-only (it is on a lectern). */
+	public record AlbumViewPayload(AlbumContents contents) implements CustomPacketPayload {
+		public static final Type<AlbumViewPayload> TYPE = new Type<>(FilmCamera.id("album_view"));
+		public static final StreamCodec<ByteBuf, AlbumViewPayload> CODEC =
+			ModCodecs.ALBUM_STREAM.map(AlbumViewPayload::new, AlbumViewPayload::contents);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(AlbumAddPayload.TYPE, AlbumAddPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AlbumRemovePayload.TYPE, AlbumRemovePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AlbumCaptionPayload.TYPE, AlbumCaptionPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(AlbumViewPayload.TYPE, AlbumViewPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShotBeginPayload.TYPE, ShotBeginPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ShotChunkPayload.TYPE, ShotChunkPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PhotoRequestPayload.TYPE, PhotoRequestPayload.CODEC);
