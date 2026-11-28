@@ -8,10 +8,12 @@
     "fabric-gametest": [
       "filmcamera.test.SmokeGameTest",
       "filmcamera.test.ItemsGameTest",
-      "filmcamera.test.ShotGameTest"
+      "filmcamera.test.ShotGameTest",
+      "filmcamera.test.DevelopGameTest"
     ],
     "fabric-client-gametest": [
-      "filmcamera.test.client.ItemsLookClientGameTest"
+      "filmcamera.test.client.ItemsLookClientGameTest",
+      "filmcamera.test.client.BathsLookClientGameTest"
     ]
   }
 }

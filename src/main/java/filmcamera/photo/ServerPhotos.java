@@ -1,5 +1,6 @@
 package filmcamera.photo;
 
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -15,7 +16,11 @@ public final class ServerPhotos {
 	}
 
 	public static PhotoStore get(MinecraftServer server) {
-		return STORES.computeIfAbsent(server, s ->
-			new PhotoStore(s.getWorldPath(LevelResource.ROOT).resolve("data").resolve("filmcamera").resolve("photos")));
+		return STORES.computeIfAbsent(server, s -> new PhotoStore(root(s)));
+	}
+
+	/** The photo directory for this server's world. */
+	public static Path root(MinecraftServer server) {
+		return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("filmcamera").resolve("photos");
 	}
 }

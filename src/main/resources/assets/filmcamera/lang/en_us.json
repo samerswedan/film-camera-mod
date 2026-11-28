@@ -9,6 +9,8 @@
   "item.filmcamera.photo": "Photograph",
   "item.filmcamera.album": "Photo Album",
   "block.filmcamera.darkroom_table": "Darkroom Table",
+  "block.filmcamera.bw_developer_cauldron": "Black & White Developer Bath",
+  "block.filmcamera.color_developer_cauldron": "Color Developer Bath",
 
   "filmcamera.film_type.bw": "Black & white",
   "filmcamera.film_type.color": "Color",
@@ -18,5 +20,7 @@
   "filmcamera.tooltip.frames": "%s frames",
   "filmcamera.tooltip.needs_bw_bath": "Develop in a cauldron of water with sulfur",
   "filmcamera.tooltip.needs_color_bath": "Develop in a cauldron of water with sulfur and cinnabar",
-  "filmcamera.tooltip.blank_photo": "Blank"
+  "filmcamera.tooltip.blank_photo": "Blank",
+  "filmcamera.develop.wrong_bath": "This film needs a different bath",
+  "filmcamera.develop.needs_sulfur": "Add sulfur to the water first"
 }
