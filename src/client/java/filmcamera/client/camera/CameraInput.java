@@ -41,7 +41,8 @@ public final class CameraInput {
 			} else {
 				raise(Minecraft.getInstance());
 			}
-			return InteractionResult.SUCCESS;
+			// CONSUME, not SUCCESS: SUCCESS plays the arm swing, which made raising look like swinging the camera up.
+			return InteractionResult.CONSUME;
 		});
 
 		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {

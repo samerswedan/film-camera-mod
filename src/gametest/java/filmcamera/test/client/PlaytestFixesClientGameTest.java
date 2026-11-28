@@ -68,11 +68,15 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> hand(s, loadedCamera()));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("v11_camera_lowered");
-			ctx.runOnClient(mc -> CameraInput.STATE.raise(CameraInput.now() - CameraInputTiming.HALF_RAISE));
-			ctx.takeScreenshot("v11_camera_mid_raise");
-			ctx.runOnClient(mc -> CameraInput.STATE.lower(CameraInput.now()));
-			ctx.waitTicks(10);
+			for (int percent : new int[] {25, 50, 75, 90}) {
+				long into = filmcamera.camera.CameraState.RAISE_MILLIS * percent / 100;
+				ctx.runOnClient(mc -> CameraInput.STATE.raise(CameraInput.now() - into));
+				ctx.takeScreenshot("v11_camera_raise_" + percent);
+				ctx.runOnClient(mc -> CameraInput.STATE.lower(CameraInput.now() - 10_000));
+				ctx.waitTicks(5);
+			}
 			ctx.getInput().pressKey(o -> o.keyUse);
+			check(ctx.computeOnClient(mc -> mc.player.getCurrentSwing() == null), "raising the camera doesn't swing the arm");
 			ctx.waitFor(mc -> CameraInput.STATE.isFullyRaised(CameraInput.now()), 100);
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("v11_viewfinder_opaque");
@@ -120,11 +124,6 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.getInput().pressKey(o -> o.keyUse);
 			ctx.waitFor(mc -> mc.gui.screen() == null, 20);
 		}
-	}
-
-	/** Timings the screenshots aim at. */
-	private static final class CameraInputTiming {
-		static final long HALF_RAISE = filmcamera.camera.CameraState.RAISE_MILLIS / 2;
 	}
 
 	private static ItemStack loadedCamera() {
