@@ -170,4 +170,40 @@ class FilmProcessorTest {
 		double mean = (double) sum / count;
 		assertTrue(mean > 50, "mid-grey developed to " + mean + "/255");
 	}
+
+	private static double centreMean(int argb, FilmLook look) {
+		int[] px = new int[256 * 256];
+		Arrays.fill(px, argb);
+		int[] out = FilmProcessor.develop(px, 256, look, 3);
+		long sum = 0;
+		int count = 0;
+		for (int y = 96; y < 160; y++) {
+			for (int x = 96; x < 160; x++) {
+				sum += out[y * 256 + x] & 0xFF;
+				count++;
+			}
+		}
+		return (double) sum / count;
+	}
+
+	/** Playtest: B&W prints were too dark. A typical in-game midtone (grass, stone) should print as a midtone. */
+	@Test
+	void bwPrintsMinecraftMidtonesAsMidtones() {
+		double mean = centreMean(0xFF5A5A5A, FilmLook.BLACK_AND_WHITE); // 90/255, about 0.35
+		assertTrue(mean >= 105 && mean <= 160, "mid-grey developed to " + mean + "/255");
+	}
+
+	/** Brighter overall must not wash out the shadows: near-black stays deep black. */
+	@Test
+	void bwKeepsDeepBlacks() {
+		double mean = centreMean(0xFF101010, FilmLook.BLACK_AND_WHITE);
+		assertTrue(mean < 25, "near-black developed to " + mean + "/255");
+	}
+
+	/** And bright areas still reach near white, so the contrast stays. */
+	@Test
+	void bwKeepsBrightHighlights() {
+		double mean = centreMean(0xFFD0D0D0, FilmLook.BLACK_AND_WHITE);
+		assertTrue(mean > 220, "light grey developed to " + mean + "/255");
+	}
 }

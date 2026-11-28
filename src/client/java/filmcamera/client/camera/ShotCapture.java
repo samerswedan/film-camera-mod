@@ -21,6 +21,7 @@ import filmcamera.net.Chunks;
 import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.photo.PhotoImages;
+import filmcamera.registry.ModSounds;
 
 /**
  * Takes a shot: hides the HUD (which also hides the hand and the viewfinder), lets frames render clean,
@@ -53,6 +54,7 @@ public final class ShotCapture {
 		if (!CameraInput.STATE.tryShoot(System.currentTimeMillis())) {
 			return;
 		}
+		CameraInput.playLocal(client, ModSounds.SHUTTER);
 		hudWasHidden = client.gui.hud.isHidden();
 		if (!hudWasHidden) {
 			client.gui.hud.toggle();
@@ -83,6 +85,8 @@ public final class ShotCapture {
 				client.gui.hud.toggle();
 			}
 			framesLeft = -1;
+			// The frame is taken: now the shutter blink and, shortly after, the film advance.
+			CameraInput.STATE.shotTaken(CameraInput.now());
 		}
 	}
 

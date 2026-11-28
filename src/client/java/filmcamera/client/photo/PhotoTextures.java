@@ -15,11 +15,14 @@ import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 
 import filmcamera.FilmCamera;
 import filmcamera.net.ModPayloads.PhotoChunkPayload;
 import filmcamera.net.ModPayloads.PhotoMissingPayload;
 import filmcamera.net.ModPayloads.PhotoRequestPayload;
+import filmcamera.photo.PrintFade;
+import filmcamera.photo.SeenPhotos;
 import filmcamera.photo.cache.PhotoCache;
 
 /** Turns downloaded photos into GPU textures. Everything here runs on the render thread. */
@@ -29,6 +32,16 @@ public final class PhotoTextures {
 	private static final PhotoCache CACHE = new PhotoCache();
 	private static final Map<UUID, Identifier> LOADED = new HashMap<>();
 	private static final Map<UUID, Identifier> NEGATIVES = new HashMap<>();
+	private static final Map<UUID, DynamicTexture> TEXTURES = new HashMap<>();
+	private static final Map<UUID, Fade> FADING = new HashMap<>();
+	/** The colour of unexposed print paper, ARGB. */
+	private static final int PAPER = 0xFFF4F0E5;
+	private static final long FADE_STEP_MILLIS = 33;
+	private static SeenPhotos seen;
+
+	/** A print developing in: its finished pixels, and when it started. */
+	private record Fade(int[] photo, long start, long[] lastStep) {
+	}
 
 	private PhotoTextures() {
 	}
@@ -41,8 +54,25 @@ public final class PhotoTextures {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(PhotoTextures::clear));
 	}
 
-	/** The texture for a photo, or the blank-paper placeholder until it has arrived. Asks the server if needed. */
+	/**
+	 * The texture for a photo, or the blank-paper placeholder until it has arrived. Asks the server if needed.
+	 * The first time a print is looked at it develops in over a few seconds.
+	 */
 	public static Identifier get(UUID id) {
+		Identifier location = resolve(id);
+		DynamicTexture texture = TEXTURES.get(id);
+		if (texture != null) {
+			developIn(id, texture);
+		}
+		return location;
+	}
+
+	/** Like {@link #get} but doesn't count as looking at the print, so it won't start developing in. */
+	public static Identifier peek(UUID id) {
+		return resolve(id);
+	}
+
+	private static Identifier resolve(UUID id) {
 		Identifier loaded = LOADED.get(id);
 		if (loaded != null) {
 			return loaded;
@@ -70,7 +100,9 @@ public final class PhotoTextures {
 			try {
 				NativeImage image = NativeImage.read(png.get());
 				location = FilmCamera.id("photo/" + id);
-				Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(() -> "filmcamera photo " + id, image));
+				DynamicTexture texture = new DynamicTexture(() -> "filmcamera photo " + id, image);
+				Minecraft.getInstance().getTextureManager().register(location, texture);
+				TEXTURES.put(id, texture);
 			} catch (IOException e) {
 				FilmCamera.LOGGER.warn("Photo {} arrived but couldn't be read", id, e);
 				location = PLACEHOLDER;
@@ -78,6 +110,47 @@ public final class PhotoTextures {
 		}
 		LOADED.put(id, location);
 		return location;
+	}
+
+	private static void developIn(UUID id, DynamicTexture texture) {
+		Fade fade = FADING.get(id);
+		long now = System.currentTimeMillis();
+		NativeImage image = texture.getPixels();
+		if (fade == null) {
+			if (seenPhotos().isSeen(id) || image == null) {
+				return;
+			}
+			int[] photo = new int[image.getWidth() * image.getHeight()];
+			for (int y = 0, i = 0; y < image.getHeight(); y++) {
+				for (int x = 0; x < image.getWidth(); x++, i++) {
+					photo[i] = image.getPixel(x, y);
+				}
+			}
+			fade = new Fade(photo, now, new long[] {0L});
+			FADING.put(id, fade);
+		}
+		double t = PrintFade.progress(fade.start(), now);
+		if (t < 1 && now - fade.lastStep()[0] < FADE_STEP_MILLIS) {
+			return;
+		}
+		fade.lastStep()[0] = now;
+		for (int y = 0, i = 0; y < image.getHeight(); y++) {
+			for (int x = 0; x < image.getWidth(); x++, i++) {
+				image.setPixel(x, y, PrintFade.blend(fade.photo()[i], PAPER, t));
+			}
+		}
+		texture.upload();
+		if (t >= 1) {
+			FADING.remove(id);
+			seenPhotos().markSeen(id);
+		}
+	}
+
+	private static SeenPhotos seenPhotos() {
+		if (seen == null) {
+			seen = new SeenPhotos(FabricLoader.getInstance().getConfigDir().resolve("filmcamera-seen-photos.txt"));
+		}
+		return seen;
 	}
 
 	/**
@@ -89,7 +162,7 @@ public final class PhotoTextures {
 		if (negative != null) {
 			return negative;
 		}
-		if (get(id).equals(PLACEHOLDER)) {
+		if (resolve(id).equals(PLACEHOLDER)) {
 			return PLACEHOLDER;
 		}
 		Identifier location = PLACEHOLDER;
@@ -123,6 +196,8 @@ public final class PhotoTextures {
 			}
 			map.clear();
 		}
+		TEXTURES.clear();
+		FADING.clear();
 		CACHE.clear();
 	}
 }

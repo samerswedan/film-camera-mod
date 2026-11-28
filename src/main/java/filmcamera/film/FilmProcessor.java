@@ -71,6 +71,9 @@ public final class FilmProcessor {
 				double l = mono[0] * r0 + mono[1] * g0 + mono[2] * b0;
 				if (levels != null) {
 					l = clamp01((l - levels[0]) / (levels[1] - levels[0]));
+					if (levels.length > 2) {
+						l = Math.pow(l, levels[2]);
+					}
 				}
 				r0 = g0 = b0 = l;
 			}

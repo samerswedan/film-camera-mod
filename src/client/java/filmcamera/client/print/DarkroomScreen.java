@@ -68,6 +68,9 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		int frames = PrintService.frameCount(menu.film());
 		previous.active = frames > 1;
 		next.active = frames > 1;
+		// With no film there is nothing to step through, and the arrows would cover the hint text.
+		previous.visible = frames > 0;
+		next.visible = frames > 0;
 		print.active = frames > 0 && menu.getSlot(DarkroomMenu.PAPER_SLOT).getItem().is(Items.PAPER);
 	}
 
@@ -96,7 +99,7 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		int px = x + (imageWidth - PREVIEW) / 2;
 		int py = y + 17;
 		graphics.fill(px - 2, py - 2, px + PREVIEW + 2, py + PREVIEW + 2, 0xFFF4F0E6);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.get(ids.get(selected)), px, py, 0, 0, PREVIEW, PREVIEW, 256, 256, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.peek(ids.get(selected)), px, py, 0, 0, PREVIEW, PREVIEW, 256, 256, 256, 256);
 		graphics.centeredText(font, (selected + 1) + " / " + frames, x + imageWidth / 2, py + PREVIEW + 4, 0xFFE0C0C0);
 
 		// Neighbouring frames as negatives on a film strip: two either side of the selected one.

@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import filmcamera.album.AlbumContents;
 import filmcamera.client.album.AlbumScreen;
 import filmcamera.client.camera.CameraInput;
+import filmcamera.client.camera.RemoteCameraPoses;
 import filmcamera.client.camera.ViewfinderOverlay;
 import filmcamera.client.photo.PhotoScreen;
 import filmcamera.client.photo.PhotoTextures;
@@ -29,6 +30,7 @@ public class FilmCameraClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		PhotoTextures.register();
 		CameraInput.register();
+		RemoteCameraPoses.register();
 		ViewfinderOverlay.register();
 		MenuScreens.register(ModMenus.DARKROOM, DarkroomScreen::new);
 

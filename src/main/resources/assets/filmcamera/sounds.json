@@ -1,0 +1,14 @@
+{
+  "camera.shutter": {
+    "subtitle": "filmcamera.subtitle.shutter",
+    "sounds": [
+      {"name": "minecraft:random/click", "pitch": 1.7, "volume": 0.7}
+    ]
+  },
+  "camera.advance": {
+    "subtitle": "filmcamera.subtitle.advance",
+    "sounds": [
+      {"name": "minecraft:item/crossbow/loading_middle1", "pitch": 1.5, "volume": 0.5}
+    ]
+  }
+}

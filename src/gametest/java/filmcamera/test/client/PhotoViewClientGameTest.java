@@ -39,6 +39,16 @@ public class PhotoViewClientGameTest implements FabricClientGameTest {
 		return px;
 	}
 
+	/** A print seen for the first time develops in over a few seconds of real time; let it finish. */
+	static void waitOutDevelopingIn(ClientGameTestContext ctx) {
+		try {
+			Thread.sleep(filmcamera.photo.PrintFade.FADE_MILLIS + 300);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+		ctx.waitTicks(3);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		UUID color = UUID.randomUUID();
@@ -58,11 +68,13 @@ public class PhotoViewClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForChunksRender();
 
 			ctx.setScreen(() -> new PhotoScreen(color));
-			ctx.waitTicks(40);
+			ctx.waitTicks(10);
+			waitOutDevelopingIn(ctx);
 			ctx.takeScreenshot("task9_color_photo");
 
 			ctx.setScreen(() -> new PhotoScreen(bw));
-			ctx.waitTicks(40);
+			ctx.waitTicks(10);
+			waitOutDevelopingIn(ctx);
 			ctx.takeScreenshot("task9_bw_photo");
 
 			ctx.setScreen(() -> new PhotoScreen(undeveloped));

@@ -35,5 +35,7 @@
   "filmcamera.album.page": "%s / %s",
   "filmcamera.album.caption_hint": "Caption",
   "tag.item.filmcamera.developer_sulfur": "Developer Sulfur",
-  "tag.item.filmcamera.developer_cinnabar": "Developer Cinnabar"
+  "tag.item.filmcamera.developer_cinnabar": "Developer Cinnabar",
+  "filmcamera.subtitle.shutter": "Camera shutter clicks",
+  "filmcamera.subtitle.advance": "Film winds on"
 }
