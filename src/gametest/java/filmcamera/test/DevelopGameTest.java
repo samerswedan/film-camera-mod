@@ -48,6 +48,14 @@ public class DevelopGameTest {
 			new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
 	}
 
+	/**
+	 * Developing runs on a background thread. Wait for it in real time: the gametest server ticks
+	 * unthrottled, so a tick-count timeout says nothing about how long the work has had.
+	 */
+	private static void awaitDeveloping(GameTestHelper helper) {
+		ServerPhotos.developer(helper.getLevel().getServer()).awaitIdle();
+	}
+
 	private static ItemStack exposedRoll(FilmType type, List<UUID> frames) {
 		ItemStack stack = new ItemStack(type == FilmType.COLOR ? ModItems.EXPOSED_COLOR_FILM_ROLL : ModItems.EXPOSED_BW_FILM_ROLL);
 		stack.set(ModComponents.FILM_ROLL, new FilmRollContents(type, frames, 16));
@@ -98,7 +106,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 400)
+	@GameTest
 	public void developBwRoll(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -114,7 +122,9 @@ public class DevelopGameTest {
 		helper.assertTrue(held.is(ModItems.DEVELOPED_BW_FILM), "developed film in hand, got " + held);
 		helper.assertValueEqual(held.get(ModComponents.FILM_ROLL).frames(), List.of(a, b), "frames");
 		helper.assertBlockPresent(Blocks.CAULDRON, POS);
-		helper.succeedWhen(() -> helper.assertTrue(store.isDeveloped(a) && store.isDeveloped(b), "both frames developed"));
+		awaitDeveloping(helper);
+		helper.assertTrue(store.isDeveloped(a) && store.isDeveloped(b), "both frames developed");
+		helper.succeed();
 	}
 
 	@GameTest
@@ -131,7 +141,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 400)
+	@GameTest
 	public void developAfterReloadWorks(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		java.nio.file.Path root = ServerPhotos.root(helper.getLevel().getServer());
@@ -143,10 +153,12 @@ public class DevelopGameTest {
 
 		helper.assertTrue(player.getMainHandItem().is(ModItems.DEVELOPED_COLOR_FILM), "developed");
 		helper.assertBlockProperty(POS, LayeredCauldronBlock.LEVEL, 2);
-		helper.succeedWhen(() -> helper.assertTrue(new PhotoStore(root).isDeveloped(a), "developed file visible to a fresh store"));
+		awaitDeveloping(helper);
+		helper.assertTrue(new PhotoStore(root).isDeveloped(a), "developed file visible to a fresh store");
+		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 400)
+	@GameTest
 	public void missingFrameStillDevelopsRoll(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -158,14 +170,14 @@ public class DevelopGameTest {
 		use(helper, player, exposedRoll(FilmType.BLACK_AND_WHITE, List.of(present, missing)));
 
 		helper.assertTrue(player.getMainHandItem().is(ModItems.DEVELOPED_BW_FILM), "roll still developed");
-		helper.succeedWhen(() -> {
-			helper.assertTrue(store.isDeveloped(present), "present frame developed");
-			helper.assertFalse(store.isDeveloped(missing), "missing frame stays missing");
-		});
+		awaitDeveloping(helper);
+		helper.assertTrue(store.isDeveloped(present), "present frame developed");
+		helper.assertFalse(store.isDeveloped(missing), "missing frame stays missing");
+		helper.succeed();
 	}
 
 	/** Review finding I1: developing a full roll ran on the server thread and stalled it for ~0.5 s. */
-	@GameTest(maxTicks = 400)
+	@GameTest
 	public void developingFullRollDoesNotStallTheTick(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -188,6 +200,8 @@ public class DevelopGameTest {
 
 		helper.assertTrue(player.getMainHandItem().is(ModItems.DEVELOPED_COLOR_FILM), "developed film handed over at once");
 		helper.assertTrue(millis < 100, "using the bath took " + millis + " ms on the server thread");
-		helper.succeedWhen(() -> helper.assertTrue(frames.stream().allMatch(store::isDeveloped), "all 16 frames developed"));
+		awaitDeveloping(helper);
+		helper.assertTrue(frames.stream().allMatch(store::isDeveloped), "all 16 frames developed");
+		helper.succeed();
 	}
 }

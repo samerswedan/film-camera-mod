@@ -46,6 +46,11 @@ public final class PhotoDeveloper implements AutoCloseable {
 		}, executor);
 	}
 
+	/** Blocks until everything queued so far has been developed. */
+	public void awaitIdle() {
+		CompletableFuture.runAsync(() -> { }, executor).join();
+	}
+
 	public boolean isDeveloping(UUID frame) {
 		return developing.contains(frame);
 	}
