@@ -2,6 +2,7 @@ package filmcamera.client.photo;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,7 @@ public final class PhotoTextures {
 
 	private static final PhotoCache CACHE = new PhotoCache();
 	private static final Map<UUID, Identifier> LOADED = new HashMap<>();
+	private static final Map<UUID, Identifier> NEGATIVES = new HashMap<>();
 
 	private PhotoTextures() {
 	}
@@ -78,13 +80,44 @@ public final class PhotoTextures {
 		return location;
 	}
 
-	public static void clear() {
-		for (Identifier location : LOADED.values()) {
-			if (!location.equals(PLACEHOLDER)) {
-				Minecraft.getInstance().getTextureManager().release(location);
-			}
+	/**
+	 * The photo as a film negative (colors inverted), for the darkroom's frame strip. Falls back to the
+	 * placeholder until the photo has arrived.
+	 */
+	public static Identifier negative(UUID id) {
+		Identifier negative = NEGATIVES.get(id);
+		if (negative != null) {
+			return negative;
 		}
-		LOADED.clear();
+		if (get(id).equals(PLACEHOLDER)) {
+			return PLACEHOLDER;
+		}
+		Identifier location = PLACEHOLDER;
+		try {
+			NativeImage image = NativeImage.read(CACHE.png(id).orElseThrow());
+			for (int y = 0; y < image.getHeight(); y++) {
+				for (int x = 0; x < image.getWidth(); x++) {
+					image.setPixel(x, y, image.getPixel(x, y) ^ 0x00FFFFFF);
+				}
+			}
+			location = FilmCamera.id("photo_negative/" + id);
+			Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(() -> "filmcamera negative " + id, image));
+		} catch (IOException | RuntimeException e) {
+			FilmCamera.LOGGER.warn("Couldn't make a negative of photo {}", id, e);
+		}
+		NEGATIVES.put(id, location);
+		return location;
+	}
+
+	public static void clear() {
+		for (Map<UUID, Identifier> map : List.of(LOADED, NEGATIVES)) {
+			for (Identifier location : map.values()) {
+				if (!location.equals(PLACEHOLDER)) {
+					Minecraft.getInstance().getTextureManager().release(location);
+				}
+			}
+			map.clear();
+		}
 		CACHE.clear();
 	}
 }

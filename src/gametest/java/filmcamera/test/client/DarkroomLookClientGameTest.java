@@ -1,0 +1,80 @@
+package filmcamera.test.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+import filmcamera.block.DarkroomTableBlockEntity;
+import filmcamera.film.FilmLook;
+import filmcamera.film.FilmRollContents;
+import filmcamera.film.FilmType;
+import filmcamera.photo.PhotoStore;
+import filmcamera.photo.ServerPhotos;
+import filmcamera.print.DarkroomMenu;
+import filmcamera.registry.ModBlocks;
+import filmcamera.registry.ModComponents;
+import filmcamera.registry.ModItems;
+
+/** Task 10 check: the darkroom screen with a developed color roll, paper, and a frame selected. */
+public class DarkroomLookClientGameTest implements FabricClientGameTest {
+	/** Test card with the sun moved along the sky, so each frame looks different. */
+	static int[] card(int frame) {
+		int[] px = PhotoViewClientGameTest.testCard();
+		for (int y = 0; y < 150; y++) {
+			for (int x = 0; x < 256; x++) {
+				int sunX = 40 + frame * 40;
+				if (Math.hypot(x - sunX, y - 60) < 22) {
+					px[y * 256 + x] = 0xFFFFE080;
+				}
+			}
+		}
+		return px;
+	}
+
+	@Override
+	public void runTest(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext sp = ctx.worldBuilder()
+			.adjustSettings(s -> s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE))
+			.create()) {
+			sp.getServer().runCommand("gamerule send_command_feedback false");
+			sp.getServer().runOnServer(server -> {
+				PhotoStore store = ServerPhotos.get(server);
+				List<UUID> frames = new ArrayList<>();
+				for (int i = 0; i < 5; i++) {
+					UUID id = UUID.randomUUID();
+					store.saveRaw(id, card(i));
+					store.develop(id, FilmLook.COLOR_WARM);
+					frames.add(id);
+				}
+				ItemStack film = new ItemStack(ModItems.DEVELOPED_COLOR_FILM);
+				film.set(ModComponents.FILM_ROLL, new FilmRollContents(FilmType.COLOR, frames, 16));
+				BlockPos pos = new BlockPos(0, -60, -3);
+				var level = server.overworld();
+				level.setBlockAndUpdate(pos, ModBlocks.DARKROOM_TABLE.defaultBlockState());
+				DarkroomTableBlockEntity table = (DarkroomTableBlockEntity) level.getBlockEntity(pos);
+				table.setItem(DarkroomMenu.FILM_SLOT, film);
+				table.setItem(DarkroomMenu.PAPER_SLOT, new ItemStack(Items.PAPER, 8));
+				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+				player.openMenu(table);
+				if (player.containerMenu instanceof DarkroomMenu menu) {
+					menu.clickMenuButton(player, DarkroomMenu.BUTTON_NEXT);
+					menu.clickMenuButton(player, DarkroomMenu.BUTTON_NEXT);
+					menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT);
+				}
+			});
+			ctx.waitTicks(60);
+			ctx.takeScreenshot("task10_darkroom");
+			ctx.setScreen(() -> null);
+		}
+	}
+}

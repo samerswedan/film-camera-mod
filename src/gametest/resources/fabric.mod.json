@@ -9,12 +9,14 @@
       "filmcamera.test.SmokeGameTest",
       "filmcamera.test.ItemsGameTest",
       "filmcamera.test.ShotGameTest",
-      "filmcamera.test.DevelopGameTest"
+      "filmcamera.test.DevelopGameTest",
+      "filmcamera.test.PrintGameTest"
     ],
     "fabric-client-gametest": [
       "filmcamera.test.client.ItemsLookClientGameTest",
       "filmcamera.test.client.BathsLookClientGameTest",
-      "filmcamera.test.client.PhotoViewClientGameTest"
+      "filmcamera.test.client.PhotoViewClientGameTest",
+      "filmcamera.test.client.DarkroomLookClientGameTest"
     ]
   }
 }

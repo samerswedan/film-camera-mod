@@ -1,6 +1,7 @@
 package filmcamera.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 
@@ -9,6 +10,8 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
 import filmcamera.client.photo.PhotoScreen;
 import filmcamera.client.photo.PhotoTextures;
+import filmcamera.client.print.DarkroomScreen;
+import filmcamera.registry.ModMenus;
 import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
@@ -17,6 +20,7 @@ public class FilmCameraClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		PhotoTextures.register();
+		MenuScreens.register(ModMenus.DARKROOM, DarkroomScreen::new);
 
 		// Using a printed photo opens it full-screen. Client-only: nothing to do on the server.
 		UseItemCallback.EVENT.register((player, level, hand) -> {

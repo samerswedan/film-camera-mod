@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 import filmcamera.FilmCamera;
+import filmcamera.block.DarkroomTableBlock;
 import filmcamera.block.DeveloperCauldronBlock;
 import filmcamera.film.FilmType;
 
@@ -20,8 +21,8 @@ public final class ModBlocks {
 	private ModBlocks() {
 	}
 
-	/** Printing station. Plain block for now; its menu arrives in Task 10. */
-	public static final Block DARKROOM_TABLE = register("darkroom_table", Block::new,
+	/** Printing station: developed film + paper → photo prints. */
+	public static final Block DARKROOM_TABLE = register("darkroom_table", DarkroomTableBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).lightLevel(s -> 3));
 
 	/** Water cauldron with sulfur added: develops black & white film. */

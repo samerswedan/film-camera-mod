@@ -13,7 +13,9 @@ import filmcamera.develop.DeveloperInteractions;
 import filmcamera.net.ModPayloads;
 import filmcamera.net.PhotoServing;
 import filmcamera.shot.ServerShotHandler;
+import filmcamera.registry.ModBlockEntities;
 import filmcamera.registry.ModBlocks;
+import filmcamera.registry.ModMenus;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
@@ -40,6 +42,8 @@ public class FilmCamera implements ModInitializer {
 		config = FilmCameraConfig.load(FabricLoader.getInstance().getConfigDir().resolve("filmcamera.json"));
 		ModComponents.init();
 		ModBlocks.init();
+		ModBlockEntities.init();
+		ModMenus.init();
 		ModItems.init();
 		ModPayloads.register();
 		ServerShotHandler.register();

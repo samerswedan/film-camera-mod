@@ -22,5 +22,7 @@
   "filmcamera.tooltip.needs_color_bath": "Develop in a cauldron of water with sulfur and cinnabar",
   "filmcamera.tooltip.blank_photo": "Blank",
   "filmcamera.develop.wrong_bath": "This film needs a different bath",
-  "filmcamera.develop.needs_sulfur": "Add sulfur to the water first"
+  "filmcamera.develop.needs_sulfur": "Add sulfur to the water first",
+  "filmcamera.darkroom.print": "Print",
+  "filmcamera.darkroom.insert_film": "Insert developed film"
 }
