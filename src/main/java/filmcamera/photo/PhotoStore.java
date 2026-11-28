@@ -56,6 +56,10 @@ public final class PhotoStore {
 		return DevelopResult.DEVELOPED;
 	}
 
+	public synchronized boolean hasRaw(UUID id) {
+		return Files.exists(rawPath(id));
+	}
+
 	public synchronized boolean isDeveloped(UUID id) {
 		return Files.exists(developedPath(id));
 	}
