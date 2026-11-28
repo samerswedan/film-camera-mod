@@ -15,7 +15,7 @@ import filmcamera.item.CameraItem;
 
 /**
  * What you see with the camera at your eye: only the square the photo will keep, everything around it
- * black, frame corners, shots left and zoom. It fades in as the camera comes up, the screen blinks black
+ * black, frame corners and shots left. It fades in as the camera comes up, the screen blinks black
  * when the shutter fires, and the hotbar and status bars are hidden while you look through it.
  */
 public final class ViewfinderOverlay {
@@ -112,15 +112,6 @@ public final class ViewfinderOverlay {
 		int textY = y0 + inset + 5;
 		graphics.text(client.font, shots, x1 - inset - 4 - client.font.width(shots), textY, line, true);
 
-		CameraState state = CameraInput.STATE;
-		int barX = x0 + inset + 4;
-		int barW = Math.max(30, side / 6);
-		graphics.fill(barX, textY + 3, barX + barW, textY + 4, 0x80FFFFFF);
-		double t = (state.zoom - CameraState.MIN_ZOOM) / (CameraState.MAX_ZOOM - CameraState.MIN_ZOOM);
-		int knob = barX + (int) Math.round(t * (barW - 3));
-		graphics.fill(knob, textY, knob + 3, textY + 7, line);
-		String zoom = String.format("%.2fx", state.zoom);
-		graphics.text(client.font, zoom, barX + barW + 4, textY, line, true);
 	}
 
 	private static void corner(GuiGraphicsExtractor graphics, int x, int y, int arm, int dx, int dy, int color) {

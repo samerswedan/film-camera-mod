@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import filmcamera.block.DarkroomTableBlockEntity;
 import filmcamera.client.camera.CameraInput;
+import filmcamera.client.photo.PhotoScreen;
 import filmcamera.film.FilmLook;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
@@ -112,6 +113,12 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> mc.player.setXRot(0));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("v11_held_print_one_hand");
+
+			// --- Right-click closes the full view of a print ---
+			ctx.setScreen(() -> new PhotoScreen(photoId));
+			ctx.waitTicks(5);
+			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.waitFor(mc -> mc.gui.screen() == null, 20);
 		}
 	}
 
