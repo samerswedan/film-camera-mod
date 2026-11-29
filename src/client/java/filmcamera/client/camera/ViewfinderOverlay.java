@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -15,7 +16,7 @@ import filmcamera.item.CameraItem;
 
 /**
  * What you see with the camera at your eye: only the square the photo will keep, everything around it
- * black, frame corners and shots left. It fades in as the camera comes up, the screen blinks black
+ * black, seen through the same glass as the spyglass, with frame corners and shots left. It fades in as the camera comes up, the screen blinks black
  * when the shutter fires, and the hotbar and status bars are hidden while you look through it.
  */
 public final class ViewfinderOverlay {
@@ -63,6 +64,12 @@ public final class ViewfinderOverlay {
 		return t * t * (3 - 2 * t);
 	}
 
+	/** Vanilla's spyglass scope: a 16 px wooden frame around 224 px of faintly tinted glass with a blue rim. */
+	private static final Identifier SPYGLASS_SCOPE = Identifier.withDefaultNamespace("textures/misc/spyglass_scope.png");
+	private static final int SCOPE_TEXTURE_SIZE = 256;
+	private static final int SCOPE_GLASS_FROM = 16;
+	private static final int SCOPE_GLASS_SIZE = 224;
+
 	private static int argb(double alpha, int rgb) {
 		return (int) Math.round(Math.clamp(alpha, 0.0, 1.0) * 255) << 24 | rgb;
 	}
@@ -81,15 +88,9 @@ public final class ViewfinderOverlay {
 		graphics.fill(x1, 0, w, h, black);
 		graphics.fill(x0, 0, x1, y0, black);
 		graphics.fill(x0, y1, x1, h, black);
-		// A soft darkening just inside the edge, like the eyepiece.
-		int edge = Math.max(4, side / 40);
-		for (int i = 0; i < edge; i++) {
-			int c = argb(fade * 0.5 * (1.0 - (double) i / edge), 0x000000);
-			graphics.fill(x0 + i, y0 + i, x1 - i, y0 + i + 1, c);
-			graphics.fill(x0 + i, y1 - i - 1, x1 - i, y1 - i, c);
-			graphics.fill(x0 + i, y0 + i + 1, x0 + i + 1, y1 - i - 1, c);
-			graphics.fill(x1 - i - 1, y0 + i + 1, x1 - i, y1 - i - 1, c);
-		}
+		// The glass: the inside of vanilla's spyglass scope, so looking through the camera matches the spyglass.
+		graphics.blit(RenderPipelines.GUI_TEXTURED, SPYGLASS_SCOPE, x0, y0, SCOPE_GLASS_FROM, SCOPE_GLASS_FROM, side, side,
+			SCOPE_GLASS_SIZE, SCOPE_GLASS_SIZE, SCOPE_TEXTURE_SIZE, SCOPE_TEXTURE_SIZE, argb(fade, 0xFFFFFF));
 
 		int line = argb(fade * 0.88, LINE);
 		int inset = Math.max(6, side / 20);
