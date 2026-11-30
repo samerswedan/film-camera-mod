@@ -80,6 +80,15 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> hand(s, loadedCamera()));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("v11_camera_lowered");
+			// Held but not raised, seen from outside: the lens should face where the player looks.
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("v11_camera_lowered_third_person_front");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("v11_camera_lowered_third_person_back");
+			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			ctx.waitTicks(5);
 			for (int percent : new int[] {25, 50, 75, 90}) {
 				long into = filmcamera.camera.CameraState.RAISE_MILLIS * percent / 100;
 				ctx.runOnClient(mc -> CameraInput.STATE.raise(CameraInput.now() - into));
