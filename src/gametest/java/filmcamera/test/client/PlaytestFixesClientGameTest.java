@@ -64,6 +64,18 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.setScreen(() -> null);
 			server.runOnServer(s -> s.overworld().removeBlock(TABLE, false));
 
+			// --- Photo and album icons next to vanilla's book and quill and map ---
+			server.runOnServer(s -> {
+				var inventory = player(s).getInventory();
+				inventory.setItem(1, new ItemStack(ModItems.PHOTO));
+				inventory.setItem(2, new ItemStack(ModItems.ALBUM));
+				inventory.setItem(3, new ItemStack(Items.WRITABLE_BOOK));
+				inventory.setItem(4, new ItemStack(Items.FILLED_MAP));
+				inventory.setItem(5, new ItemStack(Items.BOOK));
+			});
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("v11_item_icons");
+
 			// --- Raising the camera ---
 			server.runOnServer(s -> hand(s, loadedCamera()));
 			ctx.waitTicks(10);
