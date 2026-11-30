@@ -88,7 +88,7 @@ public class MultiplayerClientGameTest implements FabricClientGameTest {
 				});
 				ctx.waitTicks(5);
 				ctx.getInput().holdKey(o -> o.keyUse);
-				ctx.waitTicks(5);
+				ctx.waitFor(mc -> filmcamera.client.camera.CameraInput.STATE.isFullyRaised(filmcamera.client.camera.CameraInput.now()), 100);
 				for (int i = 0; i < 2; i++) {
 					ctx.getInput().pressKey(o -> o.keyAttack);
 					ctx.waitTicks(30);

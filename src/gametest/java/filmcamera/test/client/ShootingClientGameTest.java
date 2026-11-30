@@ -65,7 +65,7 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> hand(s, loadedCamera(FilmType.BLACK_AND_WHITE)));
 			ctx.waitTicks(5);
 			ctx.getInput().holdKey(o -> o.keyUse);
-			ctx.waitTicks(5);
+			ctx.waitFor(mc -> filmcamera.client.camera.CameraInput.STATE.isFullyRaised(filmcamera.client.camera.CameraInput.now()), 100);
 			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.raised), "holding right-click raises the camera");
 			ctx.takeScreenshot("task11_viewfinder");
 			ctx.getInput().scroll(1);
@@ -99,7 +99,7 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			server.runOnServer(s -> hand(s, loadedCamera(FilmType.COLOR)));
 			ctx.waitTicks(5);
 			ctx.getInput().holdKey(o -> o.keyUse);
-			ctx.waitTicks(5);
+			ctx.waitFor(mc -> filmcamera.client.camera.CameraInput.STATE.isFullyRaised(filmcamera.client.camera.CameraInput.now()), 100);
 			ctx.getInput().pressKey(o -> o.keyAttack);
 			ctx.waitTicks(30);
 			ctx.getInput().releaseKey(o -> o.keyUse);

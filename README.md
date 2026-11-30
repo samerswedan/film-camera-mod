@@ -81,21 +81,27 @@ The built mod is in `build/libs/`.
 
 ## Replacing the camera model
 
-The camera ships with a simple placeholder model. You can replace it without touching any code:
+The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, on the ground, in item frames and on shelves, and a **3D model** in your hand and at your eye. Both ship as placeholders, and you can replace them without touching any code:
 
-1. Open `src/main/resources/assets/filmcamera/models/item/camera.json` in [Blockbench](https://www.blockbench.net/) (File → Open Model; it's a **Java Block/Item** model).
-2. Reshape and repaint it.
-3. Export over the same two files:
-   - `assets/filmcamera/models/item/camera.json`: the shape, including how it's held (Blockbench's Display tab)
-   - `assets/filmcamera/textures/item/camera.png`: the texture
-4. Rebuild with `./gradlew build`.
+| What | File | Like vanilla's |
+|---|---|---|
+| 2D icon, 16×16 | `assets/filmcamera/textures/item/camera.png` | `item/spyglass.png` |
+| 3D model | `assets/filmcamera/models/item/camera_in_hand.json` | `item/spyglass_in_hand.json` |
+| 3D model's texture, 16×16 | `assets/filmcamera/textures/item/camera_model.png` | `item/spyglass_model.png` |
 
-`assets/filmcamera/items/camera.json` points the item at the model. You normally don't need to change it.
+(All under `src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
 
-Things to know when designing:
-- Vanilla models are made of **boxes only**. Each box can be rotated in 22.5° steps around one axis. There are no curves and no animation (moving parts would need a library like GeckoLib).
-- Textures at 16×16 or 32×32 match Minecraft's look. The placeholder uses 32×32.
-- Point the **lens toward the model's north side** (−Z in Blockbench). The current display settings assume that, so the lens faces forward when held and outward in an item frame.
+**In Blockbench:**
+1. File → New → **Java Block/Item**. In the project settings, set the texture size to **16 × 16**.
+2. Build from boxes with grid snapping on, so every size and position is a whole pixel. One unit = one pixel of the 16×16 texture, the same as vanilla items.
+3. Point the **lens toward north** (−Z, the side Blockbench labels North). The mod's raise animation and third-person pose assume that.
+4. Paint the texture. Give each face its own pixels with no stretching (Blockbench's auto UV does this). Light comes from the top left, with 3–4 shades per material and no smoothing.
+5. In the **Display** tab, set how it sits in **first person (right hand)**, **third person (right hand)** and **head**. "Head" is where the camera sits at the eye when someone raises it in third person. GUI, ground and frame don't matter: those show the 2D icon. The placeholder's settings are a starting point.
+6. File → Export → **Export Block/Item Model** over `models/item/camera_in_hand.json`. Save the texture over `textures/item/camera_model.png`. Check that the model's texture reads `filmcamera:item/camera_model`.
+7. Draw the 2D icon as a 16×16 PNG with a transparent background, in any pixel editor (Blockbench can paint plain images too). Save it over `textures/item/camera.png`.
+8. Rebuild with `./gradlew build`.
+
+Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
 
 The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table's textures are in `assets/filmcamera/textures/block/`. Paint over any of them the same way.
 
