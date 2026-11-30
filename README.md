@@ -101,7 +101,7 @@ The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (
 
 ## Camera sounds
 
-The shutter and the film advance are recordings of a real camera, three takes of each in `src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in: hum below 300 Hz filtered out, noise reduced, trimmed tight, and normalized to -1 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
+The shutter and the film advance are recordings of a real camera, three takes of each in `src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
 
 To replace them:
 
