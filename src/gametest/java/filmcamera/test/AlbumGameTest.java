@@ -11,7 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -68,6 +70,29 @@ public class AlbumGameTest {
 		helper.assertBlockProperty(POS, LecternBlock.HAS_BOOK, true);
 		LecternBlockEntity lectern = helper.getBlockEntity(POS, LecternBlockEntity.class);
 		helper.assertTrue(lectern.getBook().is(ModItems.ALBUM), "lectern holds the album");
+		helper.assertTrue(player.getMainHandItem().isEmpty(), "album left the hand");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void albumGoesInChiseledBookshelf(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		helper.setBlock(POS, Blocks.CHISELED_BOOKSHELF);
+		BlockPos abs = helper.absolutePos(POS);
+		Direction front = helper.getBlockState(POS).getValue(ChiseledBookShelfBlock.FACING);
+		ItemStack album = albumWith(UUID.randomUUID());
+		player.setItemInHand(InteractionHand.MAIN_HAND, album);
+
+		// Click the top-left slot on the front face.
+		Vec3 hit = Vec3.atCenterOf(abs).relative(front, 0.5).add(0, 0.25, 0);
+		player.gameMode.useItemOn(player, helper.getLevel(), album, InteractionHand.MAIN_HAND, new BlockHitResult(hit, front, abs, false));
+
+		ChiseledBookShelfBlockEntity shelf = helper.getBlockEntity(POS, ChiseledBookShelfBlockEntity.class);
+		boolean shelved = false;
+		for (int slot = 0; slot < shelf.getContainerSize(); slot++) {
+			shelved |= shelf.getItem(slot).is(ModItems.ALBUM);
+		}
+		helper.assertTrue(shelved, "the bookshelf holds the album");
 		helper.assertTrue(player.getMainHandItem().isEmpty(), "album left the hand");
 		helper.succeed();
 	}
