@@ -12,16 +12,17 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
+import filmcamera.FilmCamera;
 import filmcamera.album.AlbumContents;
 import filmcamera.album.AlbumEntry;
 import filmcamera.client.photo.PhotoTextures;
@@ -32,30 +33,36 @@ import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 /**
- * Laid out like the vanilla book and quill: one page of the vanilla book with one photo and its caption,
- * page arrows at the bottom, and the buttons under the book. Editable for an album in hand (add, remove,
- * caption — each change is a request the server checks); read-only for one on a lectern.
+ * A green leather album with brass rings, opened like the vanilla book: one photo per page held by photo
+ * corners, its caption underneath, page arrows at the bottom and the buttons under the album. Editable for
+ * an album in hand (add, remove, caption — each change is a request the server checks); read-only for one
+ * on a lectern.
  */
 public class AlbumScreen extends Screen {
-	// The vanilla book page and where vanilla puts things on it.
-	private static final int BOOK_SIZE = 192;
-	private static final int BOOK_TOP = 2;
-	private static final int TEXT_LEFT = 36;
+	private static final Identifier ALBUM_TEXTURE = FilmCamera.id("textures/gui/album.png");
+	private static final int ALBUM_W = 224;
+	private static final int ALBUM_H = 180;
+	private static final int ALBUM_TOP = 2;
+	// Where things go on the page (the page runs from x 10 to 212, y 8 to 168; the binding takes x 10-17).
+	private static final int TEXT_LEFT = 58;
 	private static final int TEXT_WIDTH = 114;
-	private static final int PAGE_INDICATOR_RIGHT = 148;
-	private static final int PAGE_INDICATOR_Y = 16;
-	private static final int PAGE_BUTTON_Y = 157;
-	private static final int PAGE_BACK_X = 43;
-	private static final int PAGE_FORWARD_X = 116;
+	private static final int PAGE_INDICATOR_RIGHT = 204;
+	private static final int PAGE_INDICATOR_Y = 14;
+	private static final int PAGE_BUTTON_Y = 151;
+	private static final int PAGE_BACK_X = 24;
+	private static final int PAGE_FORWARD_X = 181;
 	private static final int MENU_BUTTON_WIDTH = 98;
 
-	private static final int PHOTO = 96;
-	private static final int BORDER = 3;
-	private static final int PHOTO_Y = 30;
-	private static final int CAPTION_Y = PHOTO_Y + PHOTO + BORDER + 5;
+	private static final int PHOTO = 100;
+	private static final int BORDER = 2;
+	private static final int PHOTO_Y = 26;
+	private static final int CAPTION_Y = PHOTO_Y + PHOTO + BORDER + 6;
 	private static final int CAPTION_LINES = 2;
+	private static final int PHOTO_CORNER = 9;
 	private static final int PRINT = 0xFFFBF9F3;
 	private static final int SHADOW = 0x40000000;
+	private static final int MOUNT = 0xFF1C2318;
+	private static final int MOUNT_EDGE = 0xFF3A4733;
 	private static final int INK = 0xFF000000;
 	private static final int HINT = 0xFF8A8478;
 
@@ -94,15 +101,15 @@ public class AlbumScreen extends Screen {
 	}
 
 	private int left() {
-		return (width - BOOK_SIZE) / 2;
+		return (width - ALBUM_W) / 2;
 	}
 
 	private int top() {
-		return BOOK_TOP;
+		return ALBUM_TOP;
 	}
 
 	private int menuTop() {
-		return top() + BOOK_SIZE + 2;
+		return top() + ALBUM_H + 2;
 	}
 
 	@Override
@@ -229,7 +236,19 @@ public class AlbumScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(graphics, mouseX, mouseY, partialTick);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, BookViewScreen.BOOK_LOCATION, left(), top(), 0, 0, BOOK_SIZE, BOOK_SIZE, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, ALBUM_TEXTURE, left(), top(), 0, 0, ALBUM_W, ALBUM_H, 256, 256);
+	}
+
+	/** Four dark paper corners holding the print onto the page, like an old album. */
+	private static void photoCorners(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1) {
+		for (int i = 0; i < PHOTO_CORNER; i++) {
+			int run = PHOTO_CORNER - i;
+			int colour = i == 0 ? MOUNT_EDGE : MOUNT;
+			graphics.fill(x0, y0 + i, x0 + run, y0 + i + 1, colour);
+			graphics.fill(x1 - run, y0 + i, x1, y0 + i + 1, colour);
+			graphics.fill(x0, y1 - i - 1, x0 + run, y1 - i, colour);
+			graphics.fill(x1 - run, y1 - i - 1, x1, y1 - i, colour);
+		}
 	}
 
 	@Override
@@ -256,6 +275,7 @@ public class AlbumScreen extends Screen {
 		graphics.fill(px - BORDER + 1, py - BORDER + 1, px + PHOTO + BORDER + 1, py + PHOTO + BORDER + 1, SHADOW);
 		graphics.fill(px - BORDER, py - BORDER, px + PHOTO + BORDER, py + PHOTO + BORDER, PRINT);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.get(entry.photo().id()), px, py, 0, 0, PHOTO, PHOTO, 256, 256, 256, 256);
+		photoCorners(graphics, px - BORDER - 1, py - BORDER - 1, px + PHOTO + BORDER + 1, py + PHOTO + BORDER + 1);
 		if (caption != null && caption.getValue().isEmpty() && !caption.isFocused()) {
 			Component hint = Component.translatable("filmcamera.album.caption_hint");
 			graphics.text(font, hint, centre - font.width(hint) / 2, top + CAPTION_Y, HINT, false);
