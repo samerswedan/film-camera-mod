@@ -17,8 +17,8 @@ import filmcamera.net.ModPayloads.CameraRaisedPayload;
 import filmcamera.registry.ModSounds;
 
 /**
- * Right-click raises/lowers the camera; left-click shoots once it is at the eye; scrolling zooms (see the
- * scroll mixin). Also plays the film advance a moment after each shot.
+ * Holding right-click raises the camera and letting go lowers it; left-click shoots once it is at the eye;
+ * scrolling zooms (see the scroll mixin). Also plays the film advance a moment after each shot.
  */
 public final class CameraInput {
 	public static final CameraState STATE = new CameraState();
@@ -36,9 +36,8 @@ public final class CameraInput {
 			if (!level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player.getItemInHand(hand).getItem() instanceof CameraItem)) {
 				return InteractionResult.PASS;
 			}
-			if (STATE.raised) {
-				lower(Minecraft.getInstance());
-			} else {
+			// Held, not toggled: this repeats while right-click is held, and the tick below lowers on release.
+			if (!STATE.raised) {
 				raise(Minecraft.getInstance());
 			}
 			// CONSUME, not SUCCESS: SUCCESS plays the arm swing, which made raising look like swinging the camera up.
@@ -57,7 +56,8 @@ public final class CameraInput {
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (STATE.raised && (client.player == null || !(client.player.getMainHandItem().getItem() instanceof CameraItem))) {
+			if (STATE.raised && (client.player == null || !(client.player.getMainHandItem().getItem() instanceof CameraItem)
+				|| !client.options.keyUse.isDown())) {
 				lower(client);
 			}
 			if (STATE.takeAdvanceDue(now())) {

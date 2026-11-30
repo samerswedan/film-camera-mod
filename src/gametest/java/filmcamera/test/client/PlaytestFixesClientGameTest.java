@@ -87,7 +87,11 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 				ctx.runOnClient(mc -> CameraInput.STATE.lower(CameraInput.now() - 10_000));
 				ctx.waitTicks(5);
 			}
+			// A quick click does not leave the camera up: it is raised only while right-click is held.
 			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.waitTicks(5);
+			check(!ctx.computeOnClient(mc -> CameraInput.STATE.raised), "a click alone does not keep the camera raised");
+			ctx.getInput().holdKey(o -> o.keyUse);
 			check(ctx.computeOnClient(mc -> mc.player.getCurrentSwing() == null), "raising the camera doesn't swing the arm");
 			ctx.waitFor(mc -> CameraInput.STATE.isFullyRaised(CameraInput.now()), 100);
 			ctx.waitTicks(5);
@@ -103,7 +107,7 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("v11_third_person_raised");
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().releaseKey(o -> o.keyUse);
 			ctx.waitTicks(10);
 			check(!ctx.computeOnClient(mc -> CameraInput.STATE.raised), "lowered again");
 

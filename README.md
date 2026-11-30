@@ -20,7 +20,7 @@ Load film by picking up a roll and clicking it onto the camera in your inventory
 
 ### 2. Shoot
 
-- **Right-click** with the camera to raise it to your eye. Right-click again to lower it.
+- **Hold right-click** with the camera to raise it to your eye. Let go to lower it.
 - **Scroll** to zoom (1× to 4×).
 - **Left-click** to take a photo. The counter at the top right shows how many shots are left (16 per roll).
 
@@ -48,7 +48,7 @@ Right-click a **Darkroom Table**. Put the developed film in the bottom-left slot
 - **Right-click a photo** to look at it full-screen.
 - Put a photo in an **item frame** or **glow item frame**. It fills the frame like a map, and you can turn it by clicking the frame.
 - **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
-- Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back.
+- Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back. Albums also go in a **chiseled bookshelf** like any book.
 
 ### On a server
 

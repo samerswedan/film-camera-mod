@@ -87,13 +87,13 @@ public class MultiplayerClientGameTest implements FabricClientGameTest {
 					player(s).setItemInHand(InteractionHand.MAIN_HAND, camera);
 				});
 				ctx.waitTicks(5);
-				ctx.getInput().pressKey(o -> o.keyUse);
+				ctx.getInput().holdKey(o -> o.keyUse);
 				ctx.waitTicks(5);
 				for (int i = 0; i < 2; i++) {
 					ctx.getInput().pressKey(o -> o.keyAttack);
 					ctx.waitTicks(30);
 				}
-				ctx.getInput().pressKey(o -> o.keyUse);
+				ctx.getInput().releaseKey(o -> o.keyUse);
 				server.waitFor(s -> CameraItem.loadedFilm(player(s).getMainHandItem()).map(f -> f.frames().size() == 2).orElse(false), 100);
 				shots = server.computeOnServer(s -> CameraItem.loadedFilm(player(s).getMainHandItem()).orElseThrow().frames());
 				check(server.computeOnServer(s -> shots.stream().allMatch(ServerPhotos.get(s)::hasRaw)), "both shots reached the dedicated server");

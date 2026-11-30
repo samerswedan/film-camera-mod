@@ -64,9 +64,9 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			// --- B&W roll: raise, zoom, shoot three ---
 			server.runOnServer(s -> hand(s, loadedCamera(FilmType.BLACK_AND_WHITE)));
 			ctx.waitTicks(5);
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().holdKey(o -> o.keyUse);
 			ctx.waitTicks(5);
-			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.raised), "right-click raised the camera");
+			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.raised), "holding right-click raises the camera");
 			ctx.takeScreenshot("task11_viewfinder");
 			ctx.getInput().scroll(1);
 			ctx.getInput().scroll(1);
@@ -90,7 +90,7 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("task11_no_film");
 			check(server.computeOnServer(ShootingClientGameTest::rawCount) == 3, "no film writes nothing");
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().releaseKey(o -> o.keyUse);
 
 			// --- Develop in a sulfur bath, print, view ---
 			developPrintAndView(ctx, server, bwCamera, "bw");
@@ -98,11 +98,11 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			// --- Color roll: one shot, sulfur + cinnabar bath ---
 			server.runOnServer(s -> hand(s, loadedCamera(FilmType.COLOR)));
 			ctx.waitTicks(5);
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().holdKey(o -> o.keyUse);
 			ctx.waitTicks(5);
 			ctx.getInput().pressKey(o -> o.keyAttack);
 			ctx.waitTicks(30);
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().releaseKey(o -> o.keyUse);
 			ItemStack colorCamera = server.computeOnServer(s -> player(s).getMainHandItem().copy());
 			check(CameraItem.loadedFilm(colorCamera).orElseThrow().frames().size() == 1, "color shot recorded");
 			developPrintAndView(ctx, server, colorCamera, "color");
