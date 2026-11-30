@@ -10,9 +10,14 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -27,19 +32,32 @@ import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 /**
- * Two photos per page with captions. Editable for an album in hand (add, remove, caption — each change is
- * a request the server checks); read-only for one on a lectern.
+ * Laid out like the vanilla book and quill: one page of the vanilla book with one photo and its caption,
+ * page arrows at the bottom, and the buttons under the book. Editable for an album in hand (add, remove,
+ * caption — each change is a request the server checks); read-only for one on a lectern.
  */
 public class AlbumScreen extends Screen {
-	private static final int PANEL_W = 264;
-	private static final int PANEL_H = 188;
+	// The vanilla book page and where vanilla puts things on it.
+	private static final int BOOK_SIZE = 192;
+	private static final int BOOK_TOP = 2;
+	private static final int TEXT_LEFT = 36;
+	private static final int TEXT_WIDTH = 114;
+	private static final int PAGE_INDICATOR_RIGHT = 148;
+	private static final int PAGE_INDICATOR_Y = 16;
+	private static final int PAGE_BUTTON_Y = 157;
+	private static final int PAGE_BACK_X = 43;
+	private static final int PAGE_FORWARD_X = 116;
+	private static final int MENU_BUTTON_WIDTH = 98;
+
 	private static final int PHOTO = 96;
-	private static final int BORDER = 4;
-	private static final int COVER = 0xFF5A3A22;
-	private static final int PAGE = 0xFFE8DFC8;
-	private static final int PRINT = 0xFFF8F5EE;
-	private static final int SHADOW = 0xFFA89C82;
-	private static final int INK = 0xFF3A2E22;
+	private static final int BORDER = 3;
+	private static final int PHOTO_Y = 30;
+	private static final int CAPTION_Y = PHOTO_Y + PHOTO + BORDER + 5;
+	private static final int CAPTION_LINES = 2;
+	private static final int PRINT = 0xFFFBF9F3;
+	private static final int SHADOW = 0x40000000;
+	private static final int INK = 0xFF000000;
+	private static final int HINT = 0xFF8A8478;
 
 	private final Supplier<AlbumContents> source;
 	private final boolean editable;
@@ -47,7 +65,8 @@ public class AlbumScreen extends Screen {
 	private final Map<Integer, String> pendingCaptions = new HashMap<>();
 	private int page;
 	private List<UUID> shownPhotos = List.of();
-	private Component status = Component.empty();
+	private Button addButton;
+	private EditBox caption;
 
 	private AlbumScreen(Supplier<AlbumContents> source, boolean editable) {
 		super(Component.translatable("filmcamera.album.title"));
@@ -71,23 +90,19 @@ public class AlbumScreen extends Screen {
 	}
 
 	private int pageCount() {
-		return Math.max(1, (contents().entries().size() + 1) / 2);
+		return Math.max(1, contents().entries().size());
 	}
 
 	private int left() {
-		return (width - PANEL_W) / 2;
+		return (width - BOOK_SIZE) / 2;
 	}
 
 	private int top() {
-		return (height - PANEL_H) / 2;
+		return BOOK_TOP;
 	}
 
-	private int photoX(int slot) {
-		return left() + 22 + slot * (PHOTO + 2 * BORDER + 20);
-	}
-
-	private int photoY() {
-		return top() + 22;
+	private int menuTop() {
+		return top() + BOOK_SIZE + 2;
 	}
 
 	@Override
@@ -95,35 +110,38 @@ public class AlbumScreen extends Screen {
 		AlbumContents contents = contents();
 		page = Math.min(page, pageCount() - 1);
 		shownPhotos = photoIds(contents);
-		int bottom = top() + PANEL_H - 24;
+		int left = left();
+		int top = top();
 
-		addRenderableWidget(Button.builder(Component.literal("<"), b -> turn(-1))
-			.bounds(left() + 8, bottom, 20, 16).build()).active = page > 0;
-		addRenderableWidget(Button.builder(Component.literal(">"), b -> turn(1))
-			.bounds(left() + PANEL_W - 28, bottom, 20, 16).build()).active = page < pageCount() - 1;
+		addRenderableWidget(new PageButton(left + PAGE_FORWARD_X, top + PAGE_BUTTON_Y, true, b -> turn(1), true)).visible = page < pageCount() - 1;
+		addRenderableWidget(new PageButton(left + PAGE_BACK_X, top + PAGE_BUTTON_Y, false, b -> turn(-1), true)).visible = page > 0;
 
-		if (!editable) {
-			return;
+		int menuLeft = (width - 200) / 2;
+		if (editable) {
+			addButton = addRenderableWidget(Button.builder(Component.translatable("filmcamera.album.add"), b -> addPhoto())
+				.bounds(menuLeft, menuTop(), MENU_BUTTON_WIDTH, 20).build());
+			updateAddButton();
+			addRenderableWidget(Button.builder(Component.translatable("filmcamera.album.remove"), b -> removePhoto(page))
+				.bounds(menuLeft + 200 - MENU_BUTTON_WIDTH, menuTop(), MENU_BUTTON_WIDTH, 20).build())
+				.active = page < contents.entries().size();
 		}
-		Button add = addRenderableWidget(Button.builder(Component.translatable("filmcamera.album.add"), b -> addPhoto())
-			.bounds(left() + PANEL_W / 2 - 45, bottom, 90, 16).build());
-		add.active = !contents.isFull();
+		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
+			.bounds(menuLeft, editable ? menuTop() + 24 : menuTop(), 200, 20).build());
 
-		for (int slot = 0; slot < 2; slot++) {
-			int index = page * 2 + slot;
-			if (index >= contents.entries().size()) {
-				break;
-			}
-			int x = photoX(slot) - BORDER;
-			int w = PHOTO + 2 * BORDER;
-			EditBox caption = new EditBox(font, x, photoY() + PHOTO + BORDER + 4, w, 14, Component.translatable("filmcamera.album.caption_hint"));
+		if (editable && page < contents.entries().size()) {
+			int index = page;
+			// Typed straight onto the page; the hint is drawn by this screen so it matches the page text.
+			caption = new EditBox(font, left + TEXT_LEFT, top + CAPTION_Y, TEXT_WIDTH, 9, Component.translatable("filmcamera.album.caption_hint"));
+			caption.setBordered(false);
+			caption.setCentered(true);
+			caption.setTextShadow(false);
+			caption.setTextColor(INK);
 			caption.setMaxLength(AlbumContents.MAX_CAPTION);
 			caption.setValue(pendingCaptions.getOrDefault(index, contents.entries().get(index).caption()));
-			caption.setHint(Component.translatable("filmcamera.album.caption_hint"));
 			caption.setResponder(text -> pendingCaptions.put(index, text));
 			addRenderableWidget(caption);
-			addRenderableWidget(Button.builder(Component.translatable("filmcamera.album.remove"), b -> removePhoto(index))
-				.bounds(x, photoY() + PHOTO + BORDER + 20, w, 14).build());
+		} else {
+			caption = null;
 		}
 	}
 
@@ -141,19 +159,34 @@ public class AlbumScreen extends Screen {
 		rebuildWidgets();
 	}
 
-	private void addPhoto() {
-		flushCaptions();
+	/** The first slot holding a print that can go in the album, or -1. */
+	private int photoSlot() {
 		Inventory inventory = minecraft.player.getInventory();
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			if (inventory.getItem(slot).is(ModItems.PHOTO) && inventory.getItem(slot).has(ModComponents.PHOTO)) {
-				ClientPlayNetworking.send(new AlbumAddPayload(slot));
-				status = Component.empty();
-				// Show the page the new photo lands on once the server's update arrives.
-				page = contents().entries().size() / 2;
-				return;
+				return slot;
 			}
 		}
-		status = Component.translatable("filmcamera.album.no_photo");
+		return -1;
+	}
+
+	/** Greyed out, with a reason on hover, when the album is full or there is nothing to add. */
+	private void updateAddButton() {
+		boolean full = contents().isFull();
+		boolean noPhoto = photoSlot() < 0;
+		addButton.active = !full && !noPhoto;
+		addButton.setTooltip(noPhoto && !full ? Tooltip.create(Component.translatable("filmcamera.album.no_photo")) : null);
+	}
+
+	private void addPhoto() {
+		int slot = photoSlot();
+		if (slot < 0) {
+			return;
+		}
+		flushCaptions();
+		ClientPlayNetworking.send(new AlbumAddPayload(slot));
+		// Show the page the new photo lands on once the server's update arrives.
+		page = contents().entries().size();
 	}
 
 	private void removePhoto(int index) {
@@ -182,6 +215,8 @@ public class AlbumScreen extends Screen {
 		if (!photoIds(contents()).equals(shownPhotos)) {
 			pendingCaptions.clear();
 			rebuildWidgets();
+		} else if (addButton != null) {
+			updateAddButton();
 		}
 	}
 
@@ -194,41 +229,43 @@ public class AlbumScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(graphics, mouseX, mouseY, partialTick);
-		int x = left();
-		int y = top();
-		graphics.fill(x, y, x + PANEL_W, y + PANEL_H, COVER);
-		graphics.fill(x + 4, y + 4, x + PANEL_W - 4, y + PANEL_H - 4, PAGE);
-		graphics.fill(x + PANEL_W / 2, y + 20, x + PANEL_W / 2 + 1, y + PANEL_H - 30, SHADOW);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, BookViewScreen.BOOK_LOCATION, left(), top(), 0, 0, BOOK_SIZE, BOOK_SIZE, 256, 256);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		int left = left();
+		int top = top();
 		List<AlbumEntry> entries = contents().entries();
-		Component pageLabel = Component.translatable("filmcamera.album.page", page + 1, pageCount());
-		graphics.text(font, pageLabel, width / 2 - font.width(pageLabel) / 2, top() + 8, INK, false);
-		if (entries.isEmpty()) {
-			Component empty = Component.translatable("filmcamera.album.empty");
-			graphics.text(font, empty, width / 2 - font.width(empty) / 2, photoY() + PHOTO / 2, INK, false);
-		}
-		for (int slot = 0; slot < 2; slot++) {
-			int index = page * 2 + slot;
-			if (index >= entries.size()) {
-				break;
+
+		Component pageLabel = Component.translatable("book.pageIndicator", page + 1, pageCount());
+		graphics.text(font, pageLabel, left + PAGE_INDICATOR_RIGHT - font.width(pageLabel), top + PAGE_INDICATOR_Y, INK, false);
+
+		int centre = left + TEXT_LEFT + TEXT_WIDTH / 2;
+		if (page >= entries.size()) {
+			if (entries.isEmpty()) {
+				Component empty = Component.translatable("filmcamera.album.empty");
+				graphics.text(font, empty, centre - font.width(empty) / 2, top + PHOTO_Y + PHOTO / 2 - 4, INK, false);
 			}
-			AlbumEntry entry = entries.get(index);
-			int px = photoX(slot);
-			int py = photoY();
-			graphics.fill(px - BORDER + 1, py - BORDER + 1, px + PHOTO + BORDER + 1, py + PHOTO + BORDER + 1, SHADOW);
-			graphics.fill(px - BORDER, py - BORDER, px + PHOTO + BORDER, py + PHOTO + BORDER, PRINT);
-			graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.get(entry.photo().id()), px, py, 0, 0, PHOTO, PHOTO, 256, 256, 256, 256);
-			if (!editable) {
-				String caption = font.plainSubstrByWidth(entry.caption(), PHOTO + 2 * BORDER);
-				graphics.text(font, caption, px + PHOTO / 2 - font.width(caption) / 2, py + PHOTO + BORDER + 6, INK, false);
-			}
+			return;
 		}
-		if (!status.getString().isEmpty()) {
-			graphics.centeredText(font, status, width / 2, top() + PANEL_H - 40, 0xFFA03020);
+		AlbumEntry entry = entries.get(page);
+		int px = centre - PHOTO / 2;
+		int py = top + PHOTO_Y;
+		graphics.fill(px - BORDER + 1, py - BORDER + 1, px + PHOTO + BORDER + 1, py + PHOTO + BORDER + 1, SHADOW);
+		graphics.fill(px - BORDER, py - BORDER, px + PHOTO + BORDER, py + PHOTO + BORDER, PRINT);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.get(entry.photo().id()), px, py, 0, 0, PHOTO, PHOTO, 256, 256, 256, 256);
+		if (caption != null && caption.getValue().isEmpty() && !caption.isFocused()) {
+			Component hint = Component.translatable("filmcamera.album.caption_hint");
+			graphics.text(font, hint, centre - font.width(hint) / 2, top + CAPTION_Y, HINT, false);
+		}
+		if (!editable) {
+			List<FormattedCharSequence> lines = font.split(Component.literal(entry.caption()), TEXT_WIDTH);
+			for (int i = 0; i < Math.min(CAPTION_LINES, lines.size()); i++) {
+				FormattedCharSequence line = lines.get(i);
+				graphics.text(font, line, centre - font.width(line) / 2, top + CAPTION_Y + i * 9, INK, false);
+			}
 		}
 	}
 

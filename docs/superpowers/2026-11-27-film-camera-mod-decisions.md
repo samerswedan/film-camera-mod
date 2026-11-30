@@ -64,3 +64,5 @@ Every ruling the builder made for you during the build, plus the review findings
 - M7 a shot completing after a camera swap lands on the camera now in hand
 - M8 album Add takes the first photo in the inventory (no picker)
 - M9 an unknown film-type string in item data throws instead of a DataResult error
+
+- 2026-11-30 (v1.1 playtest): the album screen now looks like the vanilla book and quill, as the user asked. It uses vanilla's own book page texture, page arrows, page-turn sound and "Page X of Y". A vanilla page is only 114 px wide inside, so it holds **one photo per page** instead of the spec's two; an album still holds 16 photos. "Add photo" is greyed out, with a tooltip, when there is no print in the inventory. Before, it showed a red message. Preview: `docs/previews/album-screen.png`.
