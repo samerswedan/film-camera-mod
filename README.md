@@ -99,17 +99,16 @@ Things to know when designing:
 
 The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table's textures are in `assets/filmcamera/textures/block/`. Paint over any of them the same way.
 
-## Using your own camera sounds
+## Camera sounds
 
-The shutter click and the film advance use vanilla Minecraft sounds as placeholders. To use recordings of a real camera:
+The shutter and the film advance are recordings of a real camera, three takes of each in `src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in: hum below 300 Hz filtered out, noise reduced, trimmed tight, and normalized to -1 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
 
-1. Record the shutter and the advance (the lever or wheel winding on) separately. Trim each to just the sound, with a few milliseconds of silence at the start.
+To replace them:
+
+1. Record the shutter and the advance (the lever or wheel winding on) separately, as close to the microphone as you can in a quiet room. Trim each to just the sound, with a few milliseconds of silence at the start.
 2. Export each as **mono OGG Vorbis**, for example from [Audacity](https://www.audacityteam.org/) (Tracks → Mix → Mix Stereo Down to Mono, then File → Export Audio → Ogg Vorbis). Stereo files play at the same volume at any distance, so other players would hear your shutter across the map.
-3. Save them as:
-   - `src/main/resources/assets/filmcamera/sounds/camera/shutter.ogg`
-   - `src/main/resources/assets/filmcamera/sounds/camera/advance.ogg`
-4. In `src/main/resources/assets/filmcamera/sounds.json`, change the two `name`s to `filmcamera:camera/shutter` and `filmcamera:camera/advance`, and set `pitch` and `volume` back to `1.0`. You can list several files under one sound for variety: the game picks one at random each time.
-5. Rebuild with `./gradlew build`.
+3. Overwrite the files above, or add more and list them in `src/main/resources/assets/filmcamera/sounds.json`.
+4. Rebuild with `./gradlew build`.
 
 You hear your own shutter as you click and the advance about a third of a second later. Players near you hear both too.
 
