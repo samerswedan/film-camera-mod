@@ -25,7 +25,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import filmcamera.FilmCamera;
 import filmcamera.album.AlbumContents;
 import filmcamera.album.AlbumEntry;
-import filmcamera.client.photo.PhotoTextures;
+import filmcamera.client.photo.PrintPaper;
 import filmcamera.net.ModPayloads.AlbumAddPayload;
 import filmcamera.net.ModPayloads.AlbumCaptionPayload;
 import filmcamera.net.ModPayloads.AlbumRemovePayload;
@@ -55,13 +55,10 @@ public class AlbumScreen extends Screen {
 	private static final int MENU_BUTTON_WIDTH = 98;
 
 	private static final int PHOTO = 96;
-	private static final int BORDER = 2;
 	private static final int PHOTO_Y = 22;
-	private static final int CAPTION_Y = PHOTO_Y + PHOTO + BORDER + 7;
+	private static final int CAPTION_Y = PHOTO_Y + PHOTO + 9;
 	private static final int CAPTION_LINES = 2;
 	private static final int PHOTO_CORNER = 9;
-	private static final int PRINT = 0xFFFBF9F3;
-	private static final int SHADOW = 0x40000000;
 	private static final int MOUNT = 0xFF1C2318;
 	private static final int MOUNT_EDGE = 0xFF3A4733;
 	private static final int INK = 0xFF000000;
@@ -282,10 +279,9 @@ public class AlbumScreen extends Screen {
 			AlbumEntry entry = entries.get(index);
 			int px = centre - PHOTO / 2;
 			int py = top + PHOTO_Y;
-			graphics.fill(px - BORDER + 1, py - BORDER + 1, px + PHOTO + BORDER + 1, py + PHOTO + BORDER + 1, SHADOW);
-			graphics.fill(px - BORDER, py - BORDER, px + PHOTO + BORDER, py + PHOTO + BORDER, PRINT);
-			graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.get(entry.photo().id()), px, py, 0, 0, PHOTO, PHOTO, 256, 256, 256, 256);
-			photoCorners(graphics, px - BORDER - 1, py - BORDER - 1, px + PHOTO + BORDER + 1, py + PHOTO + BORDER + 1);
+			PrintPaper.draw(graphics, entry.photo().id(), px, py, PHOTO);
+			int margin = PrintPaper.margin(PHOTO);
+			photoCorners(graphics, px - margin - 1, py - margin - 1, px + PHOTO + margin + 1, py + PHOTO + margin + 1);
 
 			EditBox caption = captions[side];
 			if (caption != null) {
