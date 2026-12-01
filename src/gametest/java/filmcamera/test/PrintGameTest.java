@@ -179,6 +179,28 @@ public class PrintGameTest {
 	}
 
 	@GameTest
+	public void leftoverPrintDroppedWhenCreativeInventoryIsFull(GameTestHelper helper) {
+		// Creative's Inventory.add deletes what doesn't fit, so a full creative inventory must not swallow old prints.
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		// The mock player is creative and spawns at world spawn; bring it to the test so drops land near it.
+		player.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(POS.above())));
+		for (int slot = 0; slot < 36; slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+		}
+		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+		ItemStack old = PrintService.print(developedColor(), 2);
+		old.setCount(3);
+		table.setItem(DarkroomTableBlockEntity.LEGACY_PRINT_SLOT, old);
+		table.createMenu(1, player.getInventory(), player);
+		int dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+				player.getBoundingBox().inflate(4)).stream()
+			.filter(e -> e.getItem().is(ModItems.PHOTO)).mapToInt(e -> e.getItem().getCount()).sum();
+		helper.assertValueEqual(dropped, 3, "old prints dropped at the player");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void breakingDropsContents(GameTestHelper helper) {
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
 		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);

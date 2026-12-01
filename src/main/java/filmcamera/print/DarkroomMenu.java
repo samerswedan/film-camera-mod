@@ -107,9 +107,8 @@ public class DarkroomMenu extends AbstractContainerMenu {
 			return;
 		}
 		table.setChanged();
-		if (!serverPlayer.getInventory().add(leftover)) {
-			serverPlayer.drop(leftover, false, Prediction.SERVER_ONLY);
-		}
+		// Not Inventory.add: in creative it deletes whatever doesn't fit. This drops it at the player instead.
+		serverPlayer.getInventory().placeItemBackInInventory(leftover, Prediction.SERVER_ONLY);
 	}
 
 	public int selectedFrame() {
