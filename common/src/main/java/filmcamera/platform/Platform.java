@@ -1,7 +1,6 @@
 package filmcamera.platform;
 
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.List;
 import java.util.ServiceLoader;
 import java.util.function.BiConsumer;
@@ -47,8 +46,8 @@ public interface Platform {
 
 	void send(ServerPlayer player, CustomPacketPayload payload);
 
-	/** The players whose clients are tracking (can see) {@code entity}. */
-	Collection<ServerPlayer> tracking(Entity entity);
+	/** Sends {@code payload} to every player whose client is tracking (can see) {@code entity}, not the entity itself. */
+	void sendToTracking(Entity entity, CustomPacketPayload payload);
 
 	void onServerTickEnd(Consumer<MinecraftServer> listener);
 

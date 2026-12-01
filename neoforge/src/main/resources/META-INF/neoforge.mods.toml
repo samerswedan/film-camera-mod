@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "filmcamera"
+version = "${version}"
+displayName = "Film Camera"
+authors = "Samer Swedan"
+description = "A film camera for Minecraft: shoot a roll, develop it with sulfur from the sulfur caves, print it in a darkroom and hang your photos."
+iconFile = "assets/filmcamera/icon.png"
+
+[[mixins]]
+config = "filmcamera.mixins.json"
+
+[[mixins]]
+config = "filmcamera.client.mixins.json"
+
+[[dependencies.filmcamera]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.filmcamera]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,26.4)"
+ordering = "NONE"
+side = "BOTH"

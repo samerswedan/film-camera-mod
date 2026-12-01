@@ -43,9 +43,7 @@ public final class CameraPoseSync {
 		boolean allowed = raised && player.getMainHandItem().getItem() instanceof CameraItem;
 		boolean changed = allowed ? RAISED.add(player.getUUID()) : RAISED.remove(player.getUUID());
 		if (changed) {
-			for (ServerPlayer viewer : Platform.get().tracking(player)) {
-				Platform.get().send(viewer, new CameraPosePayload(player.getId(), allowed));
-			}
+			Platform.get().sendToTracking(player, new CameraPosePayload(player.getId(), allowed));
 		}
 	}
 

@@ -1,7 +1,6 @@
 package filmcamera.fabric;
 
 import java.nio.file.Path;
-import java.util.Collection;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -60,8 +59,8 @@ public final class FabricPlatform implements Platform {
 	}
 
 	@Override
-	public Collection<ServerPlayer> tracking(Entity entity) {
-		return PlayerLookup.tracking(entity);
+	public void sendToTracking(Entity entity, CustomPacketPayload payload) {
+		PlayerLookup.tracking(entity).forEach(viewer -> ServerPlayNetworking.send(viewer, payload));
 	}
 
 	@Override
