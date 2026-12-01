@@ -8,11 +8,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
 import filmcamera.FilmCamera;
 import filmcamera.album.AlbumContents;
 import filmcamera.registry.ModCodecs;
+import filmcamera.platform.Platform;
 
 /** All custom packets. Registered on both sides at mod init. */
 public final class ModPayloads {
@@ -172,16 +172,16 @@ public final class ModPayloads {
 	}
 
 	public static void register() {
-		PayloadTypeRegistry.serverboundPlay().register(CameraRaisedPayload.TYPE, CameraRaisedPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(CameraPosePayload.TYPE, CameraPosePayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(AlbumAddPayload.TYPE, AlbumAddPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(AlbumRemovePayload.TYPE, AlbumRemovePayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(AlbumCaptionPayload.TYPE, AlbumCaptionPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(AlbumViewPayload.TYPE, AlbumViewPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(ShotBeginPayload.TYPE, ShotBeginPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(ShotChunkPayload.TYPE, ShotChunkPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(PhotoRequestPayload.TYPE, PhotoRequestPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(PhotoChunkPayload.TYPE, PhotoChunkPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(PhotoMissingPayload.TYPE, PhotoMissingPayload.CODEC);
+		Platform.get().serverbound(CameraRaisedPayload.TYPE, CameraRaisedPayload.CODEC);
+		Platform.get().clientbound(CameraPosePayload.TYPE, CameraPosePayload.CODEC);
+		Platform.get().serverbound(AlbumAddPayload.TYPE, AlbumAddPayload.CODEC);
+		Platform.get().serverbound(AlbumRemovePayload.TYPE, AlbumRemovePayload.CODEC);
+		Platform.get().serverbound(AlbumCaptionPayload.TYPE, AlbumCaptionPayload.CODEC);
+		Platform.get().clientbound(AlbumViewPayload.TYPE, AlbumViewPayload.CODEC);
+		Platform.get().serverbound(ShotBeginPayload.TYPE, ShotBeginPayload.CODEC);
+		Platform.get().serverbound(ShotChunkPayload.TYPE, ShotChunkPayload.CODEC);
+		Platform.get().serverbound(PhotoRequestPayload.TYPE, PhotoRequestPayload.CODEC);
+		Platform.get().clientbound(PhotoChunkPayload.TYPE, PhotoChunkPayload.CODEC);
+		Platform.get().clientbound(PhotoMissingPayload.TYPE, PhotoMissingPayload.CODEC);
 	}
 }

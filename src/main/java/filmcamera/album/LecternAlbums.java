@@ -9,11 +9,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import filmcamera.item.AlbumItem;
 import filmcamera.net.ModPayloads.AlbumViewPayload;
 import filmcamera.registry.ModComponents;
+import filmcamera.platform.Platform;
 
 /**
  * Albums on lecterns. Placing one works like a book because the album is in the {@code lectern_books}
@@ -37,7 +37,7 @@ public final class LecternAlbums {
 		}
 		if (player instanceof ServerPlayer serverPlayer) {
 			AlbumContents contents = lectern.getBook().getOrDefault(ModComponents.ALBUM, AlbumContents.EMPTY);
-			ServerPlayNetworking.send(serverPlayer, new AlbumViewPayload(contents));
+			Platform.get().send(serverPlayer, new AlbumViewPayload(contents));
 		}
 		return true;
 	}

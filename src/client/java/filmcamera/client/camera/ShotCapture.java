@@ -12,7 +12,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
@@ -22,6 +21,7 @@ import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.photo.PhotoImages;
 import filmcamera.registry.ModSounds;
+import filmcamera.client.platform.ClientPlatform;
 
 /**
  * Takes a shot: on the next frame, reads the world view back straight after the world is drawn and before the
@@ -89,14 +89,14 @@ public final class ShotCapture {
 			}
 		}
 		byte[] png = PhotoImages.encodePng(argb);
-		if (png.length > Chunks.MAX_PHOTO_BYTES || !ClientPlayNetworking.canSend(ShotBeginPayload.TYPE)) {
+		if (png.length > Chunks.MAX_PHOTO_BYTES || !ClientPlatform.get().canSend(ShotBeginPayload.TYPE)) {
 			return;
 		}
 		UUID shotId = UUID.randomUUID();
 		List<byte[]> parts = Chunks.split(png, Chunks.CHUNK_SIZE);
-		ClientPlayNetworking.send(new ShotBeginPayload(shotId, parts.size(), png.length));
+		ClientPlatform.get().sendToServer(new ShotBeginPayload(shotId, parts.size(), png.length));
 		for (int i = 0; i < parts.size(); i++) {
-			ClientPlayNetworking.send(new ShotChunkPayload(shotId, i, parts.get(i)));
+			ClientPlatform.get().sendToServer(new ShotChunkPayload(shotId, i, parts.get(i)));
 		}
 	}
 }

@@ -8,15 +8,11 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import filmcamera.item.CameraItem;
 import filmcamera.net.ModPayloads.CameraPosePayload;
 import filmcamera.net.ModPayloads.CameraRaisedPayload;
+import filmcamera.platform.Platform;
 
 /**
  * Lets other players see who has a camera up to their eye. A client says when it raises or lowers its
@@ -29,14 +25,14 @@ public final class CameraPoseSync {
 	}
 
 	public static void register() {
-		ServerPlayNetworking.registerGlobalReceiver(CameraRaisedPayload.TYPE, (payload, ctx) -> set(ctx.player(), payload.raised()));
-		EntityTrackingEvents.START_TRACKING.register((entity, viewer) -> {
+		Platform.get().receive(CameraRaisedPayload.TYPE, (payload, sender) -> set(sender, payload.raised()));
+		Platform.get().onStartTracking((entity, viewer) -> {
 			if (entity instanceof ServerPlayer player && RAISED.contains(player.getUUID())) {
-				ServerPlayNetworking.send(viewer, new CameraPosePayload(player.getId(), true));
+				Platform.get().send(viewer, new CameraPosePayload(player.getId(), true));
 			}
 		});
-		ServerTickEvents.END_SERVER_TICK.register(CameraPoseSync::tick);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> RAISED.remove(handler.getPlayer().getUUID()));
+		Platform.get().onServerTickEnd(CameraPoseSync::tick);
+		Platform.get().onPlayerLeft(left -> RAISED.remove(left.getUUID()));
 	}
 
 	public static boolean isRaised(ServerPlayer player) {
@@ -47,8 +43,8 @@ public final class CameraPoseSync {
 		boolean allowed = raised && player.getMainHandItem().getItem() instanceof CameraItem;
 		boolean changed = allowed ? RAISED.add(player.getUUID()) : RAISED.remove(player.getUUID());
 		if (changed) {
-			for (ServerPlayer viewer : PlayerLookup.tracking(player)) {
-				ServerPlayNetworking.send(viewer, new CameraPosePayload(player.getId(), allowed));
+			for (ServerPlayer viewer : Platform.get().tracking(player)) {
+				Platform.get().send(viewer, new CameraPosePayload(player.getId(), allowed));
 			}
 		}
 	}

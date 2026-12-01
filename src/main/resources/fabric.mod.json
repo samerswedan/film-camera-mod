@@ -9,8 +9,8 @@
   "icon": "assets/filmcamera/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["filmcamera.FilmCamera"],
-    "client": ["filmcamera.client.FilmCameraClient"]
+    "main": ["filmcamera.fabric.FilmCameraFabric"],
+    "client": ["filmcamera.fabric.client.FilmCameraFabricClient"]
   },
   "mixins": [
     "filmcamera.mixins.json",

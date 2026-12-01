@@ -7,12 +7,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import filmcamera.camera.CameraState;
 import filmcamera.film.FilmRollContents;
 import filmcamera.item.CameraItem;
+import filmcamera.client.platform.ClientPlatform;
+import filmcamera.client.platform.HudLayer;
 
 /**
  * What you see with the camera at your eye: only the square the photo will keep, everything around it
@@ -22,33 +22,33 @@ import filmcamera.item.CameraItem;
 public final class ViewfinderOverlay {
 	private static final int LINE = 0xFFFFFF;
 	/** HUD parts that would sit inside the viewfinder. Chat, titles and action-bar messages stay. */
-	private static final List<Identifier> HIDDEN_WHILE_LOOKING = List.of(
-		VanillaHudElements.HOTBAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.HEALTH_BAR,
-		VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR, VanillaHudElements.MOUNT_HEALTH,
-		VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR_FOREGROUND,
-		VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.MOB_EFFECTS, VanillaHudElements.SCOREBOARD);
+	private static final List<HudLayer> HIDDEN_WHILE_LOOKING = List.of(
+		HudLayer.HOTBAR, HudLayer.ARMOR_BAR, HudLayer.HEALTH_BAR,
+		HudLayer.FOOD_BAR, HudLayer.AIR_BAR, HudLayer.MOUNT_HEALTH,
+		HudLayer.INFO_BAR, HudLayer.EXPERIENCE_LEVEL, HudLayer.INFO_BAR_FOREGROUND,
+		HudLayer.HELD_ITEM_TOOLTIP, HudLayer.MOB_EFFECTS, HudLayer.SCOREBOARD);
 
 	private ViewfinderOverlay() {
 	}
 
 	public static void register() {
-		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, crosshair -> (graphics, delta) -> {
+		ClientPlatform.get().wrapHudLayer(HudLayer.CROSSHAIR, crosshair -> (graphics, delta) -> {
 			Minecraft client = Minecraft.getInstance();
 			double fade = viewfinderFade(client);
 			if (fade > 0) {
 				draw(graphics, client, fade);
 			} else {
-				crosshair.extractRenderState(graphics, delta);
+				crosshair.draw(graphics, delta);
 			}
 			double blink = CameraInput.STATE.blinkAlpha(CameraInput.now());
 			if (blink > 0) {
 				graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), argb(blink, 0x000000));
 			}
 		});
-		for (Identifier id : HIDDEN_WHILE_LOOKING) {
-			HudElementRegistry.replaceElement(id, element -> (graphics, delta) -> {
+		for (HudLayer layer : HIDDEN_WHILE_LOOKING) {
+			ClientPlatform.get().wrapHudLayer(layer, element -> (graphics, delta) -> {
 				if (viewfinderFade(Minecraft.getInstance()) < 0.5) {
-					element.extractRenderState(graphics, delta);
+					element.draw(graphics, delta);
 				}
 			});
 		}

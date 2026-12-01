@@ -1,11 +1,13 @@
 package filmcamera.registry;
 
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 
 import filmcamera.FilmCamera;
+import filmcamera.platform.Registrar;
 
 /**
  * Camera sounds. Which audio files play is set in {@code assets/filmcamera/sounds.json}; the README says
@@ -15,14 +17,17 @@ public final class ModSounds {
 	private ModSounds() {
 	}
 
-	public static final SoundEvent SHUTTER = register("camera.shutter");
-	public static final SoundEvent ADVANCE = register("camera.advance");
+	public static SoundEvent SHUTTER;
+	public static SoundEvent ADVANCE;
 
-	private static SoundEvent register(String name) {
-		Identifier id = FilmCamera.id(name);
-		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
+	public static void register(Registrar registrar) {
+		SHUTTER = sound(registrar, "camera.shutter");
+		ADVANCE = sound(registrar, "camera.advance");
 	}
 
-	public static void init() {
+	private static SoundEvent sound(Registrar registrar, String name) {
+		Identifier id = FilmCamera.id(name);
+		return registrar.register(BuiltInRegistries.SOUND_EVENT, ResourceKey.create(Registries.SOUND_EVENT, id),
+			SoundEvent.createVariableRangeEvent(id));
 	}
 }

@@ -2,11 +2,13 @@ package filmcamera.registry;
 
 import java.util.function.UnaryOperator;
 
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 
 import filmcamera.FilmCamera;
+import filmcamera.platform.Registrar;
 import filmcamera.album.AlbumContents;
 import filmcamera.film.FilmRollContents;
 import filmcamera.photo.PhotoData;
@@ -16,25 +18,26 @@ public final class ModComponents {
 	}
 
 	/** The roll inside a camera. Absent when the camera is empty. */
-	public static final DataComponentType<FilmRollContents> LOADED_FILM =
-		register("loaded_film", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
+	public static DataComponentType<FilmRollContents> LOADED_FILM;
 
 	/** The frames on an exposed or developed roll. */
-	public static final DataComponentType<FilmRollContents> FILM_ROLL =
-		register("film_roll", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
+	public static DataComponentType<FilmRollContents> FILM_ROLL;
 
 	/** Which photo a print shows. */
-	public static final DataComponentType<PhotoData> PHOTO =
-		register("photo", b -> b.persistent(ModCodecs.PHOTO).networkSynchronized(ModCodecs.PHOTO_STREAM));
+	public static DataComponentType<PhotoData> PHOTO;
 
 	/** The photos in an album. */
-	public static final DataComponentType<AlbumContents> ALBUM =
-		register("album", b -> b.persistent(ModCodecs.ALBUM).networkSynchronized(ModCodecs.ALBUM_STREAM));
+	public static DataComponentType<AlbumContents> ALBUM;
 
-	private static <T> DataComponentType<T> register(String name, UnaryOperator<DataComponentType.Builder<T>> builder) {
-		return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, FilmCamera.id(name), builder.apply(DataComponentType.builder()).build());
+	public static void register(Registrar registrar) {
+		LOADED_FILM = component(registrar, "loaded_film", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
+		FILM_ROLL = component(registrar, "film_roll", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
+		PHOTO = component(registrar, "photo", b -> b.persistent(ModCodecs.PHOTO).networkSynchronized(ModCodecs.PHOTO_STREAM));
+		ALBUM = component(registrar, "album", b -> b.persistent(ModCodecs.ALBUM).networkSynchronized(ModCodecs.ALBUM_STREAM));
 	}
 
-	public static void init() {
+	private static <T> DataComponentType<T> component(Registrar registrar, String name, UnaryOperator<DataComponentType.Builder<T>> builder) {
+		return registrar.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceKey.create(Registries.DATA_COMPONENT_TYPE, FilmCamera.id(name)),
+			builder.apply(DataComponentType.builder()).build());
 	}
 }

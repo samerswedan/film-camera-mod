@@ -14,9 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
 
 import filmcamera.FilmCamera;
 import filmcamera.net.ModPayloads.PhotoChunkPayload;
@@ -26,6 +23,8 @@ import filmcamera.photo.PaperMount;
 import filmcamera.photo.PrintFade;
 import filmcamera.photo.SeenPhotos;
 import filmcamera.photo.cache.PhotoCache;
+import filmcamera.platform.Platform;
+import filmcamera.client.platform.ClientPlatform;
 
 /** Turns downloaded photos into GPU textures. Everything here runs on the render thread. */
 public final class PhotoTextures {
@@ -56,11 +55,11 @@ public final class PhotoTextures {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(PhotoChunkPayload.TYPE,
-			(p, ctx) -> CACHE.onChunk(p.id(), p.index(), p.total(), p.totalBytes(), p.data()));
-		ClientPlayNetworking.registerGlobalReceiver(PhotoMissingPayload.TYPE, (p, ctx) -> CACHE.onMissing(p.id()));
+		ClientPlatform.get().receive(PhotoChunkPayload.TYPE,
+			p -> CACHE.onChunk(p.id(), p.index(), p.total(), p.totalBytes(), p.data()));
+		ClientPlatform.get().receive(PhotoMissingPayload.TYPE, p -> CACHE.onMissing(p.id()));
 		// Disconnect fires on the network thread; textures may only be freed on the render thread.
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(PhotoTextures::clear));
+		ClientPlatform.get().onDisconnect(() -> Minecraft.getInstance().execute(PhotoTextures::clear));
 	}
 
 	/**
@@ -169,8 +168,8 @@ public final class PhotoTextures {
 				return PLACEHOLDER;
 			}
 			default -> {
-				if (CACHE.shouldRequest(id) && ClientPlayNetworking.canSend(PhotoRequestPayload.TYPE)) {
-					ClientPlayNetworking.send(new PhotoRequestPayload(id));
+				if (CACHE.shouldRequest(id) && ClientPlatform.get().canSend(PhotoRequestPayload.TYPE)) {
+					ClientPlatform.get().sendToServer(new PhotoRequestPayload(id));
 				}
 				return PLACEHOLDER;
 			}
@@ -233,7 +232,7 @@ public final class PhotoTextures {
 
 	private static SeenPhotos seenPhotos() {
 		if (seen == null) {
-			seen = new SeenPhotos(FabricLoader.getInstance().getConfigDir().resolve("filmcamera-seen-photos.txt"));
+			seen = new SeenPhotos(Platform.get().configDir().resolve("filmcamera-seen-photos.txt"));
 		}
 		return seen;
 	}

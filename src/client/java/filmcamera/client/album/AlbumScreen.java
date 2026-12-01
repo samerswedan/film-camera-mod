@@ -20,7 +20,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import filmcamera.FilmCamera;
 import filmcamera.album.AlbumContents;
@@ -31,6 +30,7 @@ import filmcamera.net.ModPayloads.AlbumCaptionPayload;
 import filmcamera.net.ModPayloads.AlbumRemovePayload;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
+import filmcamera.client.platform.ClientPlatform;
 
 /**
  * A green leather album with brass rings, lying open on two pages: one photo per page held by photo
@@ -198,14 +198,14 @@ public class AlbumScreen extends Screen {
 			return;
 		}
 		flushCaptions();
-		ClientPlayNetworking.send(new AlbumAddPayload(slot));
+		ClientPlatform.get().sendToServer(new AlbumAddPayload(slot));
 		// Open the pages the new photo lands on once the server's update arrives.
 		spread = contents().entries().size() / 2;
 	}
 
 	private void removePhoto(int index) {
 		flushCaptions();
-		ClientPlayNetworking.send(new AlbumRemovePayload(index));
+		ClientPlatform.get().sendToServer(new AlbumRemovePayload(index));
 	}
 
 	/** Sends captions that changed. Called before anything that rebuilds or shifts the entries. */
@@ -216,7 +216,7 @@ public class AlbumScreen extends Screen {
 		List<AlbumEntry> entries = contents().entries();
 		pendingCaptions.forEach((index, text) -> {
 			if (index < entries.size() && !AlbumEntry.sanitize(text).equals(entries.get(index).caption())) {
-				ClientPlayNetworking.send(new AlbumCaptionPayload(index, text));
+				ClientPlatform.get().sendToServer(new AlbumCaptionPayload(index, text));
 			}
 		});
 		pendingCaptions.clear();

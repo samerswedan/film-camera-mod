@@ -6,15 +6,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
 import filmcamera.camera.CameraState;
 import filmcamera.item.CameraItem;
 import filmcamera.net.ModPayloads.CameraRaisedPayload;
 import filmcamera.registry.ModSounds;
+import filmcamera.client.platform.ClientPlatform;
 
 /**
  * Holding right-click raises the camera and letting go lowers it; left-click shoots once it is at the eye;
@@ -32,7 +29,7 @@ public final class CameraInput {
 	}
 
 	public static void register() {
-		UseItemCallback.EVENT.register((player, level, hand) -> {
+		ClientPlatform.get().onUseItem((player, level, hand) -> {
 			if (!level.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player.getItemInHand(hand).getItem() instanceof CameraItem)) {
 				return InteractionResult.PASS;
 			}
@@ -44,8 +41,8 @@ public final class CameraInput {
 			return InteractionResult.CONSUME;
 		});
 
-		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
-			if (!STATE.raised || !(player.getMainHandItem().getItem() instanceof CameraItem)) {
+		ClientPlatform.get().onAttackKey((client, clickCount) -> {
+			if (!STATE.raised || client.player == null || !(client.player.getMainHandItem().getItem() instanceof CameraItem)) {
 				return false;
 			}
 			// Still on its way up: swallow the click, but only shoot once the camera is at the eye.
@@ -55,7 +52,7 @@ public final class CameraInput {
 			return true;
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+		ClientPlatform.get().onClientTickEnd(client -> {
 			if (STATE.raised && (client.player == null || !(client.player.getMainHandItem().getItem() instanceof CameraItem)
 				|| !client.options.keyUse.isDown())) {
 				lower(client);
@@ -88,8 +85,8 @@ public final class CameraInput {
 	}
 
 	private static void sendPose(boolean raised) {
-		if (ClientPlayNetworking.canSend(CameraRaisedPayload.TYPE)) {
-			ClientPlayNetworking.send(new CameraRaisedPayload(raised));
+		if (ClientPlatform.get().canSend(CameraRaisedPayload.TYPE)) {
+			ClientPlatform.get().sendToServer(new CameraRaisedPayload(raised));
 		}
 	}
 

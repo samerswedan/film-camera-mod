@@ -5,7 +5,6 @@ import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import filmcamera.item.AlbumItem;
 import filmcamera.net.ModPayloads.AlbumAddPayload;
@@ -14,6 +13,7 @@ import filmcamera.net.ModPayloads.AlbumRemovePayload;
 import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
+import filmcamera.platform.Platform;
 
 /**
  * Server side of album editing. Every request is checked against what the player really holds, so a
@@ -24,9 +24,9 @@ public final class AlbumService {
 	}
 
 	public static void register() {
-		ServerPlayNetworking.registerGlobalReceiver(AlbumAddPayload.TYPE, (p, ctx) -> add(ctx.player(), p.slot()));
-		ServerPlayNetworking.registerGlobalReceiver(AlbumRemovePayload.TYPE, (p, ctx) -> remove(ctx.player(), p.index()));
-		ServerPlayNetworking.registerGlobalReceiver(AlbumCaptionPayload.TYPE, (p, ctx) -> caption(ctx.player(), p.index(), p.caption()));
+		Platform.get().receive(AlbumAddPayload.TYPE, (p, sender) -> add(sender, p.slot()));
+		Platform.get().receive(AlbumRemovePayload.TYPE, (p, sender) -> remove(sender, p.index()));
+		Platform.get().receive(AlbumCaptionPayload.TYPE, (p, sender) -> caption(sender, p.index(), p.caption()));
 	}
 
 	/** The album in the main hand, else the off hand, else {@link ItemStack#EMPTY}. */

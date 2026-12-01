@@ -24,8 +24,6 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
 import filmcamera.FilmCamera;
 import filmcamera.block.DeveloperCauldronBlock;
@@ -38,6 +36,7 @@ import filmcamera.photo.ServerPhotos;
 import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
+import filmcamera.platform.Platform;
 
 /** Mixing developer baths in cauldrons and developing exposed film in them. */
 public final class DeveloperInteractions {
@@ -48,8 +47,8 @@ public final class DeveloperInteractions {
 	}
 
 	public static void register() {
-		ServerLifecycleEvents.SERVER_STOPPING.register(ServerPhotos::stop);
-		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+		Platform.get().onServerStopping(ServerPhotos::stop);
+		Platform.get().onUseBlock((player, level, hand, hit) -> {
 			if (player.isSpectator()) {
 				return InteractionResult.PASS;
 			}

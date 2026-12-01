@@ -11,15 +11,13 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import filmcamera.net.ModPayloads.PhotoChunkPayload;
 import filmcamera.net.ModPayloads.PhotoMissingPayload;
 import filmcamera.net.ModPayloads.PhotoRequestPayload;
 import filmcamera.photo.PhotoDeveloper;
 import filmcamera.photo.ServerPhotos;
+import filmcamera.platform.Platform;
 
 /**
  * Sends developed photos to clients that ask for them, a few chunks per player per tick so a wall of
@@ -40,9 +38,9 @@ public final class PhotoServing {
 	}
 
 	public static void register() {
-		ServerPlayNetworking.registerGlobalReceiver(PhotoRequestPayload.TYPE, (payload, ctx) -> request(ctx.player(), payload.id()));
-		ServerTickEvents.END_SERVER_TICK.register(PhotoServing::tick);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer().getUUID()));
+		Platform.get().receive(PhotoRequestPayload.TYPE, (payload, sender) -> request(sender, payload.id()));
+		Platform.get().onServerTickEnd(PhotoServing::tick);
+		Platform.get().onPlayerLeft(left -> forget(left.getUUID()));
 	}
 
 	static void request(ServerPlayer player, UUID photo) {
@@ -58,7 +56,7 @@ public final class PhotoServing {
 			return;
 		}
 		if (png.isEmpty() || png.get().length > Chunks.MAX_PHOTO_BYTES) {
-			ServerPlayNetworking.send(player, new PhotoMissingPayload(photo));
+			Platform.get().send(player, new PhotoMissingPayload(photo));
 			return;
 		}
 		byte[] bytes = png.get();
@@ -78,7 +76,7 @@ public final class PhotoServing {
 				continue;
 			}
 			for (PhotoChunkPayload chunk : QUEUE.drain(playerId)) {
-				ServerPlayNetworking.send(player, chunk);
+				Platform.get().send(player, chunk);
 				if (chunk.index() == chunk.total() - 1) {
 					Set<UUID> inFlight = IN_FLIGHT.get(playerId);
 					if (inFlight != null) {

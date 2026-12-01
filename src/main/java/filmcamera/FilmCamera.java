@@ -5,28 +5,25 @@ import org.slf4j.LoggerFactory;
 
 import net.minecraft.resources.Identifier;
 
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.loader.api.FabricLoader;
-
 import filmcamera.album.AlbumService;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
 import filmcamera.net.ModPayloads;
-import filmcamera.pose.CameraPoseSync;
 import filmcamera.net.PhotoServing;
-import filmcamera.shot.ServerShotHandler;
-import filmcamera.registry.ModBlockEntities;
-import filmcamera.registry.ModBlocks;
-import filmcamera.registry.ModMenus;
-import filmcamera.registry.ModComponents;
+import filmcamera.platform.Platform;
+import filmcamera.pose.CameraPoseSync;
 import filmcamera.registry.ModItems;
-import filmcamera.registry.ModSounds;
+import filmcamera.shot.ServerShotHandler;
 
-public class FilmCamera implements ModInitializer {
+/** The mod's shared start-up, run by each loader's entrypoint once the loader has registered {@code ModContent}. */
+public final class FilmCamera {
 	public static final String MOD_ID = "filmcamera";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	private static FilmCameraConfig config;
+
+	private FilmCamera() {
+	}
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -40,15 +37,11 @@ public class FilmCamera implements ModInitializer {
 		return config;
 	}
 
-	@Override
-	public void onInitialize() {
-		config = FilmCameraConfig.load(FabricLoader.getInstance().getConfigDir().resolve("filmcamera.json"));
-		ModComponents.init();
-		ModSounds.init();
-		ModBlocks.init();
-		ModBlockEntities.init();
-		ModMenus.init();
-		ModItems.init();
+	/** Loads the config, declares the payloads and hooks up the server-side handlers. */
+	public static void init() {
+		Platform platform = Platform.get();
+		config = FilmCameraConfig.load(platform.configDir().resolve("filmcamera.json"));
+		platform.addToToolsTab(ModItems::toolsTab);
 		ModPayloads.register();
 		ServerShotHandler.register();
 		DeveloperInteractions.register();

@@ -1,0 +1,80 @@
+package filmcamera.client.platform;
+
+import java.util.ServiceLoader;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
+
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+
+/** Everything the client code needs from the mod loader. One implementation per loader, found with {@link ServiceLoader}. */
+public interface ClientPlatform {
+	static ClientPlatform get() {
+		return Holder.INSTANCE;
+	}
+
+	/** Handles a clientbound payload, on the client thread. */
+	<T extends CustomPacketPayload> void receive(CustomPacketPayload.Type<T> type, Consumer<T> handler);
+
+	/** Whether the server we're connected to accepts this payload. */
+	boolean canSend(CustomPacketPayload.Type<?> type);
+
+	void sendToServer(CustomPacketPayload payload);
+
+	void onClientTickEnd(Consumer<Minecraft> listener);
+
+	/** Left a world or a server. */
+	void onDisconnect(Runnable listener);
+
+	/** Using an item, on either side. Anything but {@code PASS} stops vanilla's handling and is the result. */
+	void onUseItem(UseItem listener);
+
+	/** Called before the attack key acts; returning true swallows it (no attack, no mining, no swing). */
+	void onAttackKey(AttackKey listener);
+
+	/** Replaces a vanilla HUD layer with {@code wrapper} applied to the layer's own drawing. */
+	void wrapHudLayer(HudLayer layer, UnaryOperator<HudDraw> wrapper);
+
+	/** Tints the block's tint index 0 with a constant ARGB colour. */
+	void tint(Block block, int argb);
+
+	/** Opens {@code factory}'s screen for menus of {@code type}. */
+	<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(MenuType<M> type,
+		MenuScreens.ScreenConstructor<M, S> factory);
+
+	@FunctionalInterface
+	interface UseItem {
+		InteractionResult use(Player player, Level level, InteractionHand hand);
+	}
+
+	@FunctionalInterface
+	interface AttackKey {
+		/** {@code clicks} is how many times the key was pressed since the last call (0 while held). */
+		boolean swallow(Minecraft client, int clicks);
+	}
+
+	@FunctionalInterface
+	interface HudDraw {
+		void draw(GuiGraphicsExtractor graphics, DeltaTracker delta);
+	}
+
+	final class Holder {
+		private static final ClientPlatform INSTANCE = ServiceLoader.load(ClientPlatform.class, ClientPlatform.class.getClassLoader())
+			.findFirst().orElseThrow(() -> new IllegalStateException("No filmcamera ClientPlatform for this mod loader"));
+
+		private Holder() {
+		}
+	}
+}

@@ -6,10 +6,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import filmcamera.net.ModPayloads.CameraPosePayload;
+import filmcamera.client.platform.ClientPlatform;
 
 /** Which players (by entity id) have a camera up to their eye, as told by the server, for the third-person pose. */
 public final class RemoteCameraPoses {
@@ -19,14 +18,14 @@ public final class RemoteCameraPoses {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(CameraPosePayload.TYPE, (payload, ctx) -> {
+		ClientPlatform.get().receive(CameraPosePayload.TYPE, payload -> {
 			if (payload.raised()) {
 				RAISED.add(payload.entityId());
 			} else {
 				RAISED.remove(payload.entityId());
 			}
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> RAISED.clear());
+		ClientPlatform.get().onDisconnect(() -> RAISED.clear());
 	}
 
 	public static boolean isRaised(Entity entity) {

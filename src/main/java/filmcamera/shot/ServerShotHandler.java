@@ -12,9 +12,6 @@ import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
@@ -25,6 +22,7 @@ import filmcamera.net.UploadGuard;
 import filmcamera.photo.ServerPhotos;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModSounds;
+import filmcamera.platform.Platform;
 
 /** Receives shot uploads and records finished shots on the roll in the player's camera. */
 public final class ServerShotHandler {
@@ -62,23 +60,21 @@ public final class ServerShotHandler {
 	public static void register() {
 		service = new ShotService(new UploadGuard(FilmCamera.config().shotCooldownMillis, FilmCamera.config().maxUploadsPerMinute));
 
-		ServerPlayNetworking.registerGlobalReceiver(ShotBeginPayload.TYPE, (payload, ctx) -> {
-			ServerPlayer player = ctx.player();
+		Platform.get().receive(ShotBeginPayload.TYPE, (payload, player) -> {
 			int shotsLeft = CameraItem.loadedFilm(player.getMainHandItem()).map(FilmRollContents::shotsLeft).orElse(0);
 			service.begin(player.getUUID(), payload.shotId(), payload.totalChunks(), payload.totalBytes(), System.currentTimeMillis(), shotsLeft);
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(ShotChunkPayload.TYPE, (payload, ctx) -> {
-			ServerPlayer player = ctx.player();
+		Platform.get().receive(ShotChunkPayload.TYPE, (payload, player) -> {
 			service.chunk(player.getUUID(), payload.shotId(), payload.index(), payload.data())
 				.ifPresent(pixels -> complete(player, pixels));
 		});
 
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
+		Platform.get().onServerTickEnd(server -> {
 			service.tick(System.currentTimeMillis());
 			advanceFilm(server);
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> service.disconnect(handler.getPlayer().getUUID()));
+		Platform.get().onPlayerLeft(left -> service.disconnect(left.getUUID()));
 	}
 
 	/**
