@@ -86,7 +86,8 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 | What | File | Like vanilla's |
 |---|---|---|
 | 2D icon, 16×16 | `assets/filmcamera/textures/item/camera.png` | `item/spyglass.png` |
-| 3D model | `assets/filmcamera/models/item/camera_in_hand.json` | `item/spyglass_in_hand.json` |
+| 3D model's shape (your Blockbench export) | `assets/filmcamera/models/item/camera_shape.json` | `item/spyglass_in_hand.json` |
+| 3D model's placement in hand and at the eye | `assets/filmcamera/models/item/camera_in_hand.json` | the `display` part of `item/spyglass_in_hand.json` |
 | 3D model's texture, 16×16 | `assets/filmcamera/textures/item/camera_model.png` | `item/spyglass_model.png` |
 
 (All under `src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
@@ -96,8 +97,8 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 2. Build from boxes with grid snapping on, so every size and position is a whole pixel. One unit = one pixel of the 16×16 texture, the same as vanilla items.
 3. Point the **lens toward north** (−Z, the side Blockbench labels North). The mod's raise animation and third-person pose assume that.
 4. Paint the texture. Give each face its own pixels with no stretching (Blockbench's auto UV does this). Light comes from the top left, with 3–4 shades per material and no smoothing.
-5. In the **Display** tab, set how it sits in **first person (right hand)**, **third person (right hand)** and **head**. "Head" is where the camera sits at the eye when someone raises it in third person. GUI, ground and frame don't matter: those show the 2D icon. The placeholder's settings are a starting point.
-6. File → Export → **Export Block/Item Model** over `models/item/camera_in_hand.json`. Save the texture over `textures/item/camera_model.png`. Check that the model's texture reads `filmcamera:item/camera_model`.
+5. Leave the **Display** tab alone. The placement lives in `camera_in_hand.json`, which takes the shape from `camera_shape.json` and adds the first-person, third-person and head positions on top, so re-exporting never resets them. "Head" is where the camera sits at the eye when someone raises it in third person. If you change the model's size or move it within its 16×16×16 space, those numbers need re-tuning.
+6. File → Export → **Export Block/Item Model** over `models/item/camera_shape.json` (not `camera_in_hand.json`). Save the texture over `textures/item/camera_model.png`. Check that the model's texture reads `filmcamera:item/camera_model`.
 7. Draw the 2D icon as a 16×16 PNG with a transparent background, in any pixel editor (Blockbench can paint plain images too). Save it over `textures/item/camera.png`.
 8. Rebuild with `./gradlew build`.
 
