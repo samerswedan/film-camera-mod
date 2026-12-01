@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "top": "filmcamera:block/darkroom_table_top",
-    "side": "filmcamera:block/darkroom_table_side",
-    "bottom": "filmcamera:block/darkroom_table_bottom"
+    "particle": "filmcamera:block/darkroom_table_side",
+    "down": "minecraft:block/dark_oak_planks",
+    "up": "filmcamera:block/darkroom_table_top",
+    "north": "filmcamera:block/darkroom_table_front",
+    "south": "filmcamera:block/darkroom_table_front",
+    "east": "filmcamera:block/darkroom_table_side",
+    "west": "filmcamera:block/darkroom_table_side"
   }
 }

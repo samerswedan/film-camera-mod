@@ -151,6 +151,33 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			ctx.getInput().pressKey(o -> o.keyUse);
 			ctx.waitFor(mc -> mc.gui.screen() == null, 20);
+
+			// --- Film items next to vanilla's spyglass, map and compass ---
+			server.runOnServer(s -> {
+				var inventory = player(s).getInventory();
+				inventory.clearContent();
+				ItemStack[] row = {new ItemStack(Items.SPYGLASS), new ItemStack(ModItems.COLOR_FILM_ROLL),
+					new ItemStack(ModItems.EXPOSED_COLOR_FILM_ROLL), new ItemStack(ModItems.DEVELOPED_COLOR_FILM),
+					new ItemStack(ModItems.BW_FILM_ROLL), new ItemStack(ModItems.EXPOSED_BW_FILM_ROLL),
+					new ItemStack(ModItems.DEVELOPED_BW_FILM), new ItemStack(Items.MAP), new ItemStack(Items.COMPASS)};
+				for (int i = 0; i < row.length; i++) {
+					inventory.setItem(i, row[i]);
+				}
+			});
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("v11_film_items");
+
+			// --- The table between a cartography table and a crafting table ---
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				player(s).getInventory().clearContent();
+				level.setBlockAndUpdate(TABLE.west(2), net.minecraft.world.level.block.Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+				level.setBlockAndUpdate(TABLE, ModBlocks.DARKROOM_TABLE.defaultBlockState());
+				level.setBlockAndUpdate(TABLE.east(2), net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState());
+			});
+			server.runCommand("tp @a 1.5 -60 0.5 160 35");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("v11_darkroom_table_block");
 		}
 	}
 
