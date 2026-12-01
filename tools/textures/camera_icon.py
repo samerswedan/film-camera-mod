@@ -1,6 +1,9 @@
 """Draws the 16x16 inventory icon for the camera: the front of the 3D model (silver body, black leather band,
 lens with blue glass, red shutter button, viewfinder hump, rewind knob), outlined and lit from the top left the
 way vanilla item icons are. Run: python camera_icon.py <out.png>
+
+This was the first draft only: camera.png has since been edited by hand in Blockbench, so running this again would
+undo those edits.
 """
 import sys
 from PIL import Image
