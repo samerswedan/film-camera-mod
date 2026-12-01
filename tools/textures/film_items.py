@@ -88,7 +88,7 @@ def cassette(kind, leader):
     return img
 
 
-# The negative strip's place on the diagonal grid; darkroom_gui.py traces its slot hint from it.
+# The negative strip's place on the diagonal grid; darkroom_hints.py traces its slot hint from it.
 STRIP_CENTRE, STRIP_HALF_WIDTH, STRIP_HALF_LENGTH = 15, 4, 13
 
 

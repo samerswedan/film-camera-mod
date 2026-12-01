@@ -25,10 +25,14 @@ import filmcamera.registry.ModComponents;
 /**
  * Darkroom table, laid out like vanilla's stonecutter and cartography table: film and paper on the left, the roll as a
  * contact sheet of negatives to pick a frame from, and the chosen frame as a print above the result slot. The panel is
- * built from vanilla's own textures by {@code tools/textures/darkroom_gui.py}, which documents the layout.
+ * drawn piece by piece from vanilla's own stonecutter and cartography table textures, so the mod ships none of them.
  */
 public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
-	private static final Identifier BACKGROUND = FilmCamera.id("textures/gui/container/darkroom.png");
+	private static final Identifier STONECUTTER = Identifier.withDefaultNamespace("textures/gui/container/stonecutter.png");
+	private static final Identifier CARTOGRAPHY = Identifier.withDefaultNamespace("textures/gui/container/cartography_table.png");
+	/** Where the inventory part of the stonecutter's panel starts, in this screen and in the stonecutter's texture. */
+	private static final int INVENTORY_TOP = 94;
+	private static final int STONECUTTER_INVENTORY_TOP = 70;
 	private static final Identifier CELL = Identifier.withDefaultNamespace("container/stonecutter/recipe");
 	private static final Identifier CELL_SELECTED = Identifier.withDefaultNamespace("container/stonecutter/recipe_selected");
 	private static final Identifier CELL_HIGHLIGHTED = Identifier.withDefaultNamespace("container/stonecutter/recipe_highlighted");
@@ -91,7 +95,7 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int x = leftPos;
 		int y = topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y, 0, 0, imageWidth, imageHeight, 256, 256);
+		drawPanel(graphics, x, y);
 		int travel = TRACK_H - SCROLLER_H;
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, isScrollBarActive() ? SCROLLER : SCROLLER_DISABLED,
 			x + SCROLLER_X, y + SCROLLER_Y + (int) (travel * scrollOffs), SCROLLER_W, SCROLLER_H);
@@ -111,6 +115,29 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		if (selected < frames.size()) {
 			PrintPaper.draw(graphics, frames.get(selected), x + PREVIEW_X, y + PREVIEW_Y, PREVIEW);
 		}
+	}
+
+	/**
+	 * The stonecutter's panel made taller: its top edge, its plain middle row repeated, and its inventory half; then
+	 * the film and paper slots, the sunken contact sheet and scroller track, the cartography table's arrow and the
+	 * stonecutter's big result slot.
+	 */
+	private void drawPanel(GuiGraphicsExtractor graphics, int x, int y) {
+		piece(graphics, STONECUTTER, x, y, 0, 0, imageWidth, 14);
+		for (int row = 14; row < INVENTORY_TOP; row++) {
+			piece(graphics, STONECUTTER, x, y + row, 0, 10, imageWidth, 1);
+		}
+		piece(graphics, STONECUTTER, x, y + INVENTORY_TOP, 0, STONECUTTER_INVENTORY_TOP, imageWidth, imageHeight - INVENTORY_TOP);
+		piece(graphics, STONECUTTER, x + 15, y + 19, 7, 83, 18, 18);    // film slot
+		piece(graphics, STONECUTTER, x + 15, y + 47, 7, 83, 18, 18);    // paper slot
+		piece(graphics, STONECUTTER, x + 39, y + 14, 51, 14, 66, 56);   // contact sheet
+		piece(graphics, STONECUTTER, x + 106, y + 14, 118, 14, 14, 56); // scroller track
+		piece(graphics, CARTOGRAPHY, x + 107, y + 71, 38, 34, 22, 15);  // arrow to the result
+		piece(graphics, STONECUTTER, x + 132, y + 64, 138, 28, 26, 26); // big result slot
+	}
+
+	private static void piece(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int u, int v, int width, int height) {
+		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, 256, 256);
 	}
 
 	private int cellX(int index) {
