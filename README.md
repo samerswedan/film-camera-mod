@@ -10,7 +10,7 @@ The mod is needed on both the server and every player's game.
 
 | Item | Recipe |
 |---|---|
-| Film Camera | String, iron ingot, stone button on top; iron ingot, glass pane, iron ingot below |
+| Film Camera | Lever, iron ingot, stone button on top; iron ingot, spyglass, iron ingot in the middle; iron ingot in the bottom middle |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
 | Color Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
