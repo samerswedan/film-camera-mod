@@ -8,7 +8,7 @@
     "CameraToEyeExtractMixin",
     "CameraToEyeLayerMixin",
     "CameraToEyeStateMixin",
-    "FrameEndMixin",
+    "WorldRenderedMixin",
     "HeldPhotoRendererMixin",
     "HeldPhotoStateMixin",
     "HideHandMixin",

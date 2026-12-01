@@ -56,7 +56,7 @@ public final class ViewfinderOverlay {
 
 	/** 0 = not looking through the camera, 1 = fully at the eye. Comes in over the last part of the raise. */
 	public static double viewfinderFade(Minecraft client) {
-		if (!client.options.getCameraType().isFirstPerson() || ShotCapture.isCapturing()) {
+		if (!client.options.getCameraType().isFirstPerson()) {
 			return 0;
 		}
 		double p = CameraInput.STATE.raiseProgress(CameraInput.now());

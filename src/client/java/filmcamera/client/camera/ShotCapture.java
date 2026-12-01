@@ -24,21 +24,18 @@ import filmcamera.photo.PhotoImages;
 import filmcamera.registry.ModSounds;
 
 /**
- * Takes a shot: hides the HUD (which also hides the hand and the viewfinder), lets frames render clean,
- * reads the world view back, crops the center square, scales it to 256×256 and uploads it in chunks.
+ * Takes a shot: on the next frame, reads the world view back straight after the world is drawn and before the
+ * HUD and viewfinder go on top (the camera is at the eye, so the hand isn't drawn either), crops the centre
+ * square, scales it to 256×256 and uploads it in chunks. Nothing is hidden, so the viewfinder stays up throughout.
  */
 public final class ShotCapture {
-	/** Frames to render with the HUD hidden before reading pixels, so every layer has caught up. */
-	private static final int CLEAN_FRAMES = 2;
-
-	private static int framesLeft = -1;
-	private static boolean hudWasHidden;
+	private static boolean pending;
 
 	private ShotCapture() {
 	}
 
 	public static boolean isCapturing() {
-		return framesLeft >= 0;
+		return pending;
 	}
 
 	static void shoot(Minecraft client) {
@@ -55,21 +52,15 @@ public final class ShotCapture {
 			return;
 		}
 		CameraInput.playLocal(client, ModSounds.SHUTTER);
-		hudWasHidden = client.gui.hud.isHidden();
-		if (!hudWasHidden) {
-			client.gui.hud.toggle();
-		}
-		framesLeft = CLEAN_FRAMES;
+		pending = true;
 	}
 
-	/** Called at the end of every rendered frame. */
-	public static void onFrameEnd(Minecraft client) {
-		if (framesLeft < 0) {
+	/** Called once the world is drawn into the main target, before the HUD is drawn over it. */
+	public static void onWorldRendered(Minecraft client) {
+		if (!pending) {
 			return;
 		}
-		if (framesLeft-- > 0) {
-			return;
-		}
+		pending = false;
 		try {
 			Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
 				try (image) {
@@ -81,10 +72,6 @@ public final class ShotCapture {
 		} catch (RuntimeException e) {
 			FilmCamera.LOGGER.warn("Couldn't capture a shot", e);
 		} finally {
-			if (!hudWasHidden && client.gui.hud.isHidden()) {
-				client.gui.hud.toggle();
-			}
-			framesLeft = -1;
 			// The frame is taken: now the shutter blink and, shortly after, the film advance.
 			CameraInput.STATE.shotTaken(CameraInput.now());
 		}
