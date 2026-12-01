@@ -7,7 +7,7 @@ The mod is needed on both the server and every player's game.
 ## Installing
 
 - **Fabric:** install Fabric Loader 0.20.1 or newer and Fabric API 0.167.0 or newer for 26.3, then put `filmcamera-fabric-1.0.0.jar` in `mods/`.
-- **NeoForge:** install NeoForge for 26.3 (tested with 26.3.0.118), then put `filmcamera-neoforge-1.0.0.jar` in `mods/`. Nothing else is needed.
+- **NeoForge:** install NeoForge 26.3.0.118 or newer for 26.3, then put `filmcamera-neoforge-1.0.0.jar` in `mods/`. Nothing else is needed.
 
 A server and its players all use the same loader.
 
@@ -78,8 +78,8 @@ The sulfur and cinnabar items are taken from the item tags `filmcamera:developer
 Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle/gradle-daemon-jvm.properties` makes it find the installed JDK 25 and run the build on it.
 
 ```
-./gradlew build                         # both jars and the unit tests
-./gradlew :fabric:build                 # the Fabric jar only, quicker
+./gradlew build                         # both jars, unit tests, both loaders' server gametests
+./gradlew :fabric:build                 # the Fabric jar and its server gametests, quicker
 ./gradlew :common:test                  # unit tests only
 ./gradlew :fabric:runGameTest           # in-game (server) tests on Fabric
 ./gradlew :neoforge:runGameTestServer   # the same tests on NeoForge
@@ -89,7 +89,7 @@ Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle
 ./gradlew :neoforge:runClient           # play with the mod on NeoForge
 ```
 
-The jars are in `fabric/build/libs/` and `neoforge/build/libs/`. `./gradlew build` builds both loaders and so takes longer than `:fabric:build`; neither runs the in-game tests.
+The jars are in `fabric/build/libs/` and `neoforge/build/libs/`. `./gradlew build` builds and tests both loaders, so it takes longer than `:fabric:build`. The client checks (`:fabric:runClientGameTest`, `:neoforge:runClientAudit`) open a game window and run only when asked.
 
 Shared code is in `common/`, which is compiled against plain Minecraft with no mod loader, so a loader call there doesn't compile; it reaches the loader through `filmcamera.platform`. Each loader's entry points and its side of that interface are in `fabric/` and `neoforge/`. Before releasing the NeoForge jar, play through `docs/neoforge-checklist.md`.
 

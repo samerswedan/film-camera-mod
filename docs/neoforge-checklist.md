@@ -1,7 +1,7 @@
 # NeoForge checklist
 
 Play this by hand in the NeoForge dev client before releasing the NeoForge jar. The automated tests already cover the
-server side on NeoForge (the same 48 gametests as Fabric) and that every mixin applies (`:neoforge:runClientAudit`);
+server side on NeoForge (the same 48 gametests as Fabric, plus a NeoForge-only one) and that every mixin applies (`:neoforge:runClientAudit`);
 this covers what only a person at the screen can see. Fabric's client gametests check the same things on Fabric.
 
 Start the game with `./gradlew :neoforge:runClient` and make a new creative world (cheats on). Press F2 for each
@@ -17,17 +17,20 @@ Tick each line when it looks right; write down anything that doesn't, and how it
 - [ ] **Config.** `neoforge/run/config/filmcamera.json` exists after the first start, with `shotsPerRoll`,
   `shotCooldownMillis` and `maxUploadsPerMinute`. (A file check; no screenshot.)
 - [ ] **Raise the camera.** With film loaded, hold right-click: the camera comes up to the eye without the arm
-  swinging, the hotbar, health, food and XP bar fade out, and the viewfinder shows. Let go and it comes down.
+  swinging, the hand disappears once the camera is at the eye, the hotbar, health, food and XP bar fade out, and
+  the viewfinder shows. Let go and it comes down.
   → `viewfinder.png`
 - [ ] **Zoom.** Scroll while raised: the view zooms in and out and the hotbar slot doesn't change.
   → `viewfinder-zoomed.png`
 - [ ] **Shoot.** Click once while raised: one shutter sound, one shot (the roll's count drops by one), no arm swing.
   Hold the left button while raised and looking at a block: no mining, no swing, no second shot. Lower the camera
-  and left-click a block: it mines as normal.
+  and left-click a block: it mines as normal. After each shot the view gives a small nudge as the film winds on.
 - [ ] **Shoot a roll.** Shoot to the end of a B&W roll and of a colour roll, then take each roll out.
 - [ ] **Bath tints.** A water cauldron with sulfur turns dull yellow (B&W bath); with cinnabar added it turns
   reddish-orange (colour bath). → `bath-tints.png`
-- [ ] **Develop.** Put each exposed roll in its bath: you get developed negatives of the right type.
+- [ ] **Develop.** Put each exposed roll in its bath: you get developed negatives of the right type. Print one
+  frame of each and look at it closely: it shows only what was in the viewfinder square, with no hand, HUD,
+  viewfinder frame or black blink in it.
   → `develop.png`
 - [ ] **Darkroom screen.** Open the darkroom table with negatives and paper: the contact sheet shows the frames,
   clicking one selects it and puts a print in the result slot. → `darkroom-screen.png`

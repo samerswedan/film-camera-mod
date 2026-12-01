@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "filmcamera-test:neoforge_requires_the_tested_neoforge",
+  "environment": "minecraft:default",
+  "structure": "filmcamera-test:empty",
+  "max_ticks": 20,
+  "padding": 1
+}

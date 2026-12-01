@@ -19,7 +19,7 @@ config = "filmcamera.client.mixins.json"
 [[dependencies.filmcamera]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3,)"
+versionRange = "[${neoforge_version},)"
 ordering = "NONE"
 side = "BOTH"
 

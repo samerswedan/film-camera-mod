@@ -69,10 +69,13 @@ apply from: rootProject.file("gradle/gametest-instances.gradle")
 
 processResources {
 	def version = project.version
+	def neoforgeVersion = project.neoforge_version
 	inputs.property "version", version
+	inputs.property "neoforgeVersion", neoforgeVersion
 
+	// The mod needs at least the NeoForge it is built and tested against.
 	filesMatching("META-INF/neoforge.mods.toml") {
-		expand "version": version
+		expand "version": version, "neoforge_version": neoforgeVersion
 	}
 }
 
@@ -83,4 +86,9 @@ jar {
 	from(rootProject.file("LICENSE")) {
 		rename { "${it}_$projectName" }
 	}
+}
+
+// `build` runs the shared server gametests on NeoForge too, as Loom wires Fabric's into `check`.
+tasks.named("check") {
+	dependsOn "runGameTestServer"
 }
