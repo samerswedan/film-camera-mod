@@ -68,7 +68,7 @@ The sulfur and cinnabar items are taken from the item tags `filmcamera:developer
 
 ## Building
 
-Needs JDK 25 (set in `gradle.properties` as `org.gradle.java.home`).
+Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle/gradle-daemon-jvm.properties` makes it find the installed JDK 25 and run the build on it.
 
 ```
 ./gradlew build          # compile, unit tests and game tests
@@ -104,7 +104,7 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 
 Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
 
-The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table's textures are in `assets/filmcamera/textures/block/` (its bottom is vanilla's dark oak planks). Paint over any of them the same way. The film items and the table are drawn by `tools/textures/film_items.py` and `tools/textures/darkroom_table.py`, and the darkroom screen is cut from vanilla's stonecutter and cartography table by `tools/textures/darkroom_gui.py`; rerunning a script overwrites hand edits to its files.
+The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom slot hints are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`; rerunning a script overwrites hand edits to its files.
 
 ## Camera sounds
 

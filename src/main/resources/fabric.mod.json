@@ -6,6 +6,7 @@
   "description": "A film camera for Minecraft: shoot a roll, develop it with sulfur from the sulfur caves, print it in a darkroom and hang your photos.",
   "authors": ["Samer Swedan"],
   "license": "MIT",
+  "icon": "assets/filmcamera/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["filmcamera.FilmCamera"],
@@ -22,6 +23,6 @@
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",
     "java": ">=25",
-    "fabric-api": "*"
+    "fabric-api": ">=0.167.0"
   }
 }
