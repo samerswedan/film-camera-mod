@@ -11,7 +11,7 @@ import filmcamera.registry.ModComponents;
 
 /**
  * Draws a photo in an item frame the way vanilla draws a map: flat, filling the frame, turned by the
- * frame's rotation, lit up in a glow frame. It reuses the map path by pointing the map state's texture at
+ * frame's rotation, lit up in a glow frame. The photo is shown on its print paper, which fills the frame. It reuses the map path by pointing the map state's texture at
  * the photo, so no rendering code of our own is needed.
  */
 public final class PhotoFrameRenderer {
@@ -27,7 +27,7 @@ public final class PhotoFrameRenderer {
 			return;
 		}
 		state.mapId = PHOTO_MAP_ID;
-		state.mapRenderState.texture = PhotoTextures.get(photo.id());
+		state.mapRenderState.texture = PhotoTextures.onPaper(photo.id());
 		state.mapRenderState.decorations.clear();
 		if (!state.isInvisible) {
 			blockModelResolver.updateForItemFrame(state.frameModel, state.isGlowFrame, true);
