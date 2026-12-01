@@ -1,6 +1,6 @@
 """Draws the darkroom table's two empty-slot hints in vanilla's style: one flat grey line drawing of the item that goes
-in the slot. The film hint is traced from the mod's own developed film strip (film_items.py); the paper hint is the
-outline of vanilla's paper item, read from the game jar.
+in the slot. The film hint is traced from the mod's own developed film strip (film_items.py); the paper hint is drawn by hand
+below: a sheet with a folded corner. Nothing is read from the game.
 
 The screen's panel itself ships no texture: DarkroomScreen draws it at runtime from vanilla's stonecutter and
 cartography table textures. Its layout (176 x 190), mirrored in DarkroomScreen and DarkroomMenu:
@@ -10,11 +10,9 @@ cartography table textures. Its layout (176 x 190), mirrored in DarkroomScreen a
   arrow at (107, 71), big result slot frame at (132..157, 64..89), result item at (137, 69)
   inventory label at y 96, inventory items from (8, 108)
 
-Run from this folder: python darkroom_hints.py <minecraft-client.jar> <assets/filmcamera/textures dir>
+Run from this folder: python darkroom_hints.py <assets/filmcamera/textures dir>
 """
-import io
 import sys
-import zipfile
 
 from PIL import Image
 
@@ -48,17 +46,40 @@ def film_hint():
     return trace(film_items.strip("bw"), frame_line)
 
 
-def paper_hint(jar):
-    """Vanilla's paper item, with the thick curled lower edge it is shaded with."""
-    with zipfile.ZipFile(jar) as z:
-        paper = Image.open(io.BytesIO(z.read("assets/minecraft/textures/item/paper.png"))).convert("RGBA")
-    return trace(paper, lambda x, y, colour: 208 <= colour[0] < 234)
+PAPER = """
+................
+................
+...#######......
+...#.....##.....
+...#.....#.#....
+...#.....####...
+...#........#...
+...#.####...#...
+...#........#...
+...#.#####..#...
+...#........#...
+...#.###....#...
+...#........#...
+...##########...
+................
+................
+"""
+
+
+def paper_hint():
+    """A sheet of paper with its top corner folded over and a few ruled lines."""
+    hint = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, row in enumerate(PAPER.strip().splitlines()):
+        for x, cell in enumerate(row):
+            if cell == "#":
+                hint.putpixel((x, y), HINT)
+    return hint
 
 
 def main():
-    jar, textures = sys.argv[1], sys.argv[2].rstrip("/\\")
+    textures = sys.argv[1].rstrip("/\\")
     film_hint().save(textures + "/gui/sprites/container/slot/film.png")
-    paper_hint(jar).save(textures + "/gui/sprites/container/slot/paper.png")
+    paper_hint().save(textures + "/gui/sprites/container/slot/paper.png")
 
 
 if __name__ == "__main__":

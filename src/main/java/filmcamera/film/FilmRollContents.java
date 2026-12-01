@@ -12,11 +12,13 @@ public record FilmRollContents(FilmType type, List<UUID> frames, int capacity) {
 	/** The most frames a roll can hold: the frame list is sent to clients with this limit. */
 	public static final int MAX_FRAMES = 256;
 
+	/**
+	 * Saved data and commands can ask for anything, so the roll keeps itself in range: 1 to {@link #MAX_FRAMES} shots,
+	 * and no more frames than that. More would kick whoever holds the roll, since clients are sent at most that many.
+	 */
 	public FilmRollContents {
-		frames = List.copyOf(frames);
-		if (capacity < 1) {
-			throw new IllegalArgumentException("capacity must be at least 1");
-		}
+		frames = List.copyOf(frames.size() > MAX_FRAMES ? frames.subList(0, MAX_FRAMES) : frames);
+		capacity = Math.clamp(capacity, 1, MAX_FRAMES);
 	}
 
 	public static FilmRollContents empty(FilmType type, int capacity) {

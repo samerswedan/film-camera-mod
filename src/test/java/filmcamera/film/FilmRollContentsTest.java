@@ -48,4 +48,20 @@ class FilmRollContentsTest {
 		var r = FilmRollContents.empty(FilmType.COLOR, 4).withFrame(UUID.randomUUID());
 		assertThrows(UnsupportedOperationException.class, () -> r.frames().add(UUID.randomUUID()));
 	}
+
+	@Test
+	void aRollNeverHoldsMoreThanItCanSync() {
+		// A /give or edited save can say anything; more than MAX_FRAMES would kick whoever holds the roll.
+		assertEquals(FilmRollContents.MAX_FRAMES, new FilmRollContents(FilmType.COLOR, List.of(), 300).capacity());
+		var frames = java.util.stream.Stream.generate(UUID::randomUUID).limit(300).toList();
+		var full = new FilmRollContents(FilmType.COLOR, frames, 300);
+		assertEquals(FilmRollContents.MAX_FRAMES, full.frames().size());
+		assertEquals(frames.get(0), full.frames().get(0));
+		assertTrue(full.isFull());
+	}
+
+	@Test
+	void aRollHoldsAtLeastOneShot() {
+		assertEquals(1, new FilmRollContents(FilmType.COLOR, List.of(), 0).capacity());
+	}
 }
