@@ -201,6 +201,78 @@ public class PrintGameTest {
 	}
 
 	@GameTest
+	public void negativeSavedFrameIsReadAsZero(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		DarkroomMenu first = open(helper, player, developedColor(), 1);
+		first.removed(player);
+		BlockPos at = helper.absolutePos(POS);
+		var server = helper.getLevel().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+			"data merge block " + at.getX() + " " + at.getY() + " " + at.getZ() + " {selected_frame:-1}");
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+		DarkroomMenu menu = (DarkroomMenu) table.createMenu(2, player.getInventory(), player);
+		helper.assertValueEqual(menu.selectedFrame(), 0, "selected frame after loading -1");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void spectatorsLeaveOldPrintsInTheTable(GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
+			new com.mojang.authlib.GameProfile(UUID.randomUUID(), "test-spectator"), false);
+		ServerPlayer spectator = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
+			@Override
+			public net.minecraft.world.level.GameType gameMode() {
+				return net.minecraft.world.level.GameType.SPECTATOR;
+			}
+		};
+		var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+		new io.netty.channel.embedded.EmbeddedChannel(connection);
+		server.getPlayerList().placeNewPlayer(connection, spectator, cookie);
+		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+		table.setItem(DarkroomTableBlockEntity.LEGACY_PRINT_SLOT, PrintService.print(developedColor(), 1));
+		table.createMenu(1, spectator.getInventory(), spectator);
+		helper.assertTrue(table.getItem(DarkroomTableBlockEntity.LEGACY_PRINT_SLOT).is(ModItems.PHOTO), "old print still in the table");
+		helper.assertValueEqual(photosIn(spectator, FRAMES.get(1)), 0, "prints the spectator took");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void shiftClickMovesOtherItemsBetweenInventoryAndHotbar(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().clearContent();
+		player.getInventory().setItem(9, new ItemStack(Items.STONE, 5)); // first slot of the main inventory
+		DarkroomMenu menu = open(helper, player, ItemStack.EMPTY, 0);
+		int mainStart = DarkroomMenu.RESULT_SLOT + 1;
+		menu.quickMoveStack(player, mainStart);
+		helper.assertTrue(player.getInventory().getItem(9).isEmpty(), "the stone left the main inventory");
+		int inHotbar = 0;
+		for (int slot = 0; slot < 9; slot++) {
+			if (player.getInventory().getItem(slot).is(Items.STONE)) {
+				inHotbar += player.getInventory().getItem(slot).getCount();
+			}
+		}
+		helper.assertValueEqual(inHotbar, 5, "stone in the hotbar");
+		int hotbarStart = mainStart + 27;
+		int stoneSlot = -1;
+		for (int i = hotbarStart; i < hotbarStart + 9; i++) {
+			if (menu.getSlot(i).getItem().is(Items.STONE)) {
+				stoneSlot = i;
+			}
+		}
+		menu.quickMoveStack(player, stoneSlot);
+		int inMain = 0;
+		for (int slot = 9; slot < 36; slot++) {
+			if (player.getInventory().getItem(slot).is(Items.STONE)) {
+				inMain += player.getInventory().getItem(slot).getCount();
+			}
+		}
+		helper.assertValueEqual(inMain, 5, "and back to the main inventory");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void breakingDropsContents(GameTestHelper helper) {
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
 		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);

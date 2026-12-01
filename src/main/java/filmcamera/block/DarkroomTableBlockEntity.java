@@ -97,7 +97,7 @@ public class DarkroomTableBlockEntity extends BaseContainerBlockEntity {
 		super.loadAdditional(input);
 		items = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(input, items);
-		selectedFrame = input.getIntOr("selected_frame", 0);
+		selectedFrame = Math.max(0, input.getIntOr("selected_frame", 0));
 	}
 
 	@Override

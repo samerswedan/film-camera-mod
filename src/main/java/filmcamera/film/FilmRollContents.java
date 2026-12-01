@@ -9,6 +9,9 @@ import java.util.UUID;
  * Immutable. Pure Java: no Minecraft imports.
  */
 public record FilmRollContents(FilmType type, List<UUID> frames, int capacity) {
+	/** The most frames a roll can hold: the frame list is sent to clients with this limit. */
+	public static final int MAX_FRAMES = 256;
+
 	public FilmRollContents {
 		frames = List.copyOf(frames);
 		if (capacity < 1) {

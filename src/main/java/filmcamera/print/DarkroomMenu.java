@@ -33,6 +33,7 @@ public class DarkroomMenu extends AbstractContainerMenu {
 	/** The menu's result slot; the print in it isn't stored in the table. */
 	public static final int RESULT_SLOT = 2;
 	private static final int INVENTORY_START = 3;
+	private static final int HOTBAR_START = INVENTORY_START + 27;
 
 	private final Container table;
 	private final ContainerData data;
@@ -99,7 +100,7 @@ public class DarkroomMenu extends AbstractContainerMenu {
 
 	/** The old screen kept finished prints in the table's third slot; give any still there to whoever opens it. */
 	private void handBackLeftoverPrints(Player player) {
-		if (!(player instanceof ServerPlayer serverPlayer)) {
+		if (!(player instanceof ServerPlayer serverPlayer) || serverPlayer.isSpectator()) {
 			return;
 		}
 		ItemStack leftover = table.removeItemNoUpdate(DarkroomTableBlockEntity.LEGACY_PRINT_SLOT);
@@ -191,7 +192,12 @@ public class DarkroomMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, PAPER_SLOT, PAPER_SLOT + 1, false)) {
 				return ItemStack.EMPTY;
 			}
-		} else {
+		} else if (slotIndex < HOTBAR_START) {
+			// Anything else goes between the inventory and the hotbar, as at vanilla's tables.
+			if (!moveItemStackTo(stack, HOTBAR_START, playerEnd, false)) {
+				return ItemStack.EMPTY;
+			}
+		} else if (!moveItemStackTo(stack, INVENTORY_START, HOTBAR_START, false)) {
 			return ItemStack.EMPTY;
 		}
 		if (stack.isEmpty()) {

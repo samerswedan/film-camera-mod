@@ -1,5 +1,7 @@
 package filmcamera.film;
 
+import java.util.Optional;
+
 /** The two kinds of film. Pure Java: no Minecraft imports. */
 public enum FilmType {
 	BLACK_AND_WHITE("bw"),
@@ -15,12 +17,17 @@ public enum FilmType {
 		return serializedName;
 	}
 
-	public static FilmType bySerializedName(String name) {
+	/** The film type saved under {@code name}, or empty for a name no type has. */
+	public static Optional<FilmType> find(String name) {
 		for (FilmType type : values()) {
 			if (type.serializedName.equals(name)) {
-				return type;
+				return Optional.of(type);
 			}
 		}
-		throw new IllegalArgumentException("Unknown film type: " + name);
+		return Optional.empty();
+	}
+
+	public static FilmType bySerializedName(String name) {
+		return find(name).orElseThrow(() -> new IllegalArgumentException("Unknown film type: " + name));
 	}
 }

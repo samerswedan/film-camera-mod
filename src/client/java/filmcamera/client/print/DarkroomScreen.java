@@ -112,7 +112,7 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 			graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.negative(frames.get(index)), cx + 1, cy + 2, 0, 0,
 				NEGATIVE, NEGATIVE, 256, 256, 256, 256, tint);
 		}
-		if (selected < frames.size()) {
+		if (selected >= 0 && selected < frames.size()) {
 			PrintPaper.draw(graphics, frames.get(selected), x + PREVIEW_X, y + PREVIEW_Y, PREVIEW);
 		}
 	}

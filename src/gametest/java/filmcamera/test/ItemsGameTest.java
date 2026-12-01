@@ -88,6 +88,17 @@ public class ItemsGameTest {
 	}
 
 	@GameTest
+	public void unknownFilmTypeIsAnErrorNotACrash(GameTestHelper helper) {
+		var parsed = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			new com.google.gson.JsonPrimitive("sepia"));
+		helper.assertTrue(parsed.isError(), "an unknown film type is a parse error");
+		var known = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			new com.google.gson.JsonPrimitive("color"));
+		helper.assertTrue(known.result().orElse(null) == FilmType.COLOR, "a known one still parses");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void cameraCraftedFromLeverSpyglassAndIron(GameTestHelper helper) {
 		var iron = new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
 		var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(
