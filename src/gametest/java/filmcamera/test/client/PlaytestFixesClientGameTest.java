@@ -178,6 +178,19 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @a 1.5 -60 0.5 160 35");
 			ctx.waitTicks(20);
 			ctx.takeScreenshot("v11_darkroom_table_block");
+
+			// --- The camera held in third person, close up: armor stands use the same held-item placement as players ---
+			server.runOnServer(s -> {
+				var level = s.overworld();
+				for (int dx = -2; dx <= 2; dx += 2) {
+					level.removeBlock(TABLE.east(dx), false);
+				}
+				standWithCamera(level, -0.7, -2.0, 0.0F);   // facing the player
+				standWithCamera(level, 0.9, -2.0, -90.0F);  // right side towards the player
+			});
+			server.runCommand("tp @a 0.1 -60 0.5 180 22");
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("v11_camera_held_closeup");
 		}
 	}
 
@@ -185,6 +198,18 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		camera.set(ModComponents.LOADED_FILM, FilmRollContents.empty(FilmType.COLOR, 16));
 		return camera;
+	}
+
+	private static void standWithCamera(net.minecraft.server.level.ServerLevel level, double x, double z, float yaw) {
+		var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, x, -60, z);
+		stand.setYRot(yaw);
+		stand.setYBodyRot(yaw);
+		stand.setYHeadRot(yaw);
+		stand.setShowArms(true);
+		stand.setNoGravity(true);
+		stand.setRightArmPose(new net.minecraft.core.Rotations(0, 0, 0));
+		stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(ModItems.CAMERA));
+		level.addFreshEntity(stand);
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {
