@@ -41,7 +41,7 @@ Black & white film needs the black & white bath, and color film needs the color 
 
 ### 4. Print
 
-Right-click a **Darkroom Table**. Put the developed film in the bottom-left slot and paper in the bottom-right slot. The print comes out in the top-right slot. Use the arrows to choose a frame, then press **Print**. Each print uses one paper. Every frame can be printed as many times as you like.
+Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll appears as a contact sheet of negatives (scroll for more than 12 frames). Click a frame, and its print shows on the right and waits in the result slot. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
 
 ### 5. Show them off
 
@@ -104,7 +104,7 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 
 Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
 
-The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table's textures are in `assets/filmcamera/textures/block/`. Paint over any of them the same way.
+The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table's textures are in `assets/filmcamera/textures/block/` (its bottom is vanilla's dark oak planks). Paint over any of them the same way. The film items and the table are drawn by `tools/textures/film_items.py` and `tools/textures/darkroom_table.py`, and the darkroom screen is cut from vanilla's stonecutter and cartography table by `tools/textures/darkroom_gui.py`; rerunning a script overwrites hand edits to its files.
 
 ## Camera sounds
 

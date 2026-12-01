@@ -41,9 +41,9 @@
   - `BUTTON_PREVIOUS`, `BUTTON_NEXT`, `BUTTON_PRINT` and `OUTPUT_SLOT` are removed.
 
 - [ ] **Step 1: Rewrite the menu tests in `PrintGameTest`.** Keep `printMakesPhoto`, `printOutOfRangeIsEmpty`, `printNeedsDevelopedFilm` and `breakingDropsContents`. Replace the rest with:
-  - `takingPrintConsumesPaper`: paper 2. After `clickMenuButton(player, 1)`, `selectedFrame() == 1`. `menu.broadcastChanges()` puts a photo of `FRAMES.get(1)` in `getSlot(RESULT_SLOT)`. `menu.clicked(RESULT_SLOT, 0, ClickType.PICKUP, player)` gives the carried stack 1 photo and leaves paper at 1. After `broadcastChanges`, the result is still that photo. Take it again (carried 2, paper empty), `broadcastChanges`, and the result is empty. The film stays in place.
+  - `takingPrintConsumesPaper`: paper 2. After `clickMenuButton(player, 1)`, `selectedFrame() == 1`. `menu.broadcastChanges()` puts a photo of `FRAMES.get(1)` in `getSlot(RESULT_SLOT)`. `menu.clicked(RESULT_SLOT, 0, ContainerInput.PICKUP, player)` gives the carried stack 1 photo and leaves paper at 1. After `broadcastChanges`, the result is still that photo. Take it again (carried 2, paper empty), `broadcastChanges`, and the result is empty. The film stays in place.
   - `selectingFrameOutOfRangeIsRefused`: `clickMenuButton(player, 3)` returns false on a 3-frame roll. `clickMenuButton(player, 2)` returns true with `selectedFrame() == 2`.
-  - `shiftClickPrintsAllPaper`: paper 3, `quickMoveStack`, driven through `clicked(RESULT_SLOT, 0, ClickType.QUICK_MOVE, player)`. The player's inventory holds 3 photos and the paper slot is empty.
+  - `shiftClickPrintsAllPaper`: paper 3, `quickMoveStack`, driven through `clicked(RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player)`. The player's inventory holds 3 photos and the paper slot is empty.
   - `noPrintWithoutFilmOrPaper`: with film and no paper, the result is empty after `broadcastChanges`. Add paper, then call `table.setItem(FILM_SLOT, EMPTY)` and `broadcastChanges`: the result is empty again.
   - `shorterRollResetsSelection`: select 2, swap in a 1-frame roll, and `selectedFrame() == 0`. The result is a photo of that roll's frame 0.
   - `leftoverPrintGivenBackOnOpen`: `table.setItem(LEGACY_PRINT_SLOT, photo)`, then `createMenu`. The player's inventory contains the photo and the table's slot 2 is empty.
@@ -75,7 +75,7 @@
 - The player inventory starts at (8, 108) with its label at y 97.
 
 - [ ] **Step 1: Update the client tests.** Replace the `BUTTON_NEXT`/`BUTTON_PRINT` calls:
-  - `DarkroomLookClientGameTest`: `clickMenuButton(player, 2)` selects frame 3 of 4, then the test takes one print with `menu.clicked(RESULT_SLOT, 0, ClickType.PICKUP, player)`.
+  - `DarkroomLookClientGameTest`: `clickMenuButton(player, 2)` selects frame 3 of 4, then the test takes one print with `menu.clicked(RESULT_SLOT, 0, ContainerInput.PICKUP, player)`.
   - `ShootingClientGameTest`: the test takes the print with `clicked(RESULT_SLOT, 0, QUICK_MOVE, …)` and finds the photo in the player's inventory instead of in `OUTPUT_SLOT`.
   - Screenshots: keep `task10_darkroom`, `task11_*_darkroom` and `v11_darkroom_no_film`, and add `darkroom_scrolled` with a 16-frame roll scrolled to the bottom.
 - [ ] **Step 2: Build the screen.**
