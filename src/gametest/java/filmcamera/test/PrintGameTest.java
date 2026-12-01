@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -55,58 +56,125 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
-	public void menuPrintConsumesPaper(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+	private static DarkroomMenu open(GameTestHelper helper, ServerPlayer player, ItemStack film, int paper) {
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
 		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
-		table.setItem(DarkroomMenu.FILM_SLOT, developedColor());
-		table.setItem(DarkroomMenu.PAPER_SLOT, new ItemStack(Items.PAPER, 2));
+		table.setItem(DarkroomMenu.FILM_SLOT, film);
+		table.setItem(DarkroomMenu.PAPER_SLOT, paper > 0 ? new ItemStack(Items.PAPER, paper) : ItemStack.EMPTY);
 		DarkroomMenu menu = (DarkroomMenu) table.createMenu(1, player.getInventory(), player);
+		menu.broadcastChanges();
+		return menu;
+	}
 
-		helper.assertTrue(menu.clickMenuButton(player, DarkroomMenu.BUTTON_NEXT), "next frame");
-		helper.assertValueEqual(menu.selectedFrame(), 1, "selected after next");
-		helper.assertTrue(menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT), "first print");
-		helper.assertTrue(menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT), "second print");
-		helper.assertFalse(menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT), "no paper left");
+	private static int photosIn(ServerPlayer player, UUID frame) {
+		int count = 0;
+		for (ItemStack stack : player.getInventory()) {
+			PhotoData photo = stack.get(ModComponents.PHOTO);
+			if (photo != null && photo.id().equals(frame)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
 
-		ItemStack out = table.getItem(DarkroomMenu.OUTPUT_SLOT);
-		helper.assertTrue(out.is(ModItems.PHOTO), "photo in output");
-		helper.assertValueEqual(out.getCount(), 2, "two copies stacked");
-		helper.assertValueEqual(out.get(ModComponents.PHOTO).id(), FRAMES.get(1), "printed the selected frame");
+	@GameTest
+	public void takingPrintConsumesPaper(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		DarkroomMenu menu = open(helper, player, developedColor(), 2);
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+
+		helper.assertTrue(menu.clickMenuButton(player, 1), "select frame 2");
+		helper.assertValueEqual(menu.selectedFrame(), 1, "selected");
+		menu.broadcastChanges();
+		ItemStack result = menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem();
+		helper.assertTrue(result.is(ModItems.PHOTO), "print waits in the result slot");
+		helper.assertValueEqual(result.get(ModComponents.PHOTO).id(), FRAMES.get(1), "of the selected frame");
+		helper.assertValueEqual(table.getItem(DarkroomMenu.PAPER_SLOT).getCount(), 2, "showing it uses no paper");
+
+		menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		helper.assertValueEqual(menu.getCarried().getCount(), 1, "took one print");
+		helper.assertValueEqual(table.getItem(DarkroomMenu.PAPER_SLOT).getCount(), 1, "taking it used one paper");
+		menu.broadcastChanges();
+		helper.assertTrue(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().is(ModItems.PHOTO), "next print waits");
+
+		menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		helper.assertValueEqual(menu.getCarried().getCount(), 2, "took a second print onto the first");
 		helper.assertTrue(table.getItem(DarkroomMenu.PAPER_SLOT).isEmpty(), "paper used up");
+		menu.broadcastChanges();
+		helper.assertTrue(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().isEmpty(), "no paper, no print");
 		helper.assertTrue(table.getItem(DarkroomMenu.FILM_SLOT).is(ModItems.DEVELOPED_COLOR_FILM), "film stays");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void frameSelectionWrapsWithinRoll(GameTestHelper helper) {
+	public void selectingFrameOutOfRangeIsRefused(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
-		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
-		table.setItem(DarkroomMenu.FILM_SLOT, developedColor());
-		DarkroomMenu menu = (DarkroomMenu) table.createMenu(1, player.getInventory(), player);
-
-		menu.clickMenuButton(player, DarkroomMenu.BUTTON_PREVIOUS);
-		helper.assertValueEqual(menu.selectedFrame(), 2, "previous from first wraps to last");
-		menu.clickMenuButton(player, DarkroomMenu.BUTTON_NEXT);
-		helper.assertValueEqual(menu.selectedFrame(), 0, "next from last wraps to first");
+		DarkroomMenu menu = open(helper, player, developedColor(), 0);
+		helper.assertFalse(menu.clickMenuButton(player, 3), "frame 4 of 3");
+		helper.assertFalse(menu.clickMenuButton(player, -1), "frame -1");
+		helper.assertTrue(menu.clickMenuButton(player, 2), "frame 3 of 3");
+		helper.assertValueEqual(menu.selectedFrame(), 2, "selected the last frame");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void printRefusedWhenOutputHoldsOtherPhoto(GameTestHelper helper) {
+	public void shiftClickPrintsAllPaper(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		DarkroomMenu menu = open(helper, player, developedColor(), 3);
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+		menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
+		helper.assertValueEqual(photosIn(player, FRAMES.get(0)), 3, "three prints in the inventory");
+		helper.assertTrue(table.getItem(DarkroomMenu.PAPER_SLOT).isEmpty(), "all the paper used");
+		menu.broadcastChanges();
+		helper.assertTrue(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().isEmpty(), "nothing left to take");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void noPrintWithoutFilmOrPaper(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		DarkroomMenu menu = open(helper, player, developedColor(), 0);
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+		helper.assertTrue(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().isEmpty(), "film but no paper");
+		table.setItem(DarkroomMenu.PAPER_SLOT, new ItemStack(Items.PAPER, 2));
+		menu.broadcastChanges();
+		helper.assertTrue(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().is(ModItems.PHOTO), "film and paper");
+		table.setItem(DarkroomMenu.FILM_SLOT, ItemStack.EMPTY);
+		menu.broadcastChanges();
+		helper.assertTrue(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().isEmpty(), "paper but the film taken out");
+		menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(menu.getCarried().isEmpty(), "nothing to take");
+		helper.assertValueEqual(table.getItem(DarkroomMenu.PAPER_SLOT).getCount(), 2, "paper kept");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void shorterRollResetsSelection(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		DarkroomMenu menu = open(helper, player, developedColor(), 1);
+		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
+		menu.clickMenuButton(player, 2);
+		UUID only = UUID.randomUUID();
+		ItemStack shortRoll = new ItemStack(ModItems.DEVELOPED_COLOR_FILM);
+		shortRoll.set(ModComponents.FILM_ROLL, new FilmRollContents(FilmType.COLOR, List.of(only), 16));
+		table.setItem(DarkroomMenu.FILM_SLOT, shortRoll);
+		menu.broadcastChanges();
+		helper.assertValueEqual(menu.selectedFrame(), 0, "back to the first frame");
+		helper.assertValueEqual(menu.getSlot(DarkroomMenu.RESULT_SLOT).getItem().get(ModComponents.PHOTO).id(), only, "prints that frame");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void leftoverPrintGivenBackOnOpen(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
 		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
-		table.setItem(DarkroomMenu.FILM_SLOT, developedColor());
-		table.setItem(DarkroomMenu.PAPER_SLOT, new ItemStack(Items.PAPER, 2));
-		DarkroomMenu menu = (DarkroomMenu) table.createMenu(1, player.getInventory(), player);
-
-		menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT);
-		menu.clickMenuButton(player, DarkroomMenu.BUTTON_NEXT);
-		helper.assertFalse(menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT), "different frame can't stack");
-		helper.assertValueEqual(table.getItem(DarkroomMenu.PAPER_SLOT).getCount(), 1, "paper kept");
+		ItemStack old = PrintService.print(developedColor(), 2);
+		old.setCount(3);
+		table.setItem(DarkroomTableBlockEntity.LEGACY_PRINT_SLOT, old);
+		table.createMenu(1, player.getInventory(), player);
+		helper.assertValueEqual(photosIn(player, FRAMES.get(2)), 3, "old prints handed back");
+		helper.assertTrue(table.getItem(DarkroomTableBlockEntity.LEGACY_PRINT_SLOT).isEmpty(), "and gone from the table");
 		helper.succeed();
 	}
 
