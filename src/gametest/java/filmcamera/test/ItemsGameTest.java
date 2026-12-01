@@ -8,7 +8,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
@@ -18,7 +17,7 @@ import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 public class ItemsGameTest {
-	@GameTest
+	@ModGameTest
 	public void loadFilmSetsLoadedFilm(GameTestHelper helper) {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		ItemStack rolls = new ItemStack(ModItems.BW_FILM_ROLL, 3);
@@ -28,7 +27,7 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void loadFilmRefusedWhenLoaded(GameTestHelper helper) {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		CameraItem.loadFilm(camera, new ItemStack(ModItems.BW_FILM_ROLL));
@@ -39,7 +38,7 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void loadFilmIgnoresNonFilm(GameTestHelper helper) {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		ItemStack paper = new ItemStack(ModItems.PHOTO);
@@ -48,7 +47,7 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void unloadUnshotGivesFreshRoll(GameTestHelper helper) {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		CameraItem.loadFilm(camera, new ItemStack(ModItems.BW_FILM_ROLL));
@@ -58,7 +57,7 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void unloadShotGivesExposedRoll(GameTestHelper helper) {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		var film = FilmRollContents.empty(FilmType.COLOR, 16)
@@ -71,13 +70,13 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void unloadEmptyCameraGivesNothing(GameTestHelper helper) {
 		helper.assertTrue(CameraItem.unloadFilm(new ItemStack(ModItems.CAMERA)).isEmpty(), "nothing to unload");
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void recipesExist(GameTestHelper helper) {
 		var recipes = helper.getLevel().getServer().getRecipeManager();
 		for (String name : List.of("camera", "bw_film_roll", "color_film_roll", "darkroom_table", "album")) {
@@ -87,7 +86,36 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
+	public void darkroomTableItemPlacesTheTable(GameTestHelper helper) {
+		helper.assertTrue(net.minecraft.world.item.Item.byBlock(filmcamera.registry.ModBlocks.DARKROOM_TABLE) == ModItems.DARKROOM_TABLE,
+			"the table block's item is the mod's table item");
+		helper.assertTrue(((net.minecraft.world.item.BlockItem) ModItems.DARKROOM_TABLE).getBlock() == filmcamera.registry.ModBlocks.DARKROOM_TABLE,
+			"and that item places the table");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void everyItemHasARegistryEntry(GameTestHelper helper) {
+		var items = List.of(ModItems.CAMERA, ModItems.BW_FILM_ROLL, ModItems.COLOR_FILM_ROLL, ModItems.EXPOSED_BW_FILM_ROLL,
+			ModItems.EXPOSED_COLOR_FILM_ROLL, ModItems.DEVELOPED_BW_FILM, ModItems.DEVELOPED_COLOR_FILM, ModItems.PHOTO,
+			ModItems.ALBUM, ModItems.DARKROOM_TABLE);
+		for (var item : items) {
+			helper.assertTrue(item != null, "an item is not registered");
+			var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+			helper.assertValueEqual(key.getNamespace(), FilmCamera.MOD_ID, "namespace of " + key);
+		}
+		var level = helper.getLevel();
+		net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
+		var tab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES);
+		for (var item : List.of(ModItems.CAMERA, ModItems.BW_FILM_ROLL, ModItems.COLOR_FILM_ROLL, ModItems.ALBUM, ModItems.DARKROOM_TABLE)) {
+			long count = tab.getDisplayItems().stream().filter(stack -> stack.is(item)).count();
+			helper.assertValueEqual(count, 1L, "copies of " + item + " in Tools & Utilities");
+		}
+		helper.succeed();
+	}
+
+	@ModGameTest
 	public void unknownFilmTypeIsAnErrorNotACrash(GameTestHelper helper) {
 		var parsed = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
 			new com.google.gson.JsonPrimitive("sepia"));
@@ -98,7 +126,7 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void cameraCraftedFromLeverSpyglassAndIron(GameTestHelper helper) {
 		var iron = new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
 		var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(

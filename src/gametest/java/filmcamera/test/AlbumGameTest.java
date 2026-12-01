@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import filmcamera.album.AlbumContents;
 import filmcamera.album.AlbumEntry;
@@ -60,7 +59,7 @@ public class AlbumGameTest {
 		return album;
 	}
 
-	@GameTest
+	@ModGameTest
 	public void albumPlacesOnLectern(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		helper.setBlock(POS, Blocks.LECTERN);
@@ -74,7 +73,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void albumGoesInChiseledBookshelf(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		helper.setBlock(POS, Blocks.CHISELED_BOOKSHELF);
@@ -97,7 +96,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void bookStillWorksOnLectern(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		helper.setBlock(POS, Blocks.LECTERN);
@@ -109,7 +108,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void sneakTakesAlbumBack(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		helper.setBlock(POS, Blocks.LECTERN);
@@ -127,7 +126,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void addPayloadMovesPhotoIntoAlbum(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		UUID id = UUID.randomUUID();
@@ -143,7 +142,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void addRefusedWithoutAlbumOrPhoto(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		player.getInventory().setItem(5, photo(UUID.randomUUID()));
@@ -158,7 +157,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void removeReturnsPhoto(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		UUID keep = UUID.randomUUID();
@@ -176,7 +175,7 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void captionIsSanitizedOnServer(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		player.setItemInHand(InteractionHand.MAIN_HAND, albumWith(UUID.randomUUID()));

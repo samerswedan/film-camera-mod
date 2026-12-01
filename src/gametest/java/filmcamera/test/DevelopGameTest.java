@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
@@ -68,7 +67,7 @@ public class DevelopGameTest {
 		return px;
 	}
 
-	@GameTest
+	@ModGameTest
 	public void sulfurMakesBwBath(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		cauldron(helper, Blocks.WATER_CAULDRON, 3);
@@ -81,7 +80,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void cinnabarMakesColorBath(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		cauldron(helper, ModBlocks.BW_DEVELOPER_CAULDRON, 2);
@@ -94,7 +93,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void cinnabarOnWaterDoesNothing(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		cauldron(helper, Blocks.WATER_CAULDRON, 3);
@@ -106,7 +105,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void developBwRoll(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -127,7 +126,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void wrongBathRefuses(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		cauldron(helper, ModBlocks.BW_DEVELOPER_CAULDRON, 2);
@@ -141,7 +140,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void developAfterReloadWorks(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		java.nio.file.Path root = ServerPhotos.root(helper.getLevel().getServer());
@@ -158,7 +157,7 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void missingFrameStillDevelopsRoll(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());
@@ -177,7 +176,7 @@ public class DevelopGameTest {
 	}
 
 	/** Review finding I1: developing a full roll ran on the server thread and stalled it for ~0.5 s. */
-	@GameTest
+	@ModGameTest
 	public void developingFullRollDoesNotStallTheTick(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);
 		PhotoStore store = ServerPhotos.get(helper.getLevel().getServer());

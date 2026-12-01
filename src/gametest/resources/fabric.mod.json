@@ -5,13 +5,8 @@
   "name": "Film Camera tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": [
-      "filmcamera.test.SmokeGameTest",
-      "filmcamera.test.ItemsGameTest",
-      "filmcamera.test.ShotGameTest",
-      "filmcamera.test.DevelopGameTest",
-      "filmcamera.test.PrintGameTest",
-      "filmcamera.test.AlbumGameTest"
+    "main": [
+      "filmcamera.test.fabric.FabricGameTests"
     ],
     "fabric-client-gametest": [
       "filmcamera.test.client.ItemsLookClientGameTest",

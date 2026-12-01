@@ -9,7 +9,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
@@ -26,7 +25,7 @@ public class ShotGameTest {
 		return px;
 	}
 
-	@GameTest
+	@ModGameTest
 	public void shotAddsFrameAndRawFile(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
@@ -40,7 +39,7 @@ public class ShotGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void shotDiscardedWhenCameraSwapped(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
@@ -48,7 +47,7 @@ public class ShotGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void shotDiscardedWhenRollFull(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
@@ -60,7 +59,7 @@ public class ShotGameTest {
 	}
 
 	/** Frame ids are made by the server, so a modified client can't aim a shot at someone else's photo file. */
-	@GameTest
+	@ModGameTest
 	public void eachShotGetsFreshServerId(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = new ItemStack(ModItems.CAMERA);

@@ -10,7 +10,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import filmcamera.block.DarkroomTableBlockEntity;
 import filmcamera.film.FilmRollContents;
@@ -32,7 +31,7 @@ public class PrintGameTest {
 		return film;
 	}
 
-	@GameTest
+	@ModGameTest
 	public void printMakesPhoto(GameTestHelper helper) {
 		ItemStack photo = PrintService.print(developedColor(), 1);
 		helper.assertTrue(photo.is(ModItems.PHOTO), "photo item");
@@ -40,14 +39,14 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void printOutOfRangeIsEmpty(GameTestHelper helper) {
 		helper.assertTrue(PrintService.print(developedColor(), 3).isEmpty(), "index 3 of 3");
 		helper.assertTrue(PrintService.print(developedColor(), -1).isEmpty(), "index -1");
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void printNeedsDevelopedFilm(GameTestHelper helper) {
 		ItemStack exposed = new ItemStack(ModItems.EXPOSED_COLOR_FILM_ROLL);
 		exposed.set(ModComponents.FILM_ROLL, new FilmRollContents(FilmType.COLOR, FRAMES, 16));
@@ -77,7 +76,7 @@ public class PrintGameTest {
 		return count;
 	}
 
-	@GameTest
+	@ModGameTest
 	public void takingPrintConsumesPaper(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		DarkroomMenu menu = open(helper, player, developedColor(), 2);
@@ -106,7 +105,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void selectingFrameOutOfRangeIsRefused(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		DarkroomMenu menu = open(helper, player, developedColor(), 0);
@@ -117,7 +116,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void shiftClickPrintsAllPaper(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		DarkroomMenu menu = open(helper, player, developedColor(), 3);
@@ -130,7 +129,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void noPrintWithoutFilmOrPaper(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		DarkroomMenu menu = open(helper, player, developedColor(), 0);
@@ -148,7 +147,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void shorterRollResetsSelection(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		DarkroomMenu menu = open(helper, player, developedColor(), 1);
@@ -164,7 +163,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void leftoverPrintGivenBackOnOpen(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
@@ -178,7 +177,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void leftoverPrintDroppedWhenCreativeInventoryIsFull(GameTestHelper helper) {
 		// Creative's Inventory.add deletes what doesn't fit, so a full creative inventory must not swallow old prints.
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -200,7 +199,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void negativeSavedFrameIsReadAsZero(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		DarkroomMenu first = open(helper, player, developedColor(), 1);
@@ -215,7 +214,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void spectatorsLeaveOldPrintsInTheTable(GameTestHelper helper) {
 		var server = helper.getLevel().getServer();
 		var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(
@@ -238,7 +237,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void shiftClickMovesOtherItemsBetweenInventoryAndHotbar(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.getInventory().clearContent();
@@ -272,7 +271,7 @@ public class PrintGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@ModGameTest
 	public void breakingDropsContents(GameTestHelper helper) {
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
 		DarkroomTableBlockEntity table = helper.getBlockEntity(POS, DarkroomTableBlockEntity.class);
