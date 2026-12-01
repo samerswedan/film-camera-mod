@@ -1,105 +1,25 @@
+// The mod is built once per loader: common holds everything that doesn't touch a loader, fabric and neoforge each
+// compile common's sources together with their own and package one jar.
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-base {
-	archivesName = 'filmcamera'
-}
+subprojects {
+	apply plugin: 'java'
 
-loom {
-	splitEnvironmentSourceSets()
+	version = rootProject.version
+	group = rootProject.group
 
-	mods {
-		"filmcamera" {
-			sourceSet sourceSets.main
-			sourceSet sourceSets.client
-		}
+	repositories {
+		mavenCentral()
 	}
-}
 
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = "filmcamera-test"
-		enableGameTests = true
-		enableClientGameTests = true
-		// The owner accepted the Minecraft EULA for local test runs (2026-11-27).
-		eula = true
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 25
 	}
-}
 
-// Every @ModGameTest method gets a test instance as data (type minecraft:function), so any loader can run the shared
-// server gametests from the same files. The id matches ModGameTests.id: filmcamera-test:<class_snake>_<method_snake>.
-def gameTestInstances = layout.buildDirectory.dir("generated/gameTestInstances")
-def generateGameTestInstances = tasks.register("generateGameTestInstances") {
-	def sources = fileTree("src/gametest/java/filmcamera/test") { include "*.java" }
-	inputs.files(sources)
-	outputs.dir(gameTestInstances)
-	doLast {
-		def out = new File(gameTestInstances.get().asFile, "data/filmcamera-test/test_instance")
-		out.deleteDir()
-		out.mkdirs()
-		int count = 0
-		sources.files.each { file ->
-			def className = file.name - ".java"
-			(file.text =~ /@ModGameTest\s+public\s+void\s+(\w+)\s*\(/).each { match ->
-				def name = "${className}_${match[1]}".replaceAll(/([a-z])([A-Z])/, '$1_$2').toLowerCase(Locale.ROOT)
-				new File(out, "${name}.json").text = """{
-  "type": "minecraft:function",
-  "function": "filmcamera-test:${name}",
-  "environment": "minecraft:default",
-  "structure": "filmcamera-test:empty",
-  "max_ticks": 20,
-  "padding": 1
-}
-"""
-				count++
-			}
-		}
-		if (count == 0) {
-			throw new GradleException("no @ModGameTest methods found")
-		}
-	}
-}
-sourceSets.gametest.resources.srcDir(generateGameTestInstances)
-
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
-	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-}
-
-test {
-	useJUnitPlatform()
-}
-
-processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-}
-
-java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName" }
+	java {
+		sourceCompatibility = JavaVersion.VERSION_25
+		targetCompatibility = JavaVersion.VERSION_25
 	}
 }

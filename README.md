@@ -71,13 +71,13 @@ The sulfur and cinnabar items are taken from the item tags `filmcamera:developer
 Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle/gradle-daemon-jvm.properties` makes it find the installed JDK 25 and run the build on it.
 
 ```
-./gradlew build          # compile, unit tests and game tests
-./gradlew test           # unit tests only
-./gradlew runGameTest    # in-game (server) tests
-./gradlew runClient      # start the game with the mod
+./gradlew build                  # compile everything, unit tests
+./gradlew :common:test           # unit tests only
+./gradlew :fabric:runGameTest    # in-game (server) tests
+./gradlew :fabric:runClient      # start the game with the mod
 ```
 
-The built mod is in `build/libs/`.
+Shared code is in `common/`, Fabric's entry points in `fabric/`. The built mod is in `fabric/build/libs/`.
 
 ## Replacing the camera model
 
@@ -90,7 +90,7 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 | 3D model's placement in hand and at the eye | `assets/filmcamera/models/item/camera_in_hand.json` | the `display` part of `item/spyglass_in_hand.json` |
 | 3D model's texture, 16×16 | `assets/filmcamera/textures/item/camera_model.png` | `item/spyglass_model.png` |
 
-(All under `src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
+(All under `common/src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
 
 **In Blockbench:**
 1. File → New → **Java Block/Item**. In the project settings, set the texture size to **16 × 16**.
@@ -108,13 +108,13 @@ The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (
 
 ## Camera sounds
 
-The shutter and the film advance are recordings of a real camera, three takes of each in `src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
+The shutter and the film advance are recordings of a real camera, three takes of each in `common/src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
 
 To replace them:
 
 1. Record the shutter and the advance (the lever or wheel winding on) separately, as close to the microphone as you can in a quiet room. Trim each to just the sound, with a few milliseconds of silence at the start.
 2. Export each as **mono OGG Vorbis**, for example from [Audacity](https://www.audacityteam.org/) (Tracks → Mix → Mix Stereo Down to Mono, then File → Export Audio → Ogg Vorbis). Stereo files play at the same volume at any distance, so other players would hear your shutter across the map.
-3. Overwrite the files above, or add more and list them in `src/main/resources/assets/filmcamera/sounds.json`.
+3. Overwrite the files above, or add more and list them in `common/src/main/resources/assets/filmcamera/sounds.json`.
 4. Rebuild with `./gradlew build`.
 
 You hear your own shutter as you click and the advance about a third of a second later. Players near you hear both too.

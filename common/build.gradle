@@ -1,0 +1,33 @@
+// Loader-free code, compiled against vanilla Minecraft only: no mod loader, Fabric API or NeoForge on any classpath,
+// and client-only Minecraft classes kept off main's. This project only proves that; the loader projects compile these
+// sources themselves.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+}
+
+sourceSets {
+	// The shared server gametests: they see main, never client, as a dedicated test server does.
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// Mixin annotations only; each loader brings its own Mixin and MixinExtras at runtime.
+	compileOnly "net.fabricmc:sponge-mixin:${project.mixin_version}"
+	compileOnly "io.github.llamalad7:mixinextras-common:${project.mixinextras_version}"
+	clientCompileOnly "net.fabricmc:sponge-mixin:${project.mixin_version}"
+	clientCompileOnly "io.github.llamalad7:mixinextras-common:${project.mixinextras_version}"
+
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+}

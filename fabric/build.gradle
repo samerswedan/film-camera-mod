@@ -1,0 +1,73 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+base {
+	archivesName = 'filmcamera-fabric'
+}
+
+def common = rootProject.file("common/src")
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"filmcamera" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+sourceSets {
+	main {
+		java.srcDir("$common/main/java")
+		resources.srcDir("$common/main/resources")
+	}
+	client {
+		java.srcDir("$common/client/java")
+		resources.srcDir("$common/client/resources")
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "filmcamera-test"
+		enableGameTests = true
+		enableClientGameTests = true
+		// The owner accepted the Minecraft EULA for local test runs (2026-11-27).
+		eula = true
+	}
+}
+
+sourceSets.gametest {
+	java.srcDir("$common/gametest/java")
+	resources.srcDir("$common/gametest/resources")
+}
+
+apply from: rootProject.file("gradle/gametest-instances.gradle")
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+jar {
+	def projectName = rootProject.name
+	inputs.property "projectName", projectName
+
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_$projectName" }
+	}
+}

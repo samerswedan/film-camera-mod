@@ -1,0 +1,35 @@
+// Applied by each loader project. Every @ModGameTest method in common's shared gametests gets a test instance as data
+// (type minecraft:function), so every loader runs the shared server gametests from the same files. The id matches
+// ModGameTests.id: filmcamera-test:<class_snake>_<method_snake>. The settings are Fabric's @GameTest defaults.
+def gameTestInstances = layout.buildDirectory.dir("generated/gameTestInstances")
+def generateGameTestInstances = tasks.register("generateGameTestInstances") {
+	def sources = fileTree(rootProject.file("common/src/gametest/java/filmcamera/test")) { include "*.java" }
+	inputs.files(sources)
+	outputs.dir(gameTestInstances)
+	doLast {
+		def out = new File(gameTestInstances.get().asFile, "data/filmcamera-test/test_instance")
+		out.deleteDir()
+		out.mkdirs()
+		int count = 0
+		sources.files.each { file ->
+			def className = file.name - ".java"
+			(file.text =~ /@ModGameTest\s+public\s+void\s+(\w+)\s*\(/).each { match ->
+				def name = "${className}_${match[1]}".replaceAll(/([a-z])([A-Z])/, '$1_$2').toLowerCase(Locale.ROOT)
+				new File(out, "${name}.json").text = """{
+  "type": "minecraft:function",
+  "function": "filmcamera-test:${name}",
+  "environment": "minecraft:default",
+  "structure": "filmcamera-test:empty",
+  "max_ticks": 20,
+  "padding": 1
+}
+"""
+				count++
+			}
+		}
+		if (count == 0) {
+			throw new GradleException("no @ModGameTest methods found")
+		}
+	}
+}
+sourceSets.gametest.resources.srcDir(generateGameTestInstances)
