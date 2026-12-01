@@ -8,6 +8,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
+import filmcamera.film.FilmRollContents;
+
 /** Server config, stored as {@code config/filmcamera.json}. */
 public final class FilmCameraConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -42,7 +44,7 @@ public final class FilmCameraConfig {
 	}
 
 	private void clamp() {
-		shotsPerRoll = Math.max(1, shotsPerRoll);
+		shotsPerRoll = Math.clamp(shotsPerRoll, 1, FilmRollContents.MAX_FRAMES);
 		shotCooldownMillis = Math.max(0, shotCooldownMillis);
 		maxUploadsPerMinute = Math.max(1, maxUploadsPerMinute);
 	}

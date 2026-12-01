@@ -9,12 +9,15 @@ import net.minecraft.client.renderer.GameRenderer;
 
 import filmcamera.client.camera.CameraInput;
 
-/** The camera is at your eye while you look through it, so the held item isn't drawn. */
+/**
+ * Once the camera is at your eye the held item isn't drawn: you are looking through it. While it is still
+ * on its way up or down, the hand is drawn (moved by RaiseHandMixin).
+ */
 @Mixin(GameRenderer.class)
 abstract class HideHandMixin {
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void filmcamera$hideWhileRaised(CallbackInfo ci) {
-		if (CameraInput.STATE.raised) {
+		if (CameraInput.STATE.raiseProgress(CameraInput.now()) >= 1.0) {
 			ci.cancel();
 		}
 	}

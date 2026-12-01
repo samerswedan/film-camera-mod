@@ -1,0 +1,18 @@
+{
+  "camera.shutter": {
+    "subtitle": "filmcamera.subtitle.shutter",
+    "sounds": [
+      {"name": "filmcamera:camera/shutter1", "volume": 0.6},
+      {"name": "filmcamera:camera/shutter2", "volume": 0.6},
+      {"name": "filmcamera:camera/shutter3", "volume": 0.6}
+    ]
+  },
+  "camera.advance": {
+    "subtitle": "filmcamera.subtitle.advance",
+    "sounds": [
+      {"name": "filmcamera:camera/advance1", "volume": 0.6},
+      {"name": "filmcamera:camera/advance2", "volume": 0.6},
+      {"name": "filmcamera:camera/advance3", "volume": 0.6}
+    ]
+  }
+}

@@ -1,8 +1,35 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
   "textures": {
+    "particle": "minecraft:block/dark_oak_planks",
+    "planks": "minecraft:block/dark_oak_planks",
     "top": "filmcamera:block/darkroom_table_top",
-    "side": "filmcamera:block/darkroom_table_side",
-    "bottom": "filmcamera:block/darkroom_table_bottom"
-  }
+    "front": "filmcamera:block/darkroom_table_front",
+    "side": "filmcamera:block/darkroom_table_side"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": {"texture": "#planks", "cullface": "down"},
+        "up": {"texture": "#planks", "cullface": "up"},
+        "north": {"texture": "#planks", "cullface": "north"},
+        "south": {"texture": "#planks", "cullface": "south"},
+        "west": {"texture": "#planks", "cullface": "west"},
+        "east": {"texture": "#planks", "cullface": "east"}
+      }
+    },
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "up": {"texture": "#top", "cullface": "up"},
+        "north": {"texture": "#front", "cullface": "north"},
+        "south": {"texture": "#front", "cullface": "south"},
+        "west": {"texture": "#side", "cullface": "west"},
+        "east": {"texture": "#side", "cullface": "east"}
+      }
+    }
+  ]
 }

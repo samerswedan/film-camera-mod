@@ -86,4 +86,29 @@ public class ItemsGameTest {
 		}
 		helper.succeed();
 	}
+
+	@GameTest
+	public void unknownFilmTypeIsAnErrorNotACrash(GameTestHelper helper) {
+		var parsed = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			new com.google.gson.JsonPrimitive("sepia"));
+		helper.assertTrue(parsed.isError(), "an unknown film type is a parse error");
+		var known = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			new com.google.gson.JsonPrimitive("color"));
+		helper.assertTrue(known.result().orElse(null) == FilmType.COLOR, "a known one still parses");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void cameraCraftedFromLeverSpyglassAndIron(GameTestHelper helper) {
+		var iron = new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+		var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(
+			new ItemStack(net.minecraft.world.item.Items.LEVER), iron.copy(), new ItemStack(net.minecraft.world.item.Items.STONE_BUTTON),
+			iron.copy(), new ItemStack(net.minecraft.world.item.Items.SPYGLASS), iron.copy(),
+			ItemStack.EMPTY, iron.copy(), ItemStack.EMPTY));
+		var match = helper.getLevel().getServer().getRecipeManager()
+			.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel());
+		helper.assertTrue(match.isPresent(), "lever, iron, button / iron, spyglass, iron / _, iron, _ is a recipe");
+		helper.assertTrue(match.get().value().assemble(grid).is(ModItems.CAMERA), "and it makes a camera");
+		helper.succeed();
+	}
 }

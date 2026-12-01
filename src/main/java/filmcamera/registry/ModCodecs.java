@@ -2,6 +2,7 @@ package filmcamera.registry;
 
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import io.netty.buffer.ByteBuf;
@@ -20,7 +21,10 @@ public final class ModCodecs {
 	private ModCodecs() {
 	}
 
-	public static final Codec<FilmType> FILM_TYPE = Codec.STRING.xmap(FilmType::bySerializedName, FilmType::serializedName);
+	// An unknown name (a hand-edited item, say) is a parse error the game reports, not an exception.
+	public static final Codec<FilmType> FILM_TYPE = Codec.STRING.comapFlatMap(
+		name -> FilmType.find(name).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown film type: " + name)),
+		FilmType::serializedName);
 	public static final StreamCodec<ByteBuf, FilmType> FILM_TYPE_STREAM =
 		ByteBufCodecs.STRING_UTF8.map(FilmType::bySerializedName, FilmType::serializedName);
 
@@ -32,7 +36,7 @@ public final class ModCodecs {
 
 	public static final StreamCodec<ByteBuf, FilmRollContents> FILM_ROLL_STREAM = StreamCodec.composite(
 		FILM_TYPE_STREAM, FilmRollContents::type,
-		UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(256)), FilmRollContents::frames,
+		UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(FilmRollContents.MAX_FRAMES)), FilmRollContents::frames,
 		ByteBufCodecs.VAR_INT, FilmRollContents::capacity,
 		FilmRollContents::new
 	);

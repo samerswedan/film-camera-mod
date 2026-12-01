@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -64,9 +65,9 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			// --- B&W roll: raise, zoom, shoot three ---
 			server.runOnServer(s -> hand(s, loadedCamera(FilmType.BLACK_AND_WHITE)));
 			ctx.waitTicks(5);
-			ctx.getInput().pressKey(o -> o.keyUse);
-			ctx.waitTicks(5);
-			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.raised), "right-click raised the camera");
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitFor(mc -> filmcamera.client.camera.CameraInput.STATE.isFullyRaised(filmcamera.client.camera.CameraInput.now()), 100);
+			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.raised), "holding right-click raises the camera");
 			ctx.takeScreenshot("task11_viewfinder");
 			ctx.getInput().scroll(1);
 			ctx.getInput().scroll(1);
@@ -90,7 +91,7 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("task11_no_film");
 			check(server.computeOnServer(ShootingClientGameTest::rawCount) == 3, "no film writes nothing");
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().releaseKey(o -> o.keyUse);
 
 			// --- Develop in a sulfur bath, print, view ---
 			developPrintAndView(ctx, server, bwCamera, "bw");
@@ -98,11 +99,11 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			// --- Color roll: one shot, sulfur + cinnabar bath ---
 			server.runOnServer(s -> hand(s, loadedCamera(FilmType.COLOR)));
 			ctx.waitTicks(5);
-			ctx.getInput().pressKey(o -> o.keyUse);
-			ctx.waitTicks(5);
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitFor(mc -> filmcamera.client.camera.CameraInput.STATE.isFullyRaised(filmcamera.client.camera.CameraInput.now()), 100);
 			ctx.getInput().pressKey(o -> o.keyAttack);
 			ctx.waitTicks(30);
-			ctx.getInput().pressKey(o -> o.keyUse);
+			ctx.getInput().releaseKey(o -> o.keyUse);
 			ItemStack colorCamera = server.computeOnServer(s -> player(s).getMainHandItem().copy());
 			check(CameraItem.loadedFilm(colorCamera).orElseThrow().frames().size() == 1, "color shot recorded");
 			developPrintAndView(ctx, server, colorCamera, "color");
@@ -129,13 +130,25 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			player.openMenu(table);
 			if (player.containerMenu instanceof DarkroomMenu menu) {
-				menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT);
+				// Take one print, as a player would, and put it in the first inventory slot.
+				menu.broadcastChanges();
+				menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+				menu.clicked(3, 0, ContainerInput.PICKUP, player);
 			}
 		});
 		ctx.waitTicks(60);
 		ctx.takeScreenshot("task11_" + label + "_darkroom");
 		ctx.setScreen(() -> null);
-		ItemStack print = server.computeOnServer(s -> ((DarkroomTableBlockEntity) s.overworld().getBlockEntity(TABLE)).getItem(DarkroomMenu.OUTPUT_SLOT).copy());
+		ItemStack print = server.computeOnServer(s -> {
+			for (ItemStack stack : player(s).getInventory()) {
+				if (stack.is(ModItems.PHOTO)) {
+					return stack.copy();
+				}
+			}
+			return ItemStack.EMPTY;
+		});
+		check(server.computeOnServer(s -> ((DarkroomTableBlockEntity) s.overworld().getBlockEntity(TABLE)).getItem(DarkroomMenu.PAPER_SLOT).getCount()) == 3,
+			label + " print used one paper");
 		check(print.is(ModItems.PHOTO), label + " print made");
 		server.runOnServer(s -> hand(s, print.copy()));
 		ctx.waitTicks(5);

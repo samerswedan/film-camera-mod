@@ -10,7 +10,7 @@ The mod is needed on both the server and every player's game.
 
 | Item | Recipe |
 |---|---|
-| Film Camera | String, iron ingot, stone button on top; iron ingot, glass pane, iron ingot below |
+| Film Camera | Lever, iron ingot, stone button on top; iron ingot, spyglass, iron ingot in the middle; iron ingot in the bottom middle |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
 | Color Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
@@ -20,11 +20,13 @@ Load film by picking up a roll and clicking it onto the camera in your inventory
 
 ### 2. Shoot
 
-- **Right-click** with the camera to raise it to your eye. Right-click again to lower it.
+- **Hold right-click** with the camera to raise it to your eye. Let go to lower it.
 - **Scroll** to zoom (1× to 4×).
 - **Left-click** to take a photo. The counter at the top right shows how many shots are left (16 per roll).
 
 There is no preview. You find out what you got when you develop the roll.
+
+Hold a print in your hand to look at it like a map: with both hands if your other hand is empty. The first time you look at a new print, it develops in from blank paper.
 
 ### 3. Develop
 
@@ -39,14 +41,14 @@ Black & white film needs the black & white bath, and color film needs the color 
 
 ### 4. Print
 
-Right-click a **Darkroom Table**. Put the developed film in the bottom-left slot and paper in the bottom-right slot. The print comes out in the top-right slot. Use the arrows to choose a frame, then press **Print**. Each print uses one paper. Every frame can be printed as many times as you like.
+Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll appears as a contact sheet of negatives (scroll for more than 12 frames). Click a frame, and its print shows on the right and waits in the result slot. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
 
 ### 5. Show them off
 
 - **Right-click a photo** to look at it full-screen.
 - Put a photo in an **item frame** or **glow item frame**. It fills the frame like a map, and you can turn it by clicking the frame.
 - **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
-- Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back.
+- Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back. Albums also go in a **chiseled bookshelf** like any book.
 
 ### On a server
 
@@ -66,7 +68,7 @@ The sulfur and cinnabar items are taken from the item tags `filmcamera:developer
 
 ## Building
 
-Needs JDK 25 (set in `gradle.properties` as `org.gradle.java.home`).
+Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle/gradle-daemon-jvm.properties` makes it find the installed JDK 25 and run the build on it.
 
 ```
 ./gradlew build          # compile, unit tests and game tests
@@ -79,23 +81,43 @@ The built mod is in `build/libs/`.
 
 ## Replacing the camera model
 
-The camera ships with a simple placeholder model. You can replace it without touching any code:
+The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, on the ground, in item frames and on shelves, and a **3D model** in your hand and at your eye. Both ship as placeholders, and you can replace them without touching any code:
 
-1. Open `src/main/resources/assets/filmcamera/models/item/camera.json` in [Blockbench](https://www.blockbench.net/) (File → Open Model; it's a **Java Block/Item** model).
-2. Reshape and repaint it.
-3. Export over the same two files:
-   - `assets/filmcamera/models/item/camera.json`: the shape, including how it's held (Blockbench's Display tab)
-   - `assets/filmcamera/textures/item/camera.png`: the texture
+| What | File | Like vanilla's |
+|---|---|---|
+| 2D icon, 16×16 | `assets/filmcamera/textures/item/camera.png` | `item/spyglass.png` |
+| 3D model's shape (your Blockbench export) | `assets/filmcamera/models/item/camera_shape.json` | `item/spyglass_in_hand.json` |
+| 3D model's placement in hand and at the eye | `assets/filmcamera/models/item/camera_in_hand.json` | the `display` part of `item/spyglass_in_hand.json` |
+| 3D model's texture, 16×16 | `assets/filmcamera/textures/item/camera_model.png` | `item/spyglass_model.png` |
+
+(All under `src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
+
+**In Blockbench:**
+1. File → New → **Java Block/Item**. In the project settings, set the texture size to **16 × 16**.
+2. Build from boxes with grid snapping on, so every size and position is a whole pixel. One unit = one pixel of the 16×16 texture, the same as vanilla items.
+3. Point the **lens toward north** (−Z, the side Blockbench labels North). The mod's raise animation and third-person pose assume that.
+4. Paint the texture. Give each face its own pixels with no stretching (Blockbench's auto UV does this). Light comes from the top left, with 3–4 shades per material and no smoothing.
+5. Leave the **Display** tab alone. The placement lives in `camera_in_hand.json`, which takes the shape from `camera_shape.json` and adds the first-person, third-person and head positions on top, so re-exporting never resets them. "Head" is where the camera sits at the eye when someone raises it in third person. If you change the model's size or move it within its 16×16×16 space, those numbers need re-tuning.
+6. File → Export → **Export Block/Item Model** over `models/item/camera_shape.json` (not `camera_in_hand.json`). Save the texture over `textures/item/camera_model.png`. Check that the model's texture reads `filmcamera:item/camera_model`.
+7. Draw the 2D icon as a 16×16 PNG with a transparent background, in any pixel editor (Blockbench can paint plain images too). Save it over `textures/item/camera.png`.
+8. Rebuild with `./gradlew build`.
+
+Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
+
+The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom slot hints are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`; rerunning a script overwrites hand edits to its files.
+
+## Camera sounds
+
+The shutter and the film advance are recordings of a real camera, three takes of each in `src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
+
+To replace them:
+
+1. Record the shutter and the advance (the lever or wheel winding on) separately, as close to the microphone as you can in a quiet room. Trim each to just the sound, with a few milliseconds of silence at the start.
+2. Export each as **mono OGG Vorbis**, for example from [Audacity](https://www.audacityteam.org/) (Tracks → Mix → Mix Stereo Down to Mono, then File → Export Audio → Ogg Vorbis). Stereo files play at the same volume at any distance, so other players would hear your shutter across the map.
+3. Overwrite the files above, or add more and list them in `src/main/resources/assets/filmcamera/sounds.json`.
 4. Rebuild with `./gradlew build`.
 
-`assets/filmcamera/items/camera.json` points the item at the model. You normally don't need to change it.
-
-Things to know when designing:
-- Vanilla models are made of **boxes only**. Each box can be rotated in 22.5° steps around one axis. There are no curves and no animation (moving parts would need a library like GeckoLib).
-- Textures at 16×16 or 32×32 match Minecraft's look. The placeholder uses 32×32.
-- Point the **lens toward the model's north side** (−Z in Blockbench). The current display settings assume that, so the lens faces forward when held and outward in an item frame.
-
-The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table's textures are in `assets/filmcamera/textures/block/`. Paint over any of them the same way.
+You hear your own shutter as you click and the advance about a third of a second later. Players near you hear both too.
 
 ## Credits
 

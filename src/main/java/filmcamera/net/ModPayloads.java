@@ -144,7 +144,36 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Client → server: I raised (true) or lowered (false) my camera. */
+	public record CameraRaisedPayload(boolean raised) implements CustomPacketPayload {
+		public static final Type<CameraRaisedPayload> TYPE = new Type<>(FilmCamera.id("camera_raised"));
+		public static final StreamCodec<ByteBuf, CameraRaisedPayload> CODEC =
+			ByteBufCodecs.BOOL.map(CameraRaisedPayload::new, CameraRaisedPayload::raised);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: this player has their camera up (or not), for the third-person pose. */
+	public record CameraPosePayload(int entityId, boolean raised) implements CustomPacketPayload {
+		public static final Type<CameraPosePayload> TYPE = new Type<>(FilmCamera.id("camera_pose"));
+		public static final StreamCodec<ByteBuf, CameraPosePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CameraPosePayload::entityId,
+			ByteBufCodecs.BOOL, CameraPosePayload::raised,
+			CameraPosePayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(CameraRaisedPayload.TYPE, CameraRaisedPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CameraPosePayload.TYPE, CameraPosePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AlbumAddPayload.TYPE, AlbumAddPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AlbumRemovePayload.TYPE, AlbumRemovePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(AlbumCaptionPayload.TYPE, AlbumCaptionPayload.CODEC);

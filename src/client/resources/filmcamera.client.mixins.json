@@ -3,11 +3,20 @@
   "package": "filmcamera.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ArmPoseMixin",
     "CameraFovMixin",
-    "FrameEndMixin",
+    "CameraToEyeExtractMixin",
+    "CameraToEyeLayerMixin",
+    "CameraToEyeStateMixin",
+    "WorldRenderedMixin",
+    "HeldPhotoRendererMixin",
+    "HeldPhotoStateMixin",
     "HideHandMixin",
     "ItemFrameRendererMixin",
-    "MouseScrollMixin"
+    "MouseScrollMixin",
+    "NoReequipMixin",
+    "RaiseHandMixin",
+    "ViewNudgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

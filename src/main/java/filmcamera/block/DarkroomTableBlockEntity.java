@@ -18,8 +18,10 @@ import filmcamera.print.DarkroomMenu;
 import filmcamera.print.PrintService;
 import filmcamera.registry.ModBlockEntities;
 
-/** Holds the darkroom table's film, paper and prints, and which frame is selected. */
+/** Holds the darkroom table's film and paper and which frame is selected (plus any print the old screen left behind). */
 public class DarkroomTableBlockEntity extends BaseContainerBlockEntity {
+	/** Where the old darkroom screen left finished prints; emptied into the player's inventory when the table is opened. */
+	public static final int LEGACY_PRINT_SLOT = 2;
 	private NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
 	private int selectedFrame;
 
@@ -95,7 +97,7 @@ public class DarkroomTableBlockEntity extends BaseContainerBlockEntity {
 		super.loadAdditional(input);
 		items = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(input, items);
-		selectedFrame = input.getIntOr("selected_frame", 0);
+		selectedFrame = Math.max(0, input.getIntOr("selected_frame", 0));
 	}
 
 	@Override

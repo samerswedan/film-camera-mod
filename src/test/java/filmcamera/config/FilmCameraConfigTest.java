@@ -46,4 +46,12 @@ class FilmCameraConfigTest {
 		assertEquals(0, c.shotCooldownMillis);
 		assertEquals(1, c.maxUploadsPerMinute);
 	}
+
+	@Test
+	void shotsPerRollIsCappedAtWhatARollCanSync() throws IOException {
+		// The roll's frame list is sent to clients with a 256-entry limit; more kicks the player.
+		Files.writeString(dir.resolve("filmcamera.json"), "{\"shotsPerRoll\": 1000}");
+		assertEquals(filmcamera.film.FilmRollContents.MAX_FRAMES, FilmCameraConfig.load(dir.resolve("filmcamera.json")).shotsPerRoll);
+		assertEquals(256, filmcamera.film.FilmRollContents.MAX_FRAMES);
+	}
 }

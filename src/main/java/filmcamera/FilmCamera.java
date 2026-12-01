@@ -12,6 +12,7 @@ import filmcamera.album.AlbumService;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
 import filmcamera.net.ModPayloads;
+import filmcamera.pose.CameraPoseSync;
 import filmcamera.net.PhotoServing;
 import filmcamera.shot.ServerShotHandler;
 import filmcamera.registry.ModBlockEntities;
@@ -19,6 +20,7 @@ import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModMenus;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
+import filmcamera.registry.ModSounds;
 
 public class FilmCamera implements ModInitializer {
 	public static final String MOD_ID = "filmcamera";
@@ -42,6 +44,7 @@ public class FilmCamera implements ModInitializer {
 	public void onInitialize() {
 		config = FilmCameraConfig.load(FabricLoader.getInstance().getConfigDir().resolve("filmcamera.json"));
 		ModComponents.init();
+		ModSounds.init();
 		ModBlocks.init();
 		ModBlockEntities.init();
 		ModMenus.init();
@@ -51,6 +54,7 @@ public class FilmCamera implements ModInitializer {
 		DeveloperInteractions.register();
 		PhotoServing.register();
 		AlbumService.register();
+		CameraPoseSync.register();
 		LOGGER.info("Film Camera loaded");
 	}
 }

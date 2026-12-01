@@ -22,8 +22,6 @@
   "filmcamera.tooltip.blank_photo": "Blank",
   "filmcamera.develop.wrong_bath": "This film needs a different bath",
   "filmcamera.develop.needs_sulfur": "Add sulfur to the water first",
-  "filmcamera.darkroom.print": "Print",
-  "filmcamera.darkroom.insert_film": "Insert developed film",
   "filmcamera.camera.no_film": "No film in the camera",
   "filmcamera.camera.roll_full": "The roll is full",
   "filmcamera.tooltip.album_photos": "%s / %s photos",
@@ -32,8 +30,9 @@
   "filmcamera.album.remove": "Remove",
   "filmcamera.album.empty": "This album is empty",
   "filmcamera.album.no_photo": "No photos in your inventory",
-  "filmcamera.album.page": "%s / %s",
   "filmcamera.album.caption_hint": "Caption",
   "tag.item.filmcamera.developer_sulfur": "Developer Sulfur",
-  "tag.item.filmcamera.developer_cinnabar": "Developer Cinnabar"
+  "tag.item.filmcamera.developer_cinnabar": "Developer Cinnabar",
+  "filmcamera.subtitle.shutter": "Camera shutter clicks",
+  "filmcamera.subtitle.advance": "Film winds on"
 }
