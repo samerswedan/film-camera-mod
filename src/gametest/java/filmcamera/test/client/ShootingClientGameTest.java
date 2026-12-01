@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -129,13 +130,25 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			player.openMenu(table);
 			if (player.containerMenu instanceof DarkroomMenu menu) {
-				menu.clickMenuButton(player, DarkroomMenu.BUTTON_PRINT);
+				// Take one print, as a player would, and put it in the first inventory slot.
+				menu.broadcastChanges();
+				menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+				menu.clicked(3, 0, ContainerInput.PICKUP, player);
 			}
 		});
 		ctx.waitTicks(60);
 		ctx.takeScreenshot("task11_" + label + "_darkroom");
 		ctx.setScreen(() -> null);
-		ItemStack print = server.computeOnServer(s -> ((DarkroomTableBlockEntity) s.overworld().getBlockEntity(TABLE)).getItem(DarkroomMenu.OUTPUT_SLOT).copy());
+		ItemStack print = server.computeOnServer(s -> {
+			for (ItemStack stack : player(s).getInventory()) {
+				if (stack.is(ModItems.PHOTO)) {
+					return stack.copy();
+				}
+			}
+			return ItemStack.EMPTY;
+		});
+		check(server.computeOnServer(s -> ((DarkroomTableBlockEntity) s.overworld().getBlockEntity(TABLE)).getItem(DarkroomMenu.PAPER_SLOT).getCount()) == 3,
+			label + " print used one paper");
 		check(print.is(ModItems.PHOTO), label + " print made");
 		server.runOnServer(s -> hand(s, print.copy()));
 		ctx.waitTicks(5);

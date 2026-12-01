@@ -22,8 +22,6 @@
   "filmcamera.tooltip.blank_photo": "Blank",
   "filmcamera.develop.wrong_bath": "This film needs a different bath",
   "filmcamera.develop.needs_sulfur": "Add sulfur to the water first",
-  "filmcamera.darkroom.print": "Print",
-  "filmcamera.darkroom.insert_film": "Insert developed film",
   "filmcamera.camera.no_film": "No film in the camera",
   "filmcamera.camera.roll_full": "The roll is full",
   "filmcamera.tooltip.album_photos": "%s / %s photos",
