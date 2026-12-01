@@ -1,7 +1,7 @@
 """Builds the darkroom table's screen background and its empty-slot hints from vanilla's own GUI textures.
 
 The panel, the sunken contact-sheet area, the scroller track, the big result slot and the inventory are cut from
-vanilla's stonecutter background, and the arrow from the cartography table's, so the screen matches vanilla exactly.
+vanilla's stonecutter background, and the arrow from the cartography table's, so the screen matches vanilla exactly. The empty-slot hints are traced from the items they stand for.
 
 Layout (176 x 190), mirrored in DarkroomScreen and DarkroomMenu:
   film slot item at (16, 20), paper slot item at (16, 48)
@@ -18,8 +18,10 @@ import zipfile
 
 from PIL import Image
 
+import film_items
+
 W, H = 176, 190
-HINT = (55, 55, 55, 255)
+HINT = (85, 85, 85, 255)  # as most of vanilla's slot hints
 
 
 def vanilla(jar, path):
@@ -62,63 +64,43 @@ def background(jar):
     return bg
 
 
-def lines(points):
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for x, y in points:
-        img.putpixel((x, y), HINT)
-    return img
+def trace(item, inner):
+    """A slot hint in vanilla's style: the item's own outline, plus the inner pixels `inner(x, y, colour)` picks,
+    in one flat grey."""
+    hint = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+
+    def solid(x, y):
+        return 0 <= x < 16 and 0 <= y < 16 and item.getpixel((x, y))[3] > 0
+
+    for y in range(16):
+        for x in range(16):
+            edge = any(not solid(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if solid(x, y) and (edge or inner(x, y, item.getpixel((x, y)))):
+                hint.putpixel((x, y), HINT)
+    return hint
 
 
-def outline(rows):
-    return lines([(x, y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "#"])
+def film_hint():
+    """The developed film strip (the item this slot takes), with a line across it between each frame."""
+    def frame_line(x, y, colour):
+        along, across = x - y, x + y - film_items.STRIP_CENTRE
+        return abs(across) < film_items.STRIP_HALF_WIDTH - 1 and (along + film_items.STRIP_HALF_LENGTH) % 8 in (0, 1)
+
+    return trace(film_items.strip("bw"), frame_line)
 
 
-# A film canister on its side, leader sticking out to the right.
-FILM_HINT = outline([
-    "................",
-    "................",
-    "...######.......",
-    "..#......#......",
-    ".#.#....#.#.....",
-    ".#.#....#.######",
-    ".#.#....#......#",
-    ".#.#....#......#",
-    ".#.#....#......#",
-    ".#.#....#.######",
-    ".#.#....#.#.....",
-    "..#......#......",
-    "...######.......",
-    "................",
-    "................",
-    "................",
-])
-
-# A sheet of paper with a folded corner, as vanilla's hints draw outlines only.
-PAPER_HINT = outline([
-    "................",
-    "..#########.....",
-    "..#.......##....",
-    "..#.......#.#...",
-    "..#.......####..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..############..",
-    "................",
-    "................",
-])
+def paper_hint(jar):
+    """Vanilla's paper item, with the thick curled lower edge it is shaded with."""
+    with zipfile.ZipFile(jar) as z:
+        paper = Image.open(io.BytesIO(z.read("assets/minecraft/textures/item/paper.png"))).convert("RGBA")
+    return trace(paper, lambda x, y, colour: 208 <= colour[0] < 234)
 
 
 def main():
     jar, textures = sys.argv[1], sys.argv[2].rstrip("/\\")
     background(jar).save(textures + "/gui/container/darkroom.png")
-    FILM_HINT.save(textures + "/gui/sprites/container/slot/film.png")
-    PAPER_HINT.save(textures + "/gui/sprites/container/slot/paper.png")
+    film_hint().save(textures + "/gui/sprites/container/slot/film.png")
+    paper_hint(jar).save(textures + "/gui/sprites/container/slot/paper.png")
 
 
 if __name__ == "__main__":

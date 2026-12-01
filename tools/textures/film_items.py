@@ -88,12 +88,16 @@ def cassette(kind, leader):
     return img
 
 
+# The negative strip's place on the diagonal grid; darkroom_gui.py traces its slot hint from it.
+STRIP_CENTRE, STRIP_HALF_WIDTH, STRIP_HALF_LENGTH = 15, 4, 13
+
+
 def strip(kind):
     """A diagonal strip of negatives: sprocket holes down both edges, frames divided by thin lines."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     material = {}
     base, frame = NEGATIVE[kind]["base"], NEGATIVE[kind]["frame"]
-    c0, half_width, half = 15, 4, 13
+    c0, half_width, half = STRIP_CENTRE, STRIP_HALF_WIDTH, STRIP_HALF_LENGTH
     for y in range(16):
         for x in range(16):
             a, c = diagonal(x, y)
