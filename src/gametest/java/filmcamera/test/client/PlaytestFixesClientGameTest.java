@@ -102,6 +102,9 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			check(!ctx.computeOnClient(mc -> CameraInput.STATE.raised), "a click alone does not keep the camera raised");
 			ctx.getInput().holdKey(o -> o.keyUse);
 			check(ctx.computeOnClient(mc -> mc.player.getCurrentSwing() == null), "raising the camera doesn't swing the arm");
+			ctx.waitTicks(1);
+			check(ctx.computeOnClient(PlaytestFixesClientGameTest::mainHandHeight) > 0.99F,
+				"raising the camera doesn't drop it for vanilla's re-equip bob");
 			ctx.waitFor(mc -> CameraInput.STATE.isFullyRaised(CameraInput.now()), 100);
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("v11_viewfinder_opaque");
@@ -165,6 +168,20 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 		ServerPlayer player = player(server);
 		player.getInventory().setSelectedSlot(0);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+	}
+
+	/** How far up the first-person main hand is: 1 at rest, dropping to 0 when vanilla re-equips the item. */
+	private static float mainHandHeight(net.minecraft.client.Minecraft mc) {
+		try {
+			var handsField = net.minecraft.client.player.LocalPlayer.class.getDeclaredField("firstPersonHandsAndItems");
+			handsField.setAccessible(true);
+			Object hands = handsField.get(mc.player);
+			var heightField = hands.getClass().getDeclaredField("mainHandHeight");
+			heightField.setAccessible(true);
+			return heightField.getFloat(hands);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Can't read the main hand height", e);
+		}
 	}
 
 	private static void sleep(long millis) {
