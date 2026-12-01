@@ -42,6 +42,18 @@ neoForge {
 			sourceSet = sourceSets.gametest
 			loadedMods = [mods.filmcamera, mods.filmcamera_test]
 		}
+		// Play with the mod. client2 is a second player (own game folder) for checking what others see: open the
+		// first client's world to LAN and join it from the second.
+		client {
+			client()
+			loadedMods = [mods.filmcamera]
+		}
+		client2 {
+			client()
+			gameDirectory = project.file("run-second")
+			programArguments.addAll("--username", "Second")
+			loadedMods = [mods.filmcamera]
+		}
 		// Starts the client, applies every mixin at the title screen and exits 0 or 1: see MixinAudit.
 		clientAudit {
 			client()
