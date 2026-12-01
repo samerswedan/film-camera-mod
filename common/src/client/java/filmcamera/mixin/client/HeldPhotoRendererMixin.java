@@ -27,8 +27,11 @@ abstract class HeldPhotoRendererMixin {
 		return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO);
 	}
 
-	@ModifyExpressionValue(method = "submitArmWithItem",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;has(Lnet/minecraft/core/component/DataComponentType;)Z"))
+	// Vanilla asks itemStack.has(MAP_ID); NeoForge patches that to itemStack.getItem() instanceof MapItem. One of the
+	// two is there on each loader, and the injector needs at least one.
+	@ModifyExpressionValue(method = "submitArmWithItem", at = {
+		@At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;has(Lnet/minecraft/core/component/DataComponentType;)Z"),
+		@At(value = "CONSTANT", args = "classValue=net/minecraft/world/item/MapItem")})
 	private boolean filmcamera$holdPhotoLikeAMap(boolean isMap, @Local(argsOnly = true) ItemStack itemStack) {
 		return isMap || filmcamera$isPhoto(itemStack);
 	}

@@ -2,6 +2,7 @@ package filmcamera.client.platform;
 
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 import net.minecraft.client.DeltaTracker;
@@ -48,11 +49,11 @@ public interface ClientPlatform {
 	/** Replaces a vanilla HUD layer with {@code wrapper} applied to the layer's own drawing. */
 	void wrapHudLayer(HudLayer layer, UnaryOperator<HudDraw> wrapper);
 
-	/** Tints the block's tint index 0 with a constant ARGB colour. */
-	void tint(Block block, int argb);
+	/** Tints the block's tint index 0 with a constant ARGB colour. The block is read once it is registered. */
+	void tint(Supplier<Block> block, int argb);
 
-	/** Opens {@code factory}'s screen for menus of {@code type}. */
-	<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(MenuType<M> type,
+	/** Opens {@code factory}'s screen for menus of {@code type}, read once it is registered. */
+	<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<MenuType<M>> type,
 		ScreenFactory<M, S> factory);
 
 	@FunctionalInterface

@@ -42,6 +42,12 @@ neoForge {
 			sourceSet = sourceSets.gametest
 			loadedMods = [mods.filmcamera, mods.filmcamera_test]
 		}
+		// Starts the client, applies every mixin at the title screen and exits 0 or 1: see MixinAudit.
+		clientAudit {
+			client()
+			systemProperty "filmcamera.mixinAudit", "true"
+			loadedMods = [mods.filmcamera]
+		}
 	}
 }
 

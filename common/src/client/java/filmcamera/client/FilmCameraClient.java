@@ -37,9 +37,9 @@ public final class FilmCameraClient {
 		CameraInput.register();
 		RemoteCameraPoses.register();
 		ViewfinderOverlay.register();
-		platform.menuScreen(ModMenus.DARKROOM, DarkroomScreen::new);
-		platform.tint(ModBlocks.BW_DEVELOPER_CAULDRON, BW_DEVELOPER_TINT);
-		platform.tint(ModBlocks.COLOR_DEVELOPER_CAULDRON, COLOR_DEVELOPER_TINT);
+		platform.menuScreen(() -> ModMenus.DARKROOM, DarkroomScreen::new);
+		platform.tint(() -> ModBlocks.BW_DEVELOPER_CAULDRON, BW_DEVELOPER_TINT);
+		platform.tint(() -> ModBlocks.COLOR_DEVELOPER_CAULDRON, COLOR_DEVELOPER_TINT);
 
 		// Using a printed photo opens it full-screen. Client-only: nothing to do on the server.
 		platform.onUseItem((player, level, hand) -> {

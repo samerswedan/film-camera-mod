@@ -3,6 +3,7 @@ package filmcamera.fabric.client;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 import net.minecraft.client.Minecraft;
@@ -89,13 +90,13 @@ public final class FabricClientPlatform implements ClientPlatform {
 	}
 
 	@Override
-	public void tint(Block block, int argb) {
-		BlockColorRegistry.register(List.of(BlockTintSources.constant(argb)), block);
+	public void tint(Supplier<Block> block, int argb) {
+		BlockColorRegistry.register(List.of(BlockTintSources.constant(argb)), block.get());
 	}
 
 	@Override
-	public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(MenuType<M> type,
+	public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<MenuType<M>> type,
 		ScreenFactory<M, S> factory) {
-		MenuScreens.register(type, factory::create);
+		MenuScreens.register(type.get(), factory::create);
 	}
 }
