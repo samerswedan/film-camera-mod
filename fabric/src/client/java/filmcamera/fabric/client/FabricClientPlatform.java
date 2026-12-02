@@ -6,11 +6,15 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -92,6 +96,12 @@ public final class FabricClientPlatform implements ClientPlatform {
 	@Override
 	public void tint(Supplier<Block> block, int argb) {
 		BlockColorRegistry.register(List.of(BlockTintSources.constant(argb)), block.get());
+	}
+
+	@Override
+	public void itemModelCondition(Identifier id, MapCodec<? extends ConditionalItemModelProperty> codec) {
+		// Fabric API's access widener opens vanilla's registry of conditions to mods.
+		ConditionalItemModelProperties.ID_MAPPER.put(id, codec);
 	}
 
 	@Override

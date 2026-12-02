@@ -68,11 +68,7 @@ public class DarkroomMenu extends AbstractContainerMenu {
 			public boolean mayPlace(ItemStack stack) {
 				return stack.is(Items.PAPER);
 			}
-
-			@Override
-			public net.minecraft.resources.Identifier getNoItemIcon() {
-				return FilmCamera.id("container/slot/paper");
-			}
+			// Its hint is the outline of the game's own paper, which the darkroom screen draws.
 		});
 		addSlot(new Slot(result, 0, 137, 69) {
 			@Override

@@ -5,13 +5,17 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -51,6 +55,9 @@ public interface ClientPlatform {
 
 	/** Tints the block's tint index 0 with a constant ARGB colour. The block is read once it is registered. */
 	void tint(Supplier<Block> block, int argb);
+
+	/** Adds a condition, under {@code id}, that item model definitions can test with {@code minecraft:condition}. */
+	void itemModelCondition(Identifier id, MapCodec<? extends ConditionalItemModelProperty> codec);
 
 	/** Opens {@code factory}'s screen for menus of {@code type}, read once it is registered. */
 	<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<MenuType<M>> type,

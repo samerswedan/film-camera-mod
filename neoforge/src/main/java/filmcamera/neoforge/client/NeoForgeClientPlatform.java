@@ -7,9 +7,12 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +25,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.GuiLayer;
@@ -35,7 +39,7 @@ import filmcamera.client.platform.HudLayer;
 import filmcamera.neoforge.NeoForgePlatform;
 
 /**
- * The client code's view of NeoForge. Screens, tints and HUD layers are collected at start-up and handed over when
+ * The client code's view of NeoForge. Screens, tints, item model conditions and HUD layers are collected at start-up and handed over when
  * NeoForge's mod-bus events for them fire, after registration; game events go on {@link NeoForge#EVENT_BUS}.
  */
 public final class NeoForgeClientPlatform implements ClientPlatform {
@@ -57,6 +61,7 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 	private static final List<Consumer<RegisterGuiLayersEvent>> HUD_WRAPS = new ArrayList<>();
 	private static final List<Consumer<RegisterColorHandlersEvent.BlockTintSources>> TINTS = new ArrayList<>();
 	private static final List<Consumer<RegisterMenuScreensEvent>> SCREENS = new ArrayList<>();
+	private static final List<Consumer<RegisterConditionalItemModelPropertyEvent>> MODEL_CONDITIONS = new ArrayList<>();
 
 	/** The attack key's state, for {@link #onAttackKey}. */
 	private static boolean attackDownLastTick;
@@ -66,6 +71,8 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 		modBus.addListener(RegisterGuiLayersEvent.class, event -> HUD_WRAPS.forEach(wrap -> wrap.accept(event)));
 		modBus.addListener(RegisterColorHandlersEvent.BlockTintSources.class, event -> TINTS.forEach(tint -> tint.accept(event)));
 		modBus.addListener(RegisterMenuScreensEvent.class, event -> SCREENS.forEach(screen -> screen.accept(event)));
+		modBus.addListener(RegisterConditionalItemModelPropertyEvent.class,
+			event -> MODEL_CONDITIONS.forEach(condition -> condition.accept(event)));
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
 			attackDownLastTick = Minecraft.getInstance().options.keyAttack.isDown();
 			attackSeenThisTick = false;
@@ -141,6 +148,11 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 	@Override
 	public void tint(Supplier<Block> block, int argb) {
 		TINTS.add(event -> event.register(List.of(net.minecraft.client.color.block.BlockTintSources.constant(argb)), block.get()));
+	}
+
+	@Override
+	public void itemModelCondition(Identifier id, MapCodec<? extends ConditionalItemModelProperty> codec) {
+		MODEL_CONDITIONS.add(event -> event.register(id, codec));
 	}
 
 	@Override

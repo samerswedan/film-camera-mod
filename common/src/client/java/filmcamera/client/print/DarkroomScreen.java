@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 
 import filmcamera.FilmCamera;
 import filmcamera.client.photo.PhotoTextures;
@@ -77,6 +78,20 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	private boolean isColor() {
 		FilmRollContents film = menu.film().get(ModComponents.FILM_ROLL);
 		return film != null && film.type() == FilmType.COLOR;
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		PaperSlotHint.refresh();
+	}
+
+	@Override
+	protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+		if (slot.index == DarkroomMenu.PAPER_SLOT && slot.getItem().isEmpty()) {
+			PaperSlotHint.draw(graphics, slot.x, slot.y);
+		}
+		super.extractSlot(graphics, slot, mouseX, mouseY);
 	}
 
 	@Override

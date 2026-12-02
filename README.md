@@ -1,6 +1,6 @@
 # Film Camera
 
-A film camera mod for Minecraft **26.3** on **Fabric** and **NeoForge**. Load a roll of film, shoot, develop it in a cauldron using sulfur from the sulfur caves (add cinnabar for color film), print in a darkroom, and hang your photos in item frames or keep them in albums. It works on multiplayer servers, and everyone sees the same photos.
+A film camera mod for Minecraft **26.3** on **Fabric** and **NeoForge**. Load a roll of film, shoot, develop it in a cauldron using sulfur from the sulfur caves (add cinnabar for colour film), print in a darkroom, and hang your photos in item frames or keep them in albums. It works on multiplayer servers, and everyone sees the same photos.
 
 The mod is needed on both the server and every player's game.
 
@@ -19,7 +19,7 @@ A server and its players all use the same loader.
 |---|---|
 | Film Camera | Lever, iron ingot, stone button on top; iron ingot, spyglass, iron ingot in the middle; iron ingot in the bottom middle |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
-| Color Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
+| Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
 | Photo Album | Book + leather (shapeless) |
 
@@ -37,14 +37,14 @@ Hold a print in your hand to look at it like a map: with both hands if your othe
 
 ### 3. Develop
 
-You need sulfur, and cinnabar for color film. Both come from the **sulfur caves added in 26.2**. Those caves only generate in chunks created in 26.2 or later, so on an older world you have to travel to new terrain to find them.
+You need sulfur, and cinnabar for colour film. Both come from the **sulfur caves added in 26.2**. Those caves only generate in chunks created in 26.2 or later, so on an older world you have to travel to new terrain to find them.
 
 1. Fill a cauldron with water.
 2. Right-click it with **sulfur**. It becomes a black & white developer bath.
-3. For color film, also right-click the bath with **cinnabar**. It becomes a color developer bath.
+3. For colour film, also right-click the bath with **cinnabar**. It becomes a colour developer bath.
 4. Right-click the bath with the exposed roll. The roll comes out developed and the bath loses one level.
 
-Black & white film needs the black & white bath, and color film needs the color bath. Breaking a bath gives back the cauldron.
+Black & white film needs the black & white bath, and colour film needs the colour bath. Breaking a bath gives back the cauldron.
 
 ### 4. Print
 
@@ -118,7 +118,7 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 
 Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
 
-The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom slot hints are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`; rerunning a script overwrites hand edits to its files.
+The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `photo_bw.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom's film slot hint are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`, and `tools/textures/photo_bw.py` makes the black and white print icon from `photo.png`; rerunning a script overwrites hand edits to its files. The paper slot hint ships no texture: it is traced from the game's own paper when the darkroom screen opens.
 
 ## Camera sounds
 
