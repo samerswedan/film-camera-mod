@@ -22,7 +22,10 @@ abstract class MouseScrollMixin {
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void filmcamera$focalLength(long handle, double xoffset, double yoffset, CallbackInfo ci) {
 		if (handle == minecraft.getWindow().handle() && yoffset != 0 && CameraInput.isLookingThrough(minecraft)) {
-			CameraInput.STATE.scroll(yoffset);
+			// Scaled as vanilla scales it before moving the hotbar, so the lens turns like the hotbar does.
+			boolean discrete = minecraft.options.discreteMouseScroll().get();
+			double sensitivity = minecraft.options.mouseWheelSensitivity().get();
+			CameraInput.STATE.scroll((discrete ? Math.signum(yoffset) : yoffset) * sensitivity);
 			ci.cancel();
 		}
 	}

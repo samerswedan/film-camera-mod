@@ -24,6 +24,8 @@ public final class CameraState {
 
 	public boolean raised;
 	private int stop;
+	/** Part of a scroll notch not yet turned into a stop (trackpads send fractions). */
+	private double scrollLeftover;
 	private long lastShotMillis = Long.MIN_VALUE / 2;
 
 	private long raiseChangedAt = Long.MIN_VALUE / 2;
@@ -58,14 +60,26 @@ public final class CameraState {
 		return FOCAL_STOPS_MM[stop];
 	}
 
-	/** One scroll notch moves the lens one stop, whatever the size of the delta; positive lengthens it (zooms in). */
+	/**
+	 * Turns the lens by a scroll delta already scaled as vanilla scales it (discrete scrolling and wheel sensitivity):
+	 * each whole notch moves one stop, positive lengthening the lens (zooming in). Fractions from a trackpad add up
+	 * until they make a notch, and turning back drops the leftover, the way vanilla's {@code ScrollWheelHandler}
+	 * moves the hotbar.
+	 */
 	public void scroll(double delta) {
-		stop = Math.clamp(stop + (int) Math.signum(delta), 0, FOCAL_STOPS_MM.length - 1);
+		if (scrollLeftover != 0 && Math.signum(delta) != Math.signum(scrollLeftover)) {
+			scrollLeftover = 0;
+		}
+		scrollLeftover += delta;
+		int notches = (int) scrollLeftover;
+		scrollLeftover -= notches;
+		stop = Math.clamp((long) stop + notches, 0, FOCAL_STOPS_MM.length - 1);
 	}
 
 	/** Back to the widest stop, for a new world. The lens otherwise keeps its setting, raised or lowered. */
 	public void resetLens() {
 		stop = 0;
+		scrollLeftover = 0;
 	}
 
 	/** The angle a lens of this focal length covers across the viewfinder square, in degrees. */

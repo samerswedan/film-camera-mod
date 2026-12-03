@@ -18,12 +18,12 @@ class CameraStateTest {
 		CameraState s = new CameraState();
 		s.scroll(0);
 		assertEquals(18, s.focalLengthMm());
-		s.scroll(0.1);
+		s.scroll(1);
 		assertEquals(20, s.focalLengthMm());
-		s.scroll(3);
-		assertEquals(22, s.focalLengthMm());
+		s.scroll(2);
+		assertEquals(24, s.focalLengthMm(), "a two-notch delta moves two stops, as the hotbar does");
 		s.scroll(-1);
-		assertEquals(20, s.focalLengthMm());
+		assertEquals(22, s.focalLengthMm());
 		for (int i = 0; i < 40; i++) {
 			s.scroll(1);
 		}
@@ -32,6 +32,28 @@ class CameraStateTest {
 			s.scroll(-1);
 		}
 		assertEquals(18, s.focalLengthMm());
+	}
+
+	@Test
+	void trackpadFractionsAddUpToOneStop() {
+		CameraState s = new CameraState();
+		for (int i = 0; i < 3; i++) {
+			s.scroll(0.25);
+		}
+		assertEquals(18, s.focalLengthMm(), "three quarters of a notch: not yet");
+		s.scroll(0.25);
+		assertEquals(20, s.focalLengthMm(), "a whole notch: one stop");
+	}
+
+	@Test
+	void reversingDropsTheLeftover() {
+		CameraState s = new CameraState();
+		s.scroll(1);
+		s.scroll(0.5);
+		s.scroll(-0.5);
+		assertEquals(20, s.focalLengthMm(), "half a notch each way: no change");
+		s.scroll(-0.5);
+		assertEquals(18, s.focalLengthMm(), "a whole notch back");
 	}
 
 	@Test
