@@ -1,14 +1,15 @@
 package filmcamera.camera;
 
 /**
- * The local player's camera: raised to the eye or not, zoom level, shot cooldown, and the timing of the
+ * The local player's camera: raised to the eye or not, the lens's focal length, shot cooldown, and the timing of the
  * raise, shutter-blink and film-advance animations. Times are wall-clock milliseconds so animations stay
  * smooth at any frame rate. Pure Java: no Minecraft imports.
  */
 public final class CameraState {
-	public static final double MIN_ZOOM = 1.0;
-	public static final double MAX_ZOOM = 4.0;
-	public static final double ZOOM_STEP = 0.25;
+	/** The built-in 18-55 mm lens's stops, one per scroll notch: roughly even steps in how big things look. */
+	public static final int[] FOCAL_STOPS_MM = {18, 20, 22, 24, 26, 28, 31, 35, 38, 42, 46, 50, 55};
+	/** Half the short side of a 35 mm film frame (24 mm), which the viewfinder square stands for. */
+	private static final double HALF_FRAME_MM = 12.0;
 	/** A little longer than the server's default 1 s, so network jitter never makes the server refuse a shot. */
 	public static final long COOLDOWN_MILLIS = 1_100;
 	/** Time to bring the camera from the hand to the eye (and back). */
@@ -22,7 +23,7 @@ public final class CameraState {
 	private static final double ADVANCE_DEGREES = 1.2;
 
 	public boolean raised;
-	public double zoom = MIN_ZOOM;
+	private int stop;
 	private long lastShotMillis = Long.MIN_VALUE / 2;
 
 	private long raiseChangedAt = Long.MIN_VALUE / 2;
@@ -40,7 +41,6 @@ public final class CameraState {
 		progressAtChange = raiseProgress(nowMillis);
 		raiseChangedAt = nowMillis;
 		raised = false;
-		zoom = MIN_ZOOM;
 	}
 
 	/** 0 = in the hand, 1 = at the eye. Continues smoothly if reversed halfway. */
@@ -54,13 +54,37 @@ public final class CameraState {
 		return raised && raiseProgress(nowMillis) >= 1.0;
 	}
 
-	/** One scroll notch zooms by {@link #ZOOM_STEP}; positive zooms in. */
-	public void scroll(double delta) {
-		zoom = Math.clamp(zoom + Math.signum(delta) * ZOOM_STEP, MIN_ZOOM, MAX_ZOOM);
+	public int focalLengthMm() {
+		return FOCAL_STOPS_MM[stop];
 	}
 
-	public double fovMultiplier() {
-		return 1.0 / zoom;
+	/** One scroll notch moves the lens one stop, whatever the size of the delta; positive lengthens it (zooms in). */
+	public void scroll(double delta) {
+		stop = Math.clamp(stop + (int) Math.signum(delta), 0, FOCAL_STOPS_MM.length - 1);
+	}
+
+	/** Back to the widest stop, for a new world. The lens otherwise keeps its setting, raised or lowered. */
+	public void resetLens() {
+		stop = 0;
+	}
+
+	/** The angle a lens of this focal length covers across the viewfinder square, in degrees. */
+	public static double angleOfViewDegrees(int focalMm) {
+		return Math.toDegrees(2 * Math.atan(HALF_FRAME_MM / focalMm));
+	}
+
+	/**
+	 * The vertical field of view to draw with: the game's own while the camera is in the hand, the lens's while it is
+	 * at the eye, gliding between the two as it comes up or goes down. The lens's angle ignores the player's FOV
+	 * setting, so a focal length looks the same for everyone. The square spans the window's shorter side; in a window
+	 * taller than wide, the vertical FOV is widened so the square still gets the lens's angle.
+	 */
+	public double viewFov(double gameFov, int width, int height, long nowMillis) {
+		double lens = angleOfViewDegrees(focalLengthMm());
+		if (height > width && width > 0) {
+			lens = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(lens) / 2) * height / width));
+		}
+		return gameFov + (lens - gameFov) * raiseProgress(nowMillis);
 	}
 
 	/** Returns true and starts the cooldown if a shot is allowed now. */

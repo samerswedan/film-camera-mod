@@ -12,7 +12,7 @@ import net.minecraft.client.MouseHandler;
 
 import filmcamera.client.camera.CameraInput;
 
-/** While looking through the camera, the scroll wheel zooms instead of changing hotbar slot. */
+/** While looking through the camera, the scroll wheel changes the focal length instead of the hotbar slot. */
 @Mixin(MouseHandler.class)
 abstract class MouseScrollMixin {
 	@Shadow
@@ -20,7 +20,7 @@ abstract class MouseScrollMixin {
 	private Minecraft minecraft;
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-	private void filmcamera$zoom(long handle, double xoffset, double yoffset, CallbackInfo ci) {
+	private void filmcamera$focalLength(long handle, double xoffset, double yoffset, CallbackInfo ci) {
 		if (handle == minecraft.getWindow().handle() && yoffset != 0 && CameraInput.isLookingThrough(minecraft)) {
 			CameraInput.STATE.scroll(yoffset);
 			ci.cancel();

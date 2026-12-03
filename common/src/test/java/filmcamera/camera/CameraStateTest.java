@@ -1,5 +1,6 @@
 package filmcamera.camera;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,35 +9,86 @@ import org.junit.jupiter.api.Test;
 
 class CameraStateTest {
 	@Test
-	void zoomClampsAndSteps() {
+	void startsAt18() {
+		assertEquals(18, new CameraState().focalLengthMm());
+	}
+
+	@Test
+	void scrollMovesOneStopPerNotch() {
 		CameraState s = new CameraState();
-		s.scroll(1);
-		assertEquals(1.25, s.zoom);
+		s.scroll(0);
+		assertEquals(18, s.focalLengthMm());
+		s.scroll(0.1);
+		assertEquals(20, s.focalLengthMm());
+		s.scroll(3);
+		assertEquals(22, s.focalLengthMm());
+		s.scroll(-1);
+		assertEquals(20, s.focalLengthMm());
 		for (int i = 0; i < 40; i++) {
 			s.scroll(1);
 		}
-		assertEquals(4.0, s.zoom);
+		assertEquals(55, s.focalLengthMm());
 		for (int i = 0; i < 40; i++) {
 			s.scroll(-1);
 		}
-		assertEquals(1.0, s.zoom);
+		assertEquals(18, s.focalLengthMm());
 	}
 
 	@Test
-	void fovShrinksWithZoom() {
-		CameraState s = new CameraState();
-		s.zoom = 2.0;
-		assertEquals(0.5, s.fovMultiplier(), 1e-9);
+	void stopsAreTheSpecList() {
+		assertArrayEquals(new int[] {18, 20, 22, 24, 26, 28, 31, 35, 38, 42, 46, 50, 55}, CameraState.FOCAL_STOPS_MM);
 	}
 
 	@Test
-	void loweringResetsZoom() {
+	void angleOfView() {
+		assertEquals(67.38, CameraState.angleOfViewDegrees(18), 0.01);
+		assertEquals(37.85, CameraState.angleOfViewDegrees(35), 0.01);
+		assertEquals(24.62, CameraState.angleOfViewDegrees(55), 0.01);
+	}
+
+	@Test
+	void loweringKeepsTheLens() {
 		CameraState s = new CameraState();
 		s.raise(0);
-		s.scroll(3);
+		s.scroll(1);
+		s.scroll(1);
 		s.lower(0);
-		assertFalse(s.raised);
-		assertEquals(1.0, s.zoom);
+		assertEquals(22, s.focalLengthMm());
+	}
+
+	@Test
+	void resetLensGoesBackTo18() {
+		CameraState s = new CameraState();
+		s.scroll(1);
+		s.resetLens();
+		assertEquals(18, s.focalLengthMm());
+	}
+
+	@Test
+	void viewFovBlendsWithRaise() {
+		CameraState s = new CameraState();
+		assertEquals(110.0, s.viewFov(110.0, 1920, 1080, 0), 1e-9, "in the hand: the game's FOV");
+		s.raise(0);
+		double half = s.viewFov(110.0, 1920, 1080, CameraState.RAISE_MILLIS / 2);
+		assertTrue(half < 110.0 && half > 67.38, "gliding: " + half);
+		assertEquals(67.38, s.viewFov(110.0, 1920, 1080, CameraState.RAISE_MILLIS), 0.01, "at the eye: the lens");
+		assertEquals(67.38, s.viewFov(30.0, 1920, 1080, CameraState.RAISE_MILLIS), 0.01, "whatever the FOV slider says");
+	}
+
+	@Test
+	void tallWindowWidensVerticalFov() {
+		CameraState s = new CameraState();
+		s.raise(0);
+		double fov = s.viewFov(70.0, 1000, 2000, CameraState.RAISE_MILLIS);
+		double expected = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(67.38) / 2) * 2.0));
+		assertEquals(expected, fov, 0.01);
+	}
+
+	@Test
+	void zeroSizeWindowIsTreatedAsSquare() {
+		CameraState s = new CameraState();
+		s.raise(0);
+		assertEquals(67.38, s.viewFov(70.0, 0, 0, CameraState.RAISE_MILLIS), 0.01);
 	}
 
 	@Test
