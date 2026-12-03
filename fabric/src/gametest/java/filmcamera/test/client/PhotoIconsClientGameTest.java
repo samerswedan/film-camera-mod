@@ -1,14 +1,18 @@
 package filmcamera.test.client;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
@@ -29,6 +33,8 @@ import filmcamera.registry.ModItems;
  * hints at vanilla paper.
  */
 public class PhotoIconsClientGameTest implements FabricClientGameTest {
+	private static final Identifier PAPER = Identifier.withDefaultNamespace("item/paper");
+
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext sp = ctx.worldBuilder()
@@ -37,9 +43,9 @@ public class PhotoIconsClientGameTest implements FabricClientGameTest {
 			sp.getServer().runCommand("gamerule send_command_feedback false");
 
 			ctx.runOnClient(mc -> {
-				check(sprite(mc, photo(FilmType.COLOR)), FilmCamera.id("item/photo"), "a colour print");
-				check(sprite(mc, photo(FilmType.BLACK_AND_WHITE)), FilmCamera.id("item/photo_bw"), "a black and white print");
-				check(sprite(mc, new ItemStack(ModItems.PHOTO)), FilmCamera.id("item/photo"), "a blank print");
+				check(sprites(mc, photo(FilmType.COLOR)), List.of(PAPER, FilmCamera.id("item/photo")), "a colour print");
+				check(sprites(mc, photo(FilmType.BLACK_AND_WHITE)), List.of(PAPER, FilmCamera.id("item/photo_bw")), "a black and white print");
+				check(sprites(mc, new ItemStack(ModItems.PHOTO)), List.of(PAPER, FilmCamera.id("item/photo")), "a blank print");
 			});
 
 			sp.getServer().runOnServer(server -> {
@@ -62,14 +68,39 @@ public class PhotoIconsClientGameTest implements FabricClientGameTest {
 		return stack;
 	}
 
-	private static Identifier sprite(Minecraft mc, ItemStack stack) {
+	/**
+	 * The sprites the icon draws, in drawing order (bottom first), across all its layers. The render state keeps its layers and quads
+	 * private, so they are read by reflection (26.3 is unobfuscated, so the field names are stable).
+	 */
+	private static List<Identifier> sprites(Minecraft mc, ItemStack stack) {
 		ItemStackRenderState state = new ItemStackRenderState();
 		mc.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.GUI, mc.level, mc.player, 0);
-		var material = state.pickParticleMaterial(RandomSource.create(0));
-		return material == null ? null : material.sprite().contents().name();
+		try {
+			int count = (int) field(ItemStackRenderState.class, "activeLayerCount").get(state);
+			Object[] layers = (Object[]) field(ItemStackRenderState.class, "layers").get(state);
+			List<Identifier> names = new ArrayList<>();
+			for (int i = 0; i < count; i++) {
+				ItemQuads quads = (ItemQuads) field(ItemStackRenderState.LayerRenderState.class, "quads").get(layers[i]);
+				for (BakedQuad quad : quads.all()) {
+					Identifier name = quad.materialInfo().sprite().contents().name();
+					if (!names.contains(name)) {
+						names.add(name);
+					}
+				}
+			}
+			return names;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("Could not read the icon's layers", e);
+		}
 	}
 
-	private static void check(Identifier actual, Identifier expected, String what) {
+	private static Field field(Class<?> owner, String name) throws NoSuchFieldException {
+		Field f = owner.getDeclaredField(name);
+		f.setAccessible(true);
+		return f;
+	}
+
+	private static void check(Object actual, Object expected, String what) {
 		if (!expected.equals(actual)) {
 			throw new AssertionError("Check failed: " + what + " should show " + expected + ", but shows " + actual);
 		}

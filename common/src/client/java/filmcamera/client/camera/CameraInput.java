@@ -15,7 +15,7 @@ import filmcamera.client.platform.ClientPlatform;
 
 /**
  * Holding right-click raises the camera and letting go lowers it; left-click shoots once it is at the eye;
- * scrolling zooms (see the scroll mixin). Also plays the film advance a moment after each shot.
+ * scrolling changes the focal length (see the scroll mixin). Also plays the film advance a moment after each shot.
  */
 public final class CameraInput {
 	public static final CameraState STATE = new CameraState();
@@ -61,9 +61,14 @@ public final class CameraInput {
 				playLocal(client, ModSounds.ADVANCE);
 			}
 		});
+
+		// A new world starts with the lens at its widest again. Disconnect can fire on the network thread; the reset
+		// runs right there (the lens fields are volatile), because a task queued for the render thread can be thrown
+		// away: Minecraft.disconnect drops all pending tasks as it closes the connection.
+		ClientPlatform.get().onDisconnect(STATE::resetLens);
 	}
 
-	/** True while the camera is up and nothing else is on screen: the scroll wheel zooms instead of changing slot. */
+	/** True while the camera is up and nothing else is on screen: the scroll wheel turns the lens instead of changing slot. */
 	public static boolean isLookingThrough(Minecraft client) {
 		return STATE.raised && client.gui.screen() == null && client.player != null;
 	}

@@ -28,8 +28,8 @@ Load film by picking up a roll and clicking it onto the camera in your inventory
 ### 2. Shoot
 
 - **Hold right-click** with the camera to raise it to your eye. Let go to lower it.
-- **Scroll** to zoom (1× to 4×).
-- **Left-click** to take a photo. The counter at the top right shows how many shots are left (16 per roll).
+- **Scroll** to change the focal length (18 to 55 mm). The focal length shows at the top left, and the shots left at the top right (16 per roll).
+- **Left-click** to take a photo.
 
 There is no preview. You find out what you got when you develop the roll.
 
@@ -118,7 +118,7 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 
 Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
 
-The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `photo_bw.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom's film slot hint are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`, and `tools/textures/photo_bw.py` makes the black and white print icon from `photo.png`; rerunning a script overwrites hand edits to its files. The paper slot hint ships no texture: it is traced from the game's own paper when the darkroom screen opens.
+The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `album.png`). A print's icon is the game's own paper item with a see-through picture on top (`photo.png`, or `photo_bw.png` for black and white film): its model names `minecraft:item/paper` as the bottom layer instead of copying it, so prints follow a resource pack's paper. The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom's film slot hint are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`, and `tools/textures/photo_icon.py` draws the print picture `photo.png` and makes `photo_bw.png` from it (with `tools/textures/photo_bw.py`); rerunning a script overwrites hand edits to its files. The paper slot hint ships no texture: it is traced from the game's own paper when the darkroom screen opens.
 
 ## Camera sounds
 

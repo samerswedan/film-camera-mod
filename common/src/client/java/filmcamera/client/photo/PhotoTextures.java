@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
@@ -46,6 +47,8 @@ public final class PhotoTextures {
 	private static final int PAPER = 0xFFF4F0E5;
 	private static final long FADE_STEP_MILLIS = 33;
 	private static SeenPhotos seen;
+	/** Set on the network thread when the player leaves a world; see {@link #register()}. */
+	private static final AtomicBoolean CLEAR_PENDING = new AtomicBoolean();
 
 	/** A print developing in: its finished pixels, and when it started. */
 	private record Fade(int[] photo, long start, long[] lastStep) {
@@ -58,8 +61,18 @@ public final class PhotoTextures {
 		ClientPlatform.get().receive(PhotoChunkPayload.TYPE,
 			p -> CACHE.onChunk(p.id(), p.index(), p.total(), p.totalBytes(), p.data()));
 		ClientPlatform.get().receive(PhotoMissingPayload.TYPE, p -> CACHE.onMissing(p.id()));
-		// Disconnect fires on the network thread; textures may only be freed on the render thread.
-		ClientPlatform.get().onDisconnect(() -> Minecraft.getInstance().execute(PhotoTextures::clear));
+		// Disconnect fires on the network thread, and textures may only be freed on the render thread. A task queued
+		// for the render thread can be lost (Minecraft.disconnect drops all pending tasks as it closes the connection),
+		// so disconnect only raises a flag, and the render thread clears on its next tick or photo lookup.
+		ClientPlatform.get().onDisconnect(() -> CLEAR_PENDING.set(true));
+		ClientPlatform.get().onClientTickEnd(client -> clearIfLeft());
+	}
+
+	/** Clears everything if the player has left a world since the last look. Render thread only. */
+	private static void clearIfLeft() {
+		if (CLEAR_PENDING.getAndSet(false)) {
+			clear();
+		}
 	}
 
 	/**
@@ -156,6 +169,7 @@ public final class PhotoTextures {
 	}
 
 	private static Identifier resolve(UUID id) {
+		clearIfLeft();
 		Identifier loaded = LOADED.get(id);
 		if (loaded != null) {
 			return loaded;
@@ -242,6 +256,7 @@ public final class PhotoTextures {
 	 * placeholder until the photo has arrived.
 	 */
 	public static Identifier negative(UUID id) {
+		clearIfLeft();
 		Identifier negative = NEGATIVES.get(id);
 		if (negative != null) {
 			return negative;
@@ -268,6 +283,7 @@ public final class PhotoTextures {
 
 	/** Where this photo's download stands. Does not start a request. */
 	public static PhotoCache.State state(UUID id) {
+		clearIfLeft();
 		return CACHE.state(id);
 	}
 

@@ -72,6 +72,7 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			ctx.getInput().scroll(1);
 			ctx.getInput().scroll(1);
 			ctx.waitTicks(5);
+			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.focalLengthMm() == 22), "two notches: 22 mm");
 			ctx.takeScreenshot("task11_viewfinder_zoomed");
 			for (int i = 0; i < 3; i++) {
 				ctx.getInput().pressKey(o -> o.keyAttack);
@@ -101,6 +102,7 @@ public class ShootingClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			ctx.getInput().holdKey(o -> o.keyUse);
 			ctx.waitFor(mc -> filmcamera.client.camera.CameraInput.STATE.isFullyRaised(filmcamera.client.camera.CameraInput.now()), 100);
+			check(ctx.computeOnClient(mc -> filmcamera.client.camera.CameraInput.STATE.focalLengthMm() == 22), "the lens keeps its setting when lowered");
 			ctx.getInput().pressKey(o -> o.keyAttack);
 			ctx.waitTicks(30);
 			ctx.getInput().releaseKey(o -> o.keyUse);
