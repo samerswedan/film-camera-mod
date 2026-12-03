@@ -23,6 +23,7 @@ Modrinth allows 256 characters; this is 205.
 | Dependencies | Fabric jar: Fabric API (required). NeoForge jar: none |
 | Categories | Decoration, Utility |
 | License | MIT |
+| Icon | `docs/store/icon-512.png`: the mod icon enlarged 4× with no smoothing, so the pixels stay sharp |
 | Links | None for now (the GitHub repo is private) |
 
 ## Description
