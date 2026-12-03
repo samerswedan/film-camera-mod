@@ -42,9 +42,5 @@ public class FilmRollItem extends Item {
 		if (film != null && stage != Stage.FRESH) {
 			builder.accept(Component.translatable("filmcamera.tooltip.frames", film.frames().size()).withStyle(ChatFormatting.GRAY));
 		}
-		if (stage == Stage.EXPOSED) {
-			String bath = type == FilmType.COLOR ? "filmcamera.tooltip.needs_color_bath" : "filmcamera.tooltip.needs_bw_bath";
-			builder.accept(Component.translatable(bath).withStyle(ChatFormatting.DARK_GRAY));
-		}
 	}
 }

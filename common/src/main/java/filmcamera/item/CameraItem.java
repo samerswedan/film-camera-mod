@@ -96,7 +96,6 @@ public class CameraItem extends Item {
 		Optional<FilmRollContents> film = loadedFilm(stack);
 		if (film.isEmpty()) {
 			builder.accept(Component.translatable("filmcamera.tooltip.no_film").withStyle(ChatFormatting.GRAY));
-			builder.accept(Component.translatable("filmcamera.tooltip.how_to_load").withStyle(ChatFormatting.DARK_GRAY));
 			return;
 		}
 		FilmRollContents f = film.get();

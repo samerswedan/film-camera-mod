@@ -1,22 +1,50 @@
 package filmcamera.test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.item.CameraItem;
+import filmcamera.item.FilmRollItem;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 public class ItemsGameTest {
+	/** Tooltips say what state an item is in, never how to use it: the translation keys of each line. */
+	@ModGameTest
+	public void tooltipsShowStateNotInstructions(GameTestHelper helper) {
+		helper.assertValueEqual(tooltipKeys(new ItemStack(ModItems.CAMERA)), List.of("filmcamera.tooltip.no_film"), "empty camera");
+		for (var exposed : List.of(ModItems.EXPOSED_BW_FILM_ROLL, ModItems.EXPOSED_COLOR_FILM_ROLL)) {
+			ItemStack roll = new ItemStack(exposed);
+			FilmType type = ((FilmRollItem) exposed).type();
+			roll.set(ModComponents.FILM_ROLL, new FilmRollContents(type, List.of(UUID.randomUUID()), 16));
+			helper.assertValueEqual(tooltipKeys(roll), List.of("filmcamera.film_type." + type.serializedName(), "filmcamera.tooltip.frames"),
+				"exposed " + type.serializedName() + " film");
+		}
+		helper.succeed();
+	}
+
+	@SuppressWarnings("deprecation")
+	private static List<String> tooltipKeys(ItemStack stack) {
+		List<String> keys = new ArrayList<>();
+		stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT,
+			line -> keys.add(((TranslatableContents) line.getContents()).getKey()), TooltipFlag.NORMAL);
+		return keys;
+	}
+
 	@ModGameTest
 	public void loadFilmSetsLoadedFilm(GameTestHelper helper) {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
