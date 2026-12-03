@@ -23,9 +23,10 @@ public final class CameraState {
 	private static final double ADVANCE_DEGREES = 1.2;
 
 	public boolean raised;
-	private int stop;
+	/** Volatile, as is the leftover: {@link #resetLens()} may run on the network thread as the player disconnects. */
+	private volatile int stop;
 	/** Part of a scroll notch not yet turned into a stop (trackpads send fractions). */
-	private double scrollLeftover;
+	private volatile double scrollLeftover;
 	private long lastShotMillis = Long.MIN_VALUE / 2;
 
 	private long raiseChangedAt = Long.MIN_VALUE / 2;

@@ -1,8 +1,8 @@
 package filmcamera.test.client;
 
 import java.lang.reflect.Field;
-import java.util.Set;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.client.Minecraft;
@@ -43,9 +43,9 @@ public class PhotoIconsClientGameTest implements FabricClientGameTest {
 			sp.getServer().runCommand("gamerule send_command_feedback false");
 
 			ctx.runOnClient(mc -> {
-				check(sprites(mc, photo(FilmType.COLOR)), Set.of(PAPER, FilmCamera.id("item/photo")), "a colour print");
-				check(sprites(mc, photo(FilmType.BLACK_AND_WHITE)), Set.of(PAPER, FilmCamera.id("item/photo_bw")), "a black and white print");
-				check(sprites(mc, new ItemStack(ModItems.PHOTO)), Set.of(PAPER, FilmCamera.id("item/photo")), "a blank print");
+				check(sprites(mc, photo(FilmType.COLOR)), List.of(PAPER, FilmCamera.id("item/photo")), "a colour print");
+				check(sprites(mc, photo(FilmType.BLACK_AND_WHITE)), List.of(PAPER, FilmCamera.id("item/photo_bw")), "a black and white print");
+				check(sprites(mc, new ItemStack(ModItems.PHOTO)), List.of(PAPER, FilmCamera.id("item/photo")), "a blank print");
 			});
 
 			sp.getServer().runOnServer(server -> {
@@ -69,20 +69,23 @@ public class PhotoIconsClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * The sprite of every quad the icon draws, across all its layers. The render state keeps its layers and quads
+	 * The sprites the icon draws, in drawing order (bottom first), across all its layers. The render state keeps its layers and quads
 	 * private, so they are read by reflection (26.3 is unobfuscated, so the field names are stable).
 	 */
-	private static Set<Identifier> sprites(Minecraft mc, ItemStack stack) {
+	private static List<Identifier> sprites(Minecraft mc, ItemStack stack) {
 		ItemStackRenderState state = new ItemStackRenderState();
 		mc.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.GUI, mc.level, mc.player, 0);
 		try {
 			int count = (int) field(ItemStackRenderState.class, "activeLayerCount").get(state);
 			Object[] layers = (Object[]) field(ItemStackRenderState.class, "layers").get(state);
-			Set<Identifier> names = new HashSet<>();
+			List<Identifier> names = new ArrayList<>();
 			for (int i = 0; i < count; i++) {
 				ItemQuads quads = (ItemQuads) field(ItemStackRenderState.LayerRenderState.class, "quads").get(layers[i]);
 				for (BakedQuad quad : quads.all()) {
-					names.add(quad.materialInfo().sprite().contents().name());
+					Identifier name = quad.materialInfo().sprite().contents().name();
+					if (!names.contains(name)) {
+						names.add(name);
+					}
 				}
 			}
 			return names;

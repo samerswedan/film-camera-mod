@@ -14,12 +14,15 @@ import filmcamera.client.camera.CameraInput;
 
 /**
  * Looking through the camera, the lens sets the field of view, whatever the player's FOV setting; it glides in as the
- * camera comes up and back out as it goes down.
+ * camera comes up and back out as it goes down. Panorama screenshots keep vanilla's 90°, which their cube faces need.
  */
 @Mixin(Camera.class)
 abstract class CameraFovMixin {
 	@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
 	private void filmcamera$lens(float partialTicks, CallbackInfoReturnable<Float> cir) {
+		if (((Camera) (Object) this).isPanoramicMode()) {
+			return;
+		}
 		long now = CameraInput.now();
 		if (CameraInput.STATE.raiseProgress(now) > 0) {
 			Window window = Minecraft.getInstance().getWindow();

@@ -98,6 +98,17 @@ class CameraStateTest {
 	}
 
 	@Test
+	void viewFovGlidesBackWhenLowered() {
+		CameraState s = new CameraState();
+		long up = CameraState.RAISE_MILLIS;
+		s.raise(0);
+		s.lower(up);
+		double half = s.viewFov(110.0, 1920, 1080, up + up / 2);
+		assertTrue(half < 110.0 && half > 67.38, "gliding back: " + half);
+		assertEquals(110.0, s.viewFov(110.0, 1920, 1080, 2 * up), 1e-9, "back in the hand: the game's FOV");
+	}
+
+	@Test
 	void tallWindowWidensVerticalFov() {
 		CameraState s = new CameraState();
 		s.raise(0);

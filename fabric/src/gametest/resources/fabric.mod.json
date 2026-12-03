@@ -17,7 +17,8 @@
       "filmcamera.test.client.FramesAndAlbumClientGameTest",
       "filmcamera.test.client.MultiplayerClientGameTest",
       "filmcamera.test.client.PlaytestFixesClientGameTest",
-      "filmcamera.test.client.PhotoIconsClientGameTest"
+      "filmcamera.test.client.PhotoIconsClientGameTest",
+      "filmcamera.test.client.LensClientGameTest"
     ]
   }
 }

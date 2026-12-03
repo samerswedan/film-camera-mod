@@ -62,7 +62,9 @@ public final class CameraInput {
 			}
 		});
 
-		// A new world starts with the lens at its widest again.
+		// A new world starts with the lens at its widest again. Disconnect can fire on the network thread; the reset
+		// runs right there (the lens fields are volatile), because a task queued for the render thread can be thrown
+		// away: Minecraft.disconnect drops all pending tasks as it closes the connection.
 		ClientPlatform.get().onDisconnect(STATE::resetLens);
 	}
 
