@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "filmcamera-test",
+  "version": "1.0.0",
+  "name": "Film Camera tests",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "filmcamera.test.fabric.FabricGameTests"
+    ],
+    "fabric-client-gametest": [
+      "filmcamera.test.client.ItemsLookClientGameTest",
+      "filmcamera.test.client.BathsLookClientGameTest",
+      "filmcamera.test.client.PhotoViewClientGameTest",
+      "filmcamera.test.client.DarkroomLookClientGameTest",
+      "filmcamera.test.client.ShootingClientGameTest",
+      "filmcamera.test.client.FramesAndAlbumClientGameTest",
+      "filmcamera.test.client.MultiplayerClientGameTest",
+      "filmcamera.test.client.PlaytestFixesClientGameTest",
+      "filmcamera.test.client.PhotoIconsClientGameTest"
+    ]
+  }
+}

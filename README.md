@@ -1,8 +1,15 @@
 # Film Camera
 
-A film camera mod for Minecraft **26.3** on **Fabric**. Load a roll of film, shoot, develop it in a cauldron using sulfur from the sulfur caves (add cinnabar for color film), print in a darkroom, and hang your photos in item frames or keep them in albums. It works on multiplayer servers, and everyone sees the same photos.
+A film camera mod for Minecraft **26.3** on **Fabric** and **NeoForge**. Load a roll of film, shoot, develop it in a cauldron using sulfur from the sulfur caves (add cinnabar for colour film), print in a darkroom, and hang your photos in item frames or keep them in albums. It works on multiplayer servers, and everyone sees the same photos.
 
 The mod is needed on both the server and every player's game.
+
+## Installing
+
+- **Fabric:** install Fabric Loader 0.20.1 or newer and Fabric API 0.167.0 or newer for 26.3, then put `filmcamera-fabric-1.0.0.jar` in `mods/`.
+- **NeoForge:** install NeoForge 26.3.0.118 or newer for 26.3, then put `filmcamera-neoforge-1.0.0.jar` in `mods/`. Nothing else is needed.
+
+A server and its players all use the same loader.
 
 ## How to play
 
@@ -12,7 +19,7 @@ The mod is needed on both the server and every player's game.
 |---|---|
 | Film Camera | Lever, iron ingot, stone button on top; iron ingot, spyglass, iron ingot in the middle; iron ingot in the bottom middle |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
-| Color Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
+| Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
 | Photo Album | Book + leather (shapeless) |
 
@@ -30,14 +37,14 @@ Hold a print in your hand to look at it like a map: with both hands if your othe
 
 ### 3. Develop
 
-You need sulfur, and cinnabar for color film. Both come from the **sulfur caves added in 26.2**. Those caves only generate in chunks created in 26.2 or later, so on an older world you have to travel to new terrain to find them.
+You need sulfur, and cinnabar for colour film. Both come from the **sulfur caves added in 26.2**. Those caves only generate in chunks created in 26.2 or later, so on an older world you have to travel to new terrain to find them.
 
 1. Fill a cauldron with water.
 2. Right-click it with **sulfur**. It becomes a black & white developer bath.
-3. For color film, also right-click the bath with **cinnabar**. It becomes a color developer bath.
+3. For colour film, also right-click the bath with **cinnabar**. It becomes a colour developer bath.
 4. Right-click the bath with the exposed roll. The roll comes out developed and the bath loses one level.
 
-Black & white film needs the black & white bath, and color film needs the color bath. Breaking a bath gives back the cauldron.
+Black & white film needs the black & white bath, and colour film needs the colour bath. Breaking a bath gives back the cauldron.
 
 ### 4. Print
 
@@ -71,13 +78,20 @@ The sulfur and cinnabar items are taken from the item tags `filmcamera:developer
 Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle/gradle-daemon-jvm.properties` makes it find the installed JDK 25 and run the build on it.
 
 ```
-./gradlew build          # compile, unit tests and game tests
-./gradlew test           # unit tests only
-./gradlew runGameTest    # in-game (server) tests
-./gradlew runClient      # start the game with the mod
+./gradlew build                         # both jars, unit tests, both loaders' server gametests
+./gradlew :fabric:build                 # the Fabric jar and its server gametests, quicker
+./gradlew :common:test                  # unit tests only
+./gradlew :fabric:runGameTest           # in-game (server) tests on Fabric
+./gradlew :neoforge:runGameTestServer   # the same tests on NeoForge
+./gradlew :fabric:runClientGameTest     # client tests (Fabric only)
+./gradlew :neoforge:runClientAudit      # starts a NeoForge client and checks every mixin applies
+./gradlew :fabric:runClient             # play with the mod on Fabric
+./gradlew :neoforge:runClient           # play with the mod on NeoForge
 ```
 
-The built mod is in `build/libs/`.
+The jars are in `fabric/build/libs/` and `neoforge/build/libs/`. `./gradlew build` builds and tests both loaders, so it takes longer than `:fabric:build`. The client checks (`:fabric:runClientGameTest`, `:neoforge:runClientAudit`) open a game window and run only when asked.
+
+Shared code is in `common/`, which is compiled against plain Minecraft with no mod loader, so a loader call there doesn't compile; it reaches the loader through `filmcamera.platform`. Each loader's entry points and its side of that interface are in `fabric/` and `neoforge/`. Before releasing the NeoForge jar, play through `docs/neoforge-checklist.md`.
 
 ## Replacing the camera model
 
@@ -90,7 +104,7 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 | 3D model's placement in hand and at the eye | `assets/filmcamera/models/item/camera_in_hand.json` | the `display` part of `item/spyglass_in_hand.json` |
 | 3D model's texture, 16×16 | `assets/filmcamera/textures/item/camera_model.png` | `item/spyglass_model.png` |
 
-(All under `src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
+(All under `common/src/main/resources/`.) `assets/filmcamera/items/camera.json` picks the icon or the model depending on where the camera is shown. You don't need to change it, or `models/item/camera.json`, which just turns the icon into a flat item.
 
 **In Blockbench:**
 1. File → New → **Java Block/Item**. In the project settings, set the texture size to **16 × 16**.
@@ -104,17 +118,17 @@ The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, o
 
 Limits: vanilla models are **boxes only**, each rotated at most around one axis in 22.5° steps. There are no curves and no animated parts.
 
-The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom slot hints are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`; rerunning a script overwrites hand edits to its files.
+The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (`bw_film_roll.png`, `color_film_roll.png`, `exposed_*`, `developed_*`, `photo.png`, `photo_bw.png`, `album.png`). The darkroom table is vanilla's dark oak planks with the mod's see-through overlays on top (`assets/filmcamera/textures/block/darkroom_table_*.png`). The darkroom screen is drawn at run time from pieces of vanilla's stonecutter and cartography table screens, and the developer baths are vanilla's water tinted yellow or orange, so the mod ships none of Mojang's pixels. Paint over any of the mod's textures the same way. The film items, the table overlays and the darkroom's film slot hint are drawn by `tools/textures/film_items.py`, `tools/textures/darkroom_table.py` and `tools/textures/darkroom_hints.py`, and `tools/textures/photo_bw.py` makes the black and white print icon from `photo.png`; rerunning a script overwrites hand edits to its files. The paper slot hint ships no texture: it is traced from the game's own paper when the darkroom screen opens.
 
 ## Camera sounds
 
-The shutter and the film advance are recordings of a real camera, three takes of each in `src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
+The shutter and the film advance are recordings of a real camera, three takes of each in `common/src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
 
 To replace them:
 
 1. Record the shutter and the advance (the lever or wheel winding on) separately, as close to the microphone as you can in a quiet room. Trim each to just the sound, with a few milliseconds of silence at the start.
 2. Export each as **mono OGG Vorbis**, for example from [Audacity](https://www.audacityteam.org/) (Tracks → Mix → Mix Stereo Down to Mono, then File → Export Audio → Ogg Vorbis). Stereo files play at the same volume at any distance, so other players would hear your shutter across the map.
-3. Overwrite the files above, or add more and list them in `src/main/resources/assets/filmcamera/sounds.json`.
+3. Overwrite the files above, or add more and list them in `common/src/main/resources/assets/filmcamera/sounds.json`.
 4. Rebuild with `./gradlew build`.
 
 You hear your own shutter as you click and the advance about a third of a second later. Players near you hear both too.

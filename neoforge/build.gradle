@@ -1,0 +1,94 @@
+plugins {
+	id 'net.neoforged.moddev'
+}
+
+base {
+	archivesName = 'filmcamera-neoforge'
+}
+
+def common = rootProject.file("common/src")
+
+sourceSets {
+	// NeoForge has no client/server source split: client code is in the same jar and only loaded on the client.
+	main {
+		java.srcDir("$common/main/java")
+		java.srcDir("$common/client/java")
+		resources.srcDir("$common/main/resources")
+		resources.srcDir("$common/client/resources")
+	}
+	gametest {
+		java.srcDir("$common/gametest/java")
+		resources.srcDir("$common/gametest/resources")
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output
+	}
+}
+
+neoForge {
+	version = project.neoforge_version
+
+	mods {
+		"filmcamera" {
+			sourceSet sourceSets.main
+		}
+		"filmcamera_test" {
+			sourceSet sourceSets.gametest
+		}
+	}
+
+	runs {
+		gameTestServer {
+			type = "gameTestServer"
+			sourceSet = sourceSets.gametest
+			loadedMods = [mods.filmcamera, mods.filmcamera_test]
+		}
+		// Play with the mod. client2 is a second player (own game folder) for checking what others see: open the
+		// first client's world to LAN and join it from the second.
+		client {
+			client()
+			loadedMods = [mods.filmcamera]
+		}
+		client2 {
+			client()
+			gameDirectory = project.file("run-second")
+			programArguments.addAll("--username", "Second")
+			loadedMods = [mods.filmcamera]
+		}
+		// Starts the client, applies every mixin at the title screen and exits 0 or 1: see MixinAudit.
+		clientAudit {
+			client()
+			systemProperty "filmcamera.mixinAudit", "true"
+			loadedMods = [mods.filmcamera]
+		}
+	}
+}
+
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
+
+apply from: rootProject.file("gradle/gametest-instances.gradle")
+
+processResources {
+	def version = project.version
+	def neoforgeVersion = project.neoforge_version
+	inputs.property "version", version
+	inputs.property "neoforgeVersion", neoforgeVersion
+
+	// The mod needs at least the NeoForge it is built and tested against.
+	filesMatching("META-INF/neoforge.mods.toml") {
+		expand "version": version, "neoforge_version": neoforgeVersion
+	}
+}
+
+jar {
+	def projectName = rootProject.name
+	inputs.property "projectName", projectName
+
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_$projectName" }
+	}
+}
+
+// `build` runs the shared server gametests on NeoForge too, as Loom wires Fabric's into `check`.
+tasks.named("check") {
+	dependsOn "runGameTestServer"
+}

@@ -1,0 +1,170 @@
+package filmcamera.test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+
+
+import filmcamera.FilmCamera;
+import filmcamera.film.FilmRollContents;
+import filmcamera.film.FilmType;
+import filmcamera.item.CameraItem;
+import filmcamera.item.FilmRollItem;
+import filmcamera.registry.ModComponents;
+import filmcamera.registry.ModItems;
+
+public class ItemsGameTest {
+	/** Tooltips say what state an item is in, never how to use it: the translation keys of each line. */
+	@ModGameTest
+	public void tooltipsShowStateNotInstructions(GameTestHelper helper) {
+		helper.assertValueEqual(tooltipKeys(new ItemStack(ModItems.CAMERA)), List.of("filmcamera.tooltip.no_film"), "empty camera");
+		for (var exposed : List.of(ModItems.EXPOSED_BW_FILM_ROLL, ModItems.EXPOSED_COLOR_FILM_ROLL)) {
+			ItemStack roll = new ItemStack(exposed);
+			FilmType type = ((FilmRollItem) exposed).type();
+			roll.set(ModComponents.FILM_ROLL, new FilmRollContents(type, List.of(UUID.randomUUID()), 16));
+			helper.assertValueEqual(tooltipKeys(roll), List.of("filmcamera.film_type." + type.serializedName(), "filmcamera.tooltip.frames"),
+				"exposed " + type.serializedName() + " film");
+		}
+		helper.succeed();
+	}
+
+	@SuppressWarnings("deprecation")
+	private static List<String> tooltipKeys(ItemStack stack) {
+		List<String> keys = new ArrayList<>();
+		stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT,
+			line -> keys.add(((TranslatableContents) line.getContents()).getKey()), TooltipFlag.NORMAL);
+		return keys;
+	}
+
+	@ModGameTest
+	public void loadFilmSetsLoadedFilm(GameTestHelper helper) {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		ItemStack rolls = new ItemStack(ModItems.BW_FILM_ROLL, 3);
+		ItemStack leftover = CameraItem.loadFilm(camera, rolls);
+		helper.assertValueEqual(CameraItem.loadedFilm(camera).orElse(null), FilmRollContents.empty(FilmType.BLACK_AND_WHITE, 16), "loaded film");
+		helper.assertValueEqual(leftover.getCount(), 2, "rolls left");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void loadFilmRefusedWhenLoaded(GameTestHelper helper) {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		CameraItem.loadFilm(camera, new ItemStack(ModItems.BW_FILM_ROLL));
+		ItemStack color = new ItemStack(ModItems.COLOR_FILM_ROLL, 2);
+		ItemStack leftover = CameraItem.loadFilm(camera, color);
+		helper.assertValueEqual(leftover.getCount(), 2, "second roll untouched");
+		helper.assertValueEqual(CameraItem.loadedFilm(camera).orElseThrow().type(), FilmType.BLACK_AND_WHITE, "still B&W");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void loadFilmIgnoresNonFilm(GameTestHelper helper) {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		ItemStack paper = new ItemStack(ModItems.PHOTO);
+		CameraItem.loadFilm(camera, paper);
+		helper.assertTrue(CameraItem.loadedFilm(camera).isEmpty(), "camera stays empty");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void unloadUnshotGivesFreshRoll(GameTestHelper helper) {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		CameraItem.loadFilm(camera, new ItemStack(ModItems.BW_FILM_ROLL));
+		ItemStack out = CameraItem.unloadFilm(camera);
+		helper.assertTrue(out.is(ModItems.BW_FILM_ROLL), "fresh roll back");
+		helper.assertTrue(CameraItem.loadedFilm(camera).isEmpty(), "camera empty");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void unloadShotGivesExposedRoll(GameTestHelper helper) {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		var film = FilmRollContents.empty(FilmType.COLOR, 16)
+			.withFrame(UUID.randomUUID()).withFrame(UUID.randomUUID()).withFrame(UUID.randomUUID());
+		camera.set(ModComponents.LOADED_FILM, film);
+		ItemStack out = CameraItem.unloadFilm(camera);
+		helper.assertTrue(out.is(ModItems.EXPOSED_COLOR_FILM_ROLL), "exposed color roll");
+		helper.assertValueEqual(out.get(ModComponents.FILM_ROLL), film, "frames carried over");
+		helper.assertTrue(CameraItem.loadedFilm(camera).isEmpty(), "camera empty");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void unloadEmptyCameraGivesNothing(GameTestHelper helper) {
+		helper.assertTrue(CameraItem.unloadFilm(new ItemStack(ModItems.CAMERA)).isEmpty(), "nothing to unload");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void recipesExist(GameTestHelper helper) {
+		var recipes = helper.getLevel().getServer().getRecipeManager();
+		for (String name : List.of("camera", "bw_film_roll", "color_film_roll", "darkroom_table", "album")) {
+			var key = ResourceKey.create(Registries.RECIPE, FilmCamera.id(name));
+			helper.assertTrue(recipes.byKey(key).isPresent(), "missing recipe " + name);
+		}
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void darkroomTableItemPlacesTheTable(GameTestHelper helper) {
+		helper.assertTrue(net.minecraft.world.item.Item.byBlock(filmcamera.registry.ModBlocks.DARKROOM_TABLE) == ModItems.DARKROOM_TABLE,
+			"the table block's item is the mod's table item");
+		helper.assertTrue(((net.minecraft.world.item.BlockItem) ModItems.DARKROOM_TABLE).getBlock() == filmcamera.registry.ModBlocks.DARKROOM_TABLE,
+			"and that item places the table");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void everyItemHasARegistryEntry(GameTestHelper helper) {
+		var items = List.of(ModItems.CAMERA, ModItems.BW_FILM_ROLL, ModItems.COLOR_FILM_ROLL, ModItems.EXPOSED_BW_FILM_ROLL,
+			ModItems.EXPOSED_COLOR_FILM_ROLL, ModItems.DEVELOPED_BW_FILM, ModItems.DEVELOPED_COLOR_FILM, ModItems.PHOTO,
+			ModItems.ALBUM, ModItems.DARKROOM_TABLE);
+		for (var item : items) {
+			helper.assertTrue(item != null, "an item is not registered");
+			var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+			helper.assertValueEqual(key.getNamespace(), FilmCamera.MOD_ID, "namespace of " + key);
+		}
+		var level = helper.getLevel();
+		net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
+		var tab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(ResourceKey.create(Registries.CREATIVE_MODE_TAB, net.minecraft.resources.Identifier.withDefaultNamespace("tools_and_utilities")));
+		for (var item : List.of(ModItems.CAMERA, ModItems.BW_FILM_ROLL, ModItems.COLOR_FILM_ROLL, ModItems.ALBUM, ModItems.DARKROOM_TABLE)) {
+			long count = tab.getDisplayItems().stream().filter(stack -> stack.is(item)).count();
+			helper.assertValueEqual(count, 1L, "copies of " + item + " in Tools & Utilities");
+		}
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void unknownFilmTypeIsAnErrorNotACrash(GameTestHelper helper) {
+		var parsed = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			new com.google.gson.JsonPrimitive("sepia"));
+		helper.assertTrue(parsed.isError(), "an unknown film type is a parse error");
+		var known = filmcamera.registry.ModCodecs.FILM_TYPE.parse(com.mojang.serialization.JsonOps.INSTANCE,
+			new com.google.gson.JsonPrimitive("color"));
+		helper.assertTrue(known.result().orElse(null) == FilmType.COLOR, "a known one still parses");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void cameraCraftedFromLeverSpyglassAndIron(GameTestHelper helper) {
+		var iron = new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+		var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(
+			new ItemStack(net.minecraft.world.item.Items.LEVER), iron.copy(), new ItemStack(net.minecraft.world.item.Items.STONE_BUTTON),
+			iron.copy(), new ItemStack(net.minecraft.world.item.Items.SPYGLASS), iron.copy(),
+			ItemStack.EMPTY, iron.copy(), ItemStack.EMPTY));
+		var match = helper.getLevel().getServer().getRecipeManager()
+			.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel());
+		helper.assertTrue(match.isPresent(), "lever, iron, button / iron, spyglass, iron / _, iron, _ is a recipe");
+		helper.assertTrue(match.get().value().assemble(grid).is(ModItems.CAMERA), "and it makes a camera");
+		helper.succeed();
+	}
+}

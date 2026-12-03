@@ -1,0 +1,50 @@
+# NeoForge checklist
+
+Play this by hand in the NeoForge dev client before releasing the NeoForge jar. The automated tests already cover the
+server side on NeoForge (the same 48 gametests as Fabric, plus a NeoForge-only one) and that every mixin applies (`:neoforge:runClientAudit`);
+this covers what only a person at the screen can see. Fabric's client gametests check the same things on Fabric.
+
+Start the game with `./gradlew :neoforge:runClient` and make a new creative world (cheats on). Press F2 for each
+screenshot: it lands in `neoforge/run/screenshots/`. Copy it to `docs/previews/neoforge/` under the name given.
+
+For the third-person check, open the world to LAN and start a second player with `./gradlew :neoforge:runClient2`
+in another terminal, then join from Multiplayer.
+
+Tick each line when it looks right; write down anything that doesn't, and how it differs from Fabric.
+
+- [ ] **Creative tab.** Tools & Utilities ends with the camera, B&W film, colour film, album and darkroom table, each
+  once. → `creative-tab.png`
+- [ ] **Config.** `neoforge/run/config/filmcamera.json` exists after the first start, with `shotsPerRoll`,
+  `shotCooldownMillis` and `maxUploadsPerMinute`. (A file check; no screenshot.)
+- [ ] **Raise the camera.** With film loaded, hold right-click: the camera comes up to the eye without the arm
+  swinging, the hand disappears once the camera is at the eye, the hotbar, health, food and XP bar fade out, and
+  the viewfinder shows. Let go and it comes down.
+  → `viewfinder.png`
+- [ ] **Zoom.** Scroll while raised: the view zooms in and out and the hotbar slot doesn't change.
+  → `viewfinder-zoomed.png`
+- [ ] **Shoot.** Click once while raised: one shutter sound, one shot (the roll's count drops by one), no arm swing.
+  Hold the left button while raised and looking at a block: no mining, no swing, no second shot. Lower the camera
+  and left-click a block: it mines as normal. After each shot the view gives a small nudge as the film winds on.
+- [ ] **Shoot a roll.** Shoot to the end of a B&W roll and of a colour roll, then take each roll out.
+- [ ] **Bath tints.** A water cauldron with sulfur turns dull yellow (B&W bath); with cinnabar added it turns
+  reddish-orange (colour bath). → `bath-tints.png`
+- [ ] **Develop.** Put each exposed roll in its bath: you get developed negatives of the right type. Print one
+  frame of each and look at it closely: it shows only what was in the viewfinder square, with no hand, HUD,
+  viewfinder frame or black blink in it.
+  → `develop.png`
+- [ ] **Darkroom screen.** Open the darkroom table with negatives and paper: the contact sheet shows the frames,
+  clicking one selects it and puts a print in the result slot. → `darkroom-screen.png`
+- [ ] **Print and shift-click.** Taking the print uses one paper; shift-clicking the result prints until the paper
+  runs out, into the inventory.
+- [ ] **Held print and photo view.** A print in hand shows the photo on worn paper, two-handed when the other hand is
+  empty, like a map. Using it opens the full photo. → `held-print.png`, `photo-view.png`
+- [ ] **Frame.** A print in an item frame (and a glow frame) shows the photo on its paper and turns with the frame.
+  → `framed-photo.png`
+- [ ] **Album in hand.** Using an album opens it; Add photo takes a print from the inventory, a caption can be typed,
+  Remove gives the print back. → `album-hand.png`
+- [ ] **Album on a lectern.** Put the album on a lectern and use it: the album opens read-only (not the book screen).
+  Sneak-use with an empty hand takes it back. → `album-lectern.png`
+- [ ] **Third person and another player.** From the second player, watch the first raise the camera: the first
+  player holds the camera up to the eye. Photos the first player develops and frames show up for the second.
+  → `third-person.png`
+- [ ] **Leaving.** Leave the world and join again: no errors in the log, photos still show.

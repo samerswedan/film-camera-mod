@@ -1,70 +1,26 @@
+// The mod is built once per loader: common holds everything that doesn't touch a loader, fabric and neoforge each
+// compile common's sources together with their own and package one jar.
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.neoforged.moddev' version "${moddev_version}" apply false
 }
 
-base {
-	archivesName = 'filmcamera'
-}
+subprojects {
+	apply plugin: 'java'
 
-loom {
-	splitEnvironmentSourceSets()
+	version = rootProject.version
+	group = rootProject.group
 
-	mods {
-		"filmcamera" {
-			sourceSet sourceSets.main
-			sourceSet sourceSets.client
-		}
+	repositories {
+		mavenCentral()
 	}
-}
 
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = "filmcamera-test"
-		enableGameTests = true
-		enableClientGameTests = true
-		// The owner accepted the Minecraft EULA for local test runs (2026-11-27).
-		eula = true
+	tasks.withType(JavaCompile).configureEach {
+		it.options.release = 25
 	}
-}
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
-	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-}
-
-test {
-	useJUnitPlatform()
-}
-
-processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version
-	}
-}
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
-}
-
-java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName" }
+	java {
+		sourceCompatibility = JavaVersion.VERSION_25
+		targetCompatibility = JavaVersion.VERSION_25
 	}
 }
