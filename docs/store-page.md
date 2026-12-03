@@ -36,7 +36,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 
 ### Features
 
-- A **camera** you raise to your eye, with a viewfinder and 1× to 4× zoom
+- A **camera** you raise to your eye, with a viewfinder and an 18–55 mm zoom lens
 - **Black & white** and **colour** film, 16 shots a roll
 - **Developing** in a cauldron of water with sulfur, or sulfur and cinnabar for colour, from the sulfur caves added in 26.2
 - A **darkroom table** that shows the roll as a contact sheet of negatives: pick a frame and print it on paper, as many times as you like
@@ -64,7 +64,7 @@ Click a roll of film onto the camera in your inventory to load it. Right-click t
 
 **2. Shoot**
 
-Hold right-click to raise the camera, scroll to zoom, and left-click to take a photo. The counter shows how many shots are left.
+Hold right-click to raise the camera, scroll to change the focal length, and left-click to take a photo. The counter shows how many shots are left.
 
 **3. Develop**
 
@@ -101,7 +101,7 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 
 > First release.
 >
-> - Film camera with a viewfinder and 1× to 4× zoom
+> - Film camera with a viewfinder and an 18–55 mm zoom lens
 > - Black & white and colour film, 16 shots a roll (set by the server)
 > - Developing in sulfur, or sulfur and cinnabar, baths made from water cauldrons
 > - Darkroom table with a contact sheet of negatives for printing

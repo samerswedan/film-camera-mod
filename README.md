@@ -28,8 +28,8 @@ Load film by picking up a roll and clicking it onto the camera in your inventory
 ### 2. Shoot
 
 - **Hold right-click** with the camera to raise it to your eye. Let go to lower it.
-- **Scroll** to zoom (1× to 4×).
-- **Left-click** to take a photo. The counter at the top right shows how many shots are left (16 per roll).
+- **Scroll** to change the focal length (18 to 55 mm). The focal length shows at the top left, and the shots left at the top right (16 per roll).
+- **Left-click** to take a photo.
 
 There is no preview. You find out what you got when you develop the roll.
 

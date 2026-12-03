@@ -16,7 +16,7 @@ import filmcamera.client.platform.HudLayer;
 
 /**
  * What you see with the camera at your eye: only the square the photo will keep, everything around it
- * black, seen through the same glass as the spyglass, with frame corners and shots left. It fades in as the camera comes up, the screen blinks black
+ * black, seen through the same glass as the spyglass, with frame corners, the focal length and shots left. It fades in as the camera comes up, the screen blinks black
  * when the shutter fires, and the hotbar and status bars are hidden while you look through it.
  */
 public final class ViewfinderOverlay {
@@ -112,6 +112,8 @@ public final class ViewfinderOverlay {
 		// Along the top edge, inside the corners.
 		int textY = y0 + inset + 5;
 		graphics.text(client.font, shots, x1 - inset - 4 - client.font.width(shots), textY, line, true);
+		// The lens's focal length, opposite the shots counter.
+		graphics.text(client.font, CameraInput.STATE.focalLengthMm() + "mm", x0 + inset + 4, textY, line, true);
 
 	}
 

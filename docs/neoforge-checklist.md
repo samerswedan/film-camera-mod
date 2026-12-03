@@ -20,7 +20,8 @@ Tick each line when it looks right; write down anything that doesn't, and how it
   swinging, the hand disappears once the camera is at the eye, the hotbar, health, food and XP bar fade out, and
   the viewfinder shows. Let go and it comes down.
   → `viewfinder.png`
-- [ ] **Zoom.** Scroll while raised: the view zooms in and out and the hotbar slot doesn't change.
+- [ ] **Focal length.** Scroll while raised: the view narrows from 18 mm to 55 mm and back in steps, the readout at
+  the top left follows, and the hotbar slot doesn't change. Lower and raise again: the focal length is kept.
   → `viewfinder-zoomed.png`
 - [ ] **Shoot.** Click once while raised: one shutter sound, one shot (the roll's count drops by one), no arm swing.
   Hold the left button while raised and looking at a block: no mining, no swing, no second shot. Lower the camera
