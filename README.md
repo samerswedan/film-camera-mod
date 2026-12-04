@@ -17,7 +17,7 @@ A server and its players all use the same loader.
 
 | Item | Recipe |
 |---|---|
-| Film Camera | Lever, iron ingot, stone button on top; iron ingot, spyglass, iron ingot in the middle; iron ingot in the bottom middle |
+| Film Camera | Planks, gold ingot, planks on top; leather, spyglass, leather in the middle; three planks at the bottom (any kind of planks) |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
 | Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |

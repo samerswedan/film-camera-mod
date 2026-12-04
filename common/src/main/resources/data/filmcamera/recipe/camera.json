@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "L": "minecraft:lever",
-    "I": "minecraft:iron_ingot",
-    "B": "minecraft:stone_button",
+    "P": "#minecraft:planks",
+    "G": "minecraft:gold_ingot",
+    "L": "minecraft:leather",
     "S": "minecraft:spyglass"
   },
   "pattern": [
-    "LIB",
-    "ISI",
-    " I "
+    "PGP",
+    "LSL",
+    "PPP"
   ],
   "result": {
     "id": "filmcamera:camera"
