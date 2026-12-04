@@ -159,6 +159,55 @@ class CameraArtTest {
 		assertEquals(bf[2], lt[2], 1e-9, "the lens sits against the front (north) of the box");
 	}
 
+	private static JsonObject lens() {
+		return elements().stream().min(Comparator.comparingDouble(e -> vec(e, "from")[2])).orElseThrow();
+	}
+
+	@Test
+	void lensStandsOutFromTheFront() {
+		double[] f = vec(lens(), "from"), t = vec(lens(), "to");
+		assertTrue(t[2] - f[2] >= 2, "the lens barrel sticks out at least 2 px, so it doesn't look flat");
+	}
+
+	@Test
+	void lensIsSmallerThanTheFront() {
+		// The icon's lens covers about 60% of its front; any bigger looks oversized in the hand.
+		double[] lf = vec(lens(), "from"), lt = vec(lens(), "to");
+		double[] bf = vec(body(), "from"), bt = vec(body(), "to");
+		assertTrue(lt[0] - lf[0] <= 0.6 * (bt[0] - bf[0]), "the lens is at most 60% of the front's width");
+	}
+
+	/** The colours a face shows, read from its UV rectangle in the model texture. */
+	private static List<Integer> facePixels(JsonObject element, String face) {
+		JsonObject faces = element.getAsJsonObject("faces");
+		assertTrue(faces.has(face), element.get("name") + " has a " + face + " face");
+		JsonArray uv = faces.getAsJsonObject(face).getAsJsonArray("uv");
+		BufferedImage texture = texture("camera_model");
+		int u0 = (int) Math.min(uv.get(0).getAsDouble(), uv.get(2).getAsDouble());
+		int u1 = (int) Math.max(uv.get(0).getAsDouble(), uv.get(2).getAsDouble());
+		int v0 = (int) Math.min(uv.get(1).getAsDouble(), uv.get(3).getAsDouble());
+		int v1 = (int) Math.max(uv.get(1).getAsDouble(), uv.get(3).getAsDouble());
+		List<Integer> out = new ArrayList<>();
+		for (int v = v0; v < v1; v++) {
+			for (int u = u0; u < u1; u++) {
+				out.add(texture.getRGB(u, v));
+			}
+		}
+		return out;
+	}
+
+	@Test
+	void viewfinderShowsGlassFrontAndBack() {
+		// Seen from behind while you hold it, the viewfinder's eyepiece shows; seen from the front, its window.
+		double bodyTop = vec(body(), "to")[1];
+		double[] bf = vec(body(), "from"), bt = vec(body(), "to");
+		JsonObject viewfinder = elements().stream()
+			.filter(e -> vec(e, "from")[1] >= bodyTop && vec(e, "from")[2] <= bf[2] && vec(e, "to")[2] >= bt[2])
+			.findFirst().orElseThrow(() -> new AssertionError("a viewfinder runs along the top from front to back"));
+		assertTrue(facePixels(viewfinder, "north").stream().anyMatch(GLASS::contains), "glass at the front");
+		assertTrue(facePixels(viewfinder, "south").stream().anyMatch(GLASS::contains), "glass at the back");
+	}
+
 	@Test
 	void everyFaceHasItsOwnPixels() {
 		List<double[]> rects = new ArrayList<>();

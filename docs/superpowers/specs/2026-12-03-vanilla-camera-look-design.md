@@ -54,11 +54,12 @@ The chosen icon (round 7, box only) is saved next to this doc as `2026-12-03-cam
 
 **3D model** (`models/item/camera_shape.json` and `textures/item/camera_model.png`): the same camera in plain boxes, like
 `spyglass_in_hand`.
-- **Body:** an upright wooden box, 6 wide × 6 tall × 4 deep px, like the icon's square front (the first build at
-  7 × 4 looked squished in the hand), with brass corner pixels and plank grain.
-- **Lens:** a 4 × 4 × 1 px brass barrel centred on the front (north), its face glass with brass corners so it reads
-  round.
-- **Viewfinder:** a 2 × 1 × 2 px brass box on top at the front, east side, with a glass window on its north face.
+- **Body:** an upright wooden box, 5 wide × 5 tall × 4 deep px, like the icon's square front, with brass corner
+  pixels and plank grain. (A 7 × 4 box looked squished in the hand; 6 × 6 looked too big.)
+- **Lens:** a 3 × 3 brass barrel, 2 px deep so it stands out of the front (north), centred, 60% of the front's width
+  like the icon's; its face glass with brass corners so it reads round.
+- **Viewfinder:** a 2 × 1 × 4 px brass box along the top from front to back, east side, with glass at both ends so
+  its eyepiece shows from behind while you hold it.
 - **Knob:** a one-pixel brass box on top at the back, west side.
 - **Texture:** one 16 × 16 texture in the icon's palettes. Every face uses its own pixels, with no stretching, and
   light comes from the top left.

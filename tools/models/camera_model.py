@@ -1,14 +1,16 @@
 """Builds the camera's held 3D model: models/item/camera_shape.json and its texture textures/item/camera_model.png.
 
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
-its icon's colours: an upright wooden box with brass corners, a big brass-rimmed lens with the spyglass's teal glass set
-into its front (north), a small brass viewfinder with a glass window on top at the front, on the east side as in the
-icon, and a brass winding knob on top at the back, on the west side. Each visible face gets its own
-pixels in the 16x16 texture, the same size as the face, so nothing stretches; faces pressed against another box are
-left out. Light comes from the top left. Colours are the icon's (see tools/textures/camera_icon.py).
+its icon's colours: an upright wooden box with brass corners; a brass lens barrel with the spyglass's teal glass,
+standing 2 px out of its front (north); a brass viewfinder running along the top from front to back on the east side,
+as in the icon, with glass at both ends so its eyepiece shows from behind; and a brass winding knob on top on the west
+side. Each visible face gets its own pixels in the 16x16 texture, the same size as the face, so nothing stretches;
+faces pressed against another box are left out. Light comes from the top left. Colours are the icon's (see
+tools/textures/camera_icon.py).
 
-The box stands upright like the icon's square front (6 x 6, 4 deep), with the lens centred on its front. If the
-boxes move, camera_in_hand.json's translations need shifting so the camera's centre stays where the hand holds it. Rerunning this overwrites hand edits to both files.
+The box stands upright like the icon's square front (5 x 5, 4 deep), with the lens (3 x 3, 60% of the front, like the
+icon's) centred on its front. If the boxes move, camera_in_hand.json's translations need shifting so the camera's
+centre stays where the hand holds it. Rerunning this overwrites hand edits to both files.
 
 Run from this folder: python camera_model.py <assets/filmcamera dir>
 """
@@ -82,10 +84,10 @@ def window(x, y, w, h):
 
 # --- The boxes: name, from, to, and a painter per visible face. Faces not listed touch another box and are left out.
 BOXES = [
-    ("body", [5, 0, 6], [11, 6, 10], {f: wood(f) for f in FACES}),
-    ("lens", [6, 1, 5], [10, 5, 6], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("viewfinder", [9, 6, 6], [11, 7, 8], {**{f: brass(f) for f in ("south", "east", "west", "up")}, "north": window}),
-    ("knob", [6, 6, 8], [7, 7, 9], {f: brass(f) for f in FACES if f != "down"}),
+    ("body", [6, 0, 6], [11, 5, 10], {f: wood(f) for f in FACES}),
+    ("lens", [7, 1, 4], [10, 4, 6], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
+    ("viewfinder", [9, 5, 6], [11, 6, 10], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
+    ("knob", [6, 5, 7], [7, 6, 8], {f: brass(f) for f in FACES if f != "down"}),
 ]
 
 
