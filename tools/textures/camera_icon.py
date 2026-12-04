@@ -5,7 +5,8 @@ viewfinder with a glass window sits on top at the front, and a brass winding kno
 are sampled from vanilla's planks, gold and spyglass; every pixel is drawn here. Lit from the top left, outlined in
 the darkest wood, the way vanilla item icons are. Rerunning this overwrites hand edits.
 
-The look was chosen from mock-ups: docs/superpowers/specs/2026-12-03-camera-icon-mockup.png is this icon.
+The look was chosen from mock-ups: docs/superpowers/specs/2026-12-03-camera-icon-mockup.png is this icon, which was
+later drawn one step smaller (a 10 x 10 front, 3 deep) because the full-size one looked too big next to vanilla items.
 
 Run from this folder: python camera_icon.py <assets/filmcamera/textures dir>
 """
@@ -85,8 +86,8 @@ class Icon:
 
 def camera():
     i = Icon()
-    fx0, fy0, fx1, fy1 = 1, 5, 11, 15  # the box's front face
-    d = 4                              # the box's depth, drawn up and to the right
+    fx0, fy0, fx1, fy1 = 2, 6, 11, 15  # the box's front face, leaving a margin like vanilla items
+    d = 3                              # the box's depth, drawn up and to the right
     for k in range(1, d + 1):          # top face
         for x in range(fx0 + k, fx1 + k + 1):
             i.px(x, fy0 - k, WOOD[0] if k < d else WOOD[-1])
@@ -106,9 +107,9 @@ def camera():
     i.px(fx0 + d, fy0 - d, BRASS[3])
     i.px(fx1 + d, fy0 - d, BRASS[4])
     i.px(fx1 + d, fy1 - d, BRASS[5])
-    i.lens(6.0, 10.5, 3.3)             # the lens, set straight into the front
-    i.viewfinder(3, 2)                 # on top, at the front left
-    i.knob(9, 0)                       # on top, toward the back
+    i.lens(6.5, 10.5, 3.0)             # the lens, set straight into the front
+    i.viewfinder(4, 3)                 # on top, at the front left
+    i.knob(9, 1)                       # on top, toward the back
     return i.im
 
 

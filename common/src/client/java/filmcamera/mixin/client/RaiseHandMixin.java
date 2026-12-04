@@ -35,7 +35,13 @@ abstract class RaiseHandMixin {
 		}
 		double[] path = RaisePath.at(progress);
 		float invert = playerState.avatarRenderState.mainArm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
-		// The item rests at (0.56, -0.52, -0.72): lift it so its viewfinder is in the middle, then bring it in to the eye.
-		poseStack.translate(-0.66F * invert * (float) path[RaisePath.ACROSS], 0.33F * (float) path[RaisePath.UP], 0.45F * (float) path[RaisePath.IN]);
+		// The item rests at (0.56, -0.52, -0.72): lift it so its viewfinder's eyepiece, at the top right of the camera's
+		// back, comes to the middle of your view, then bring it in to the eye. The offsets were tuned from screenshots so
+		// the eyepiece is centred as it reaches the eye (perspective pushes it outward as it comes in, so they are a
+		// little less than its 1.5 px right and 2.5 px up from the model's centre). The model isn't mirrored in the left
+		// hand, so the eyepiece stays right of centre either way.
+		float eyepieceRight = 0.25F / 16.0F, eyepieceUp = 2.1F / 16.0F;
+		poseStack.translate((-0.66F * invert - eyepieceRight) * (float) path[RaisePath.ACROSS],
+			(0.33F - eyepieceUp) * (float) path[RaisePath.UP], 0.45F * (float) path[RaisePath.IN]);
 	}
 }

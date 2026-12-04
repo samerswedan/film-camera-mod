@@ -206,14 +206,15 @@ class CameraArtTest {
 
 	@Test
 	void viewfinderShowsGlassFrontAndBack() {
-		// Seen from behind while you hold it, the viewfinder's eyepiece shows; seen from the front, its window.
+		// The viewfinder sits at the back of the top, where your eye meets it while you hold the camera up: its
+		// eyepiece shows from behind, its window from the front.
 		double bodyTop = vec(body(), "to")[1];
 		double[] bf = vec(body(), "from"), bt = vec(body(), "to");
 		JsonObject viewfinder = elements().stream()
-			.filter(e -> vec(e, "from")[1] >= bodyTop && vec(e, "from")[2] <= bf[2])
-			.findFirst().orElseThrow(() -> new AssertionError("a viewfinder sits on top at the front"));
+			.filter(e -> vec(e, "from")[1] >= bodyTop && vec(e, "to")[2] >= bt[2])
+			.findFirst().orElseThrow(() -> new AssertionError("a viewfinder sits on top at the back, by your eye"));
 		double length = vec(viewfinder, "to")[2] - vec(viewfinder, "from")[2];
-		assertTrue(length <= (bt[2] - bf[2]) / 2, "the viewfinder covers at most the front half of the top, not the whole body");
+		assertTrue(length <= (bt[2] - bf[2]) / 2, "the viewfinder covers at most the back half of the top, not the whole body");
 		assertTrue(facePixels(viewfinder, "north").stream().anyMatch(GLASS::contains), "glass at the front");
 		assertTrue(facePixels(viewfinder, "south").stream().anyMatch(GLASS::contains), "glass at the back");
 	}
@@ -261,6 +262,23 @@ class CameraArtTest {
 		double[] bf = vec(body(), "from");
 		assertTrue(elements.stream().anyMatch(e -> vec(e, "to")[0] <= bf[0]),
 			"a winding knob sticks out of the side (west), as on a Brownie");
+	}
+
+	@Test
+	void iconLeavesRoomAroundTheCamera() {
+		// Full-width, full-height art looked too big next to vanilla items; the camera keeps a margin.
+		BufferedImage icon = texture("camera");
+		int minX = 16, maxX = -1, minY = 16, maxY = -1;
+		for (int y = 0; y < 16; y++) {
+			for (int x = 0; x < 16; x++) {
+				if ((icon.getRGB(x, y) >>> 24) != 0) {
+					minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+					minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+				}
+			}
+		}
+		assertTrue(maxX - minX + 1 <= 13, "the icon is at most 13 px wide, was " + (maxX - minX + 1));
+		assertTrue(maxY - minY + 1 <= 15, "the icon is at most 15 px tall, was " + (maxY - minY + 1));
 	}
 
 	@Test
