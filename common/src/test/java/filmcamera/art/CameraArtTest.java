@@ -125,27 +125,38 @@ class CameraArtTest {
 	}
 
 	@Test
-	void modelStaysInsideTheOldEnvelope() {
-		// The old model's box: placement in camera_in_hand.json was tuned for it.
-		double[] min = {5, 0, 4};
-		double[] max = {12, 5, 10};
-		for (JsonObject e : elements()) {
-			double[] from = vec(e, "from");
-			double[] to = vec(e, "to");
-			for (int axis = 0; axis < 3; axis++) {
-				assertTrue(from[axis] >= min[axis] && to[axis] <= max[axis],
-					"element " + e.get("from") + "-" + e.get("to") + " leaves the envelope on axis " + "xyz".charAt(axis));
-			}
+	void modelStaysSmall() {
+		// About the size it was tuned at: camera_in_hand.json's placement assumes a hand-sized box, at most 8 px a side.
+		for (int axis = 0; axis < 3; axis++) {
+			final int a = axis;
+			double lo = elements().stream().mapToDouble(e -> vec(e, "from")[a]).min().orElseThrow();
+			double hi = elements().stream().mapToDouble(e -> vec(e, "to")[a]).max().orElseThrow();
+			assertTrue(lo >= 0 && hi <= 16 && hi - lo <= 8, "the model is at most 8 px along " + "xyz".charAt(axis));
 		}
 	}
 
+	private static JsonObject body() {
+		return elements().stream().max(Comparator.comparingDouble(e -> {
+			double[] f = vec(e, "from"), t = vec(e, "to");
+			return (t[0] - f[0]) * (t[1] - f[1]) * (t[2] - f[2]);
+		})).orElseThrow();
+	}
+
 	@Test
-	void lensIsOnTheOldAxis() {
-		JsonObject front = elements().stream().min(Comparator.comparingDouble(e -> vec(e, "from")[2])).orElseThrow();
-		double[] from = vec(front, "from");
-		double[] to = vec(front, "to");
-		assertTrue(from[0] <= 8.5 && 8.5 <= to[0], "the frontmost element spans x 8.5");
-		assertTrue(from[1] <= 1.5 && 1.5 <= to[1], "the frontmost element spans y 1.5");
+	void bodyStandsUprightLikeTheIcon() {
+		// The icon's front is square; a box wider than it is tall looks squished in the hand.
+		double[] f = vec(body(), "from"), t = vec(body(), "to");
+		assertTrue(t[1] - f[1] >= t[0] - f[0], "the box is at least as tall as it is wide");
+	}
+
+	@Test
+	void lensSitsInTheMiddleOfTheFront() {
+		JsonObject lens = elements().stream().min(Comparator.comparingDouble(e -> vec(e, "from")[2])).orElseThrow();
+		double[] lf = vec(lens, "from"), lt = vec(lens, "to");
+		double[] bf = vec(body(), "from"), bt = vec(body(), "to");
+		assertEquals((bf[0] + bt[0]) / 2, (lf[0] + lt[0]) / 2, 1e-9, "the lens is centred across the front");
+		assertEquals((bf[1] + bt[1]) / 2, (lf[1] + lt[1]) / 2, 1e-9, "the lens is centred up and down the front");
+		assertEquals(bf[2], lt[2], 1e-9, "the lens sits against the front (north) of the box");
 	}
 
 	@Test

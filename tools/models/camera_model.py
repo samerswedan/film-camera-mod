@@ -1,14 +1,14 @@
 """Builds the camera's held 3D model: models/item/camera_shape.json and its texture textures/item/camera_model.png.
 
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
-its icon's colours: a wooden box with brass corners, a short brass-rimmed lens with the spyglass's teal glass set
+its icon's colours: an upright wooden box with brass corners, a big brass-rimmed lens with the spyglass's teal glass set
 into its front (north), a small brass viewfinder with a glass window on top at the front, on the east side as in the
 icon, and a brass winding knob on top at the back, on the west side. Each visible face gets its own
 pixels in the 16x16 texture, the same size as the face, so nothing stretches; faces pressed against another box are
 left out. Light comes from the top left. Colours are the icon's (see tools/textures/camera_icon.py).
 
-The boxes stay inside the old model's space (x 5-12, y 0-5, z 4-10) with the lens on the same axis (x 8.5, y 1.5),
-so the hand, third-person and eye placement in camera_in_hand.json still fits. Rerunning this overwrites hand edits to both files.
+The box stands upright like the icon's square front (6 x 6, 4 deep), with the lens centred on its front. If the
+boxes move, camera_in_hand.json's translations need shifting so the camera's centre stays where the hand holds it. Rerunning this overwrites hand edits to both files.
 
 Run from this folder: python camera_model.py <assets/filmcamera dir>
 """
@@ -82,26 +82,30 @@ def window(x, y, w, h):
 
 # --- The boxes: name, from, to, and a painter per visible face. Faces not listed touch another box and are left out.
 BOXES = [
-    ("body", [5, 0, 5], [12, 4, 10], {f: wood(f) for f in FACES}),
-    ("lens", [7, 0.5, 4], [10, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("viewfinder", [10, 4, 5], [12, 5, 7], {**{f: brass(f) for f in ("south", "east", "west", "up")}, "north": window}),
-    ("knob", [6, 4, 8], [7, 5, 9], {f: brass(f) for f in FACES if f != "down"}),
+    ("body", [5, 0, 6], [11, 6, 10], {f: wood(f) for f in FACES}),
+    ("lens", [6, 1, 5], [10, 5, 6], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
+    ("viewfinder", [9, 6, 6], [11, 7, 8], {**{f: brass(f) for f in ("south", "east", "west", "up")}, "north": window}),
+    ("knob", [6, 6, 8], [7, 7, 9], {f: brass(f) for f in FACES if f != "down"}),
 ]
 
 
 def pack(sizes):
-    """Shelf-packs (w, h) rectangles into the 16x16 texture, tallest first. Returns {index: (u, v)}."""
-    order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0]))
-    spots, u, v, shelf = {}, 0, 0, 0
+    """Packs (w, h) rectangles into the 16x16 texture, biggest first, each at the first free spot scanning row by row.
+    Returns {index: (u, v)}."""
+    used = [[False] * 16 for _ in range(16)]
+    order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][0] * sizes[i][1], -sizes[i][1], i))
+    spots = {}
     for i in order:
         w, h = sizes[i]
-        if u + w > 16:
-            u, v, shelf = 0, v + shelf, 0
-        if v + h > 16:
+        spot = next(((u, v) for v in range(17 - h) for u in range(17 - w)
+                     if not any(used[v + dy][u + dx] for dy in range(h) for dx in range(w))), None)
+        if spot is None:
             raise SystemExit("the faces don't fit in a 16x16 texture")
-        spots[i] = (u, v)
-        u += w
-        shelf = max(shelf, h)
+        u, v = spot
+        for dy in range(h):
+            for dx in range(w):
+                used[v + dy][u + dx] = True
+        spots[i] = spot
     return spots
 
 
