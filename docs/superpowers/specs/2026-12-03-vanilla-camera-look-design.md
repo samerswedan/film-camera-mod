@@ -19,7 +19,7 @@ which vanilla items don't have.
 
 ## How we got here
 
-The user looked at ten rounds of mock-ups and in-game builds:
+The user looked at eleven rounds of mock-ups and in-game builds:
 
 | Round | What | User's verdict |
 |---|---|---|
@@ -33,6 +33,7 @@ The user looked at ten rounds of mock-ups and in-game builds:
 | 8 | In game: squished, then too big, lens too large and flat, viewfinder not visible from behind, too big in third person, then "should be longer, similar to a Kodak Brownie" | Brownie proportions for the model |
 | 9 | A Brownie-shaped icon, and the model with a viewfinder running the whole length of the top | Icon "too long and narrow": **back to the round-7 box icon**. Viewfinder "does not have to extend across the whole body": **shortened to the front half** |
 | 10 | That build | Viewfinder moved **to the back of the top**, so it meets your eye when you hold the camera up. Icon "a bit too big": **drawn one step smaller** |
+| 11 | That build | "Looks flat in the Z dimension when held in hand": **held turned 30° and tilted 10°**, straightening as it is raised |
 
 The chosen icon (round 7, box only) is saved next to this doc as `2026-12-03-camera-icon-mockup.png`.
 
@@ -75,8 +76,11 @@ longest from front to back; the icon keeps the squarer box the user preferred at
 - **Size and placement:** the model stays hand-sized, at most 8 px along any axis, with its front at the north end.
   When the boxes move, `camera_in_hand.json`'s translations shift so the model's centre stays where the hand held the
   first version, and the raise animation still lines up.
-- **Aimed at the viewfinder:** raising the camera in first person brings the viewfinder's eyepiece to the middle of
-  your view, so you look into its glass as the viewfinder screen fades in; in third person the camera sits on the face
+- **Held turned:** in first person the camera is held turned 30° and tilted up 10°, like vanilla's corner-on blocks,
+  so its long side and top show; held nearly straight on (10°) its length foreshortened away and it looked flat.
+- **Aimed at the viewfinder:** raising the camera in first person turns it to face straight ahead and brings the
+  viewfinder's eyepiece to the middle of your view (worked out in `RaisePose`, checked against the model by
+  `RaisePoseTest`), so you look into its glass as the viewfinder screen fades in; in third person the camera sits on the face
   with the eyepiece over the eye and the body hanging below it.
 - **Held size:** first person 1.33× the first version (scale 1), nudged 1 px left and 0.75 px up so more of it stays
   on screen; third person and at the eye back to the first version's scale (1 and 1.3), because 1.33× looked too big

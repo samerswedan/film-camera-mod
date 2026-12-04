@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,11 +16,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
-import filmcamera.camera.RaisePath;
+import filmcamera.camera.RaisePose;
 import filmcamera.client.camera.CameraInput;
 import filmcamera.item.CameraItem;
 
-/** Raising the camera: the held camera lifts straight up to the middle of your view, then comes in to your eye. */
+/** Raising the camera: the held camera lifts to the middle of your view, turning to face ahead, then comes in to your eye. */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class RaiseHandMixin {
 	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER, ordinal = 0))
@@ -33,15 +34,13 @@ abstract class RaiseHandMixin {
 		if (progress <= 0) {
 			return;
 		}
-		double[] path = RaisePath.at(progress);
-		float invert = playerState.avatarRenderState.mainArm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
-		// The item rests at (0.56, -0.52, -0.72): lift it so its viewfinder's eyepiece, at the top right of the camera's
-		// back, comes to the middle of your view, then bring it in to the eye. The offsets were tuned from screenshots so
-		// the eyepiece is centred as it reaches the eye (perspective pushes it outward as it comes in, so they are a
-		// little less than its 1.5 px right and 2.5 px up from the model's centre). The model isn't mirrored in the left
-		// hand, so the eyepiece stays right of centre either way.
-		float eyepieceRight = 0.25F / 16.0F, eyepieceUp = 2.1F / 16.0F;
-		poseStack.translate((-0.66F * invert - eyepieceRight) * (float) path[RaisePath.ACROSS],
-			(0.33F - eyepieceUp) * (float) path[RaisePath.UP], 0.45F * (float) path[RaisePath.IN]);
+		// Lift the camera to your eye, turning it from how it's held to face straight ahead, with its viewfinder's
+		// eyepiece on your line of sight. RaisePose has the numbers.
+		RaisePose.Pose pose = RaisePose.at(progress, playerState.avatarRenderState.mainArm == HumanoidArm.RIGHT);
+		double[] move = pose.move(), pivot = pose.pivot();
+		poseStack.translate((float) (move[0] + pivot[0]), (float) (move[1] + pivot[1]), (float) (move[2] + pivot[2]));
+		poseStack.rotateDegrees(Axis.YP, (float) pose.yaw());
+		poseStack.rotateDegrees(Axis.XP, (float) pose.pitch());
+		poseStack.translate((float) -pivot[0], (float) -pivot[1], (float) -pivot[2]);
 	}
 }
