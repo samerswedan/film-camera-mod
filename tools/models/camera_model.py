@@ -52,8 +52,8 @@ def wood(face, corners=True):
             shade -= 1                                                # top edge catches the light
         elif y == h - 1:
             shade += 1                                                # bottom edge in shadow
-        if h > 2 and (x + 2 * y) % 5 == 0:
-            shade += 1                                                # a hint of grain
+        if h > 2 and 0 < y < h - 1 and (x + 3 * y) % 6 < 2:
+            shade += 1                                                # grain: short streaks along the planks
         return WOOD[max(0, min(5, shade))]
     return paint
 

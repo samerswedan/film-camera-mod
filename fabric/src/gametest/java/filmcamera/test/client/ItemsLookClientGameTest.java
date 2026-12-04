@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 /**
- * Visual check of the placeholder art (Task 6): held camera in first and third person, items in frames,
+ * Visual check of the item art: held camera in first and third person, items in frames,
  * on the ground, and in the inventory. Screenshots land in the client game test run's screenshots folder.
  */
 public class ItemsLookClientGameTest implements FabricClientGameTest {

@@ -95,7 +95,7 @@ Shared code is in `common/`, which is compiled against plain Minecraft with no m
 
 ## Replacing the camera model
 
-The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, on the ground, in item frames and on shelves, and a **3D model** in your hand and at your eye. Both ship as placeholders, and you can replace them without touching any code:
+The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, on the ground, in item frames and on shelves, and a **3D model** in your hand and at your eye. The shipped ones, an old wooden box camera, are drawn by `tools/textures/camera_icon.py` and `tools/models/camera_model.py`. You can replace them without touching any code:
 
 | What | File | Like vanilla's |
 |---|---|---|
