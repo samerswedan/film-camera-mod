@@ -1,6 +1,7 @@
 package filmcamera.art;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -8,12 +9,21 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.imageio.ImageIO;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -76,6 +86,111 @@ class CameraArtTest {
 			}
 		}
 		return false;
+	}
+
+	private static JsonObject model() {
+		String path = "/assets/filmcamera/models/item/camera_shape.json";
+		try (InputStream in = CameraArtTest.class.getResourceAsStream(path)) {
+			assertNotNull(in, path + " is on the classpath");
+			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+		} catch (IOException e) {
+			throw new AssertionError("reading " + path, e);
+		}
+	}
+
+	private static List<JsonObject> elements() {
+		List<JsonObject> out = new ArrayList<>();
+		for (JsonElement e : model().getAsJsonArray("elements")) {
+			out.add(e.getAsJsonObject());
+		}
+		return out;
+	}
+
+	private static double[] vec(JsonObject element, String key) {
+		JsonArray a = element.getAsJsonArray(key);
+		return new double[] {a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()};
+	}
+
+	@Test
+	void modelTextureIsInThePaletteOnly() {
+		BufferedImage texture = texture("camera_model");
+		assertEquals(16, texture.getWidth());
+		assertEquals(16, texture.getHeight());
+		assertPaletteOnly(texture, "camera_model.png");
+	}
+
+	@Test
+	void modelUsesItsOwnTexture() {
+		JsonObject textures = model().getAsJsonObject("textures");
+		assertEquals("filmcamera:item/camera_model", textures.get("0").getAsString());
+		assertEquals("filmcamera:item/camera_model", textures.get("particle").getAsString());
+	}
+
+	@Test
+	void modelStaysInsideTheOldEnvelope() {
+		// The old model's box: placement in camera_in_hand.json was tuned for it.
+		double[] min = {5, 0, 4};
+		double[] max = {12, 5, 10};
+		for (JsonObject e : elements()) {
+			double[] from = vec(e, "from");
+			double[] to = vec(e, "to");
+			for (int axis = 0; axis < 3; axis++) {
+				assertTrue(from[axis] >= min[axis] && to[axis] <= max[axis],
+					"element " + e.get("from") + "-" + e.get("to") + " leaves the envelope on axis " + "xyz".charAt(axis));
+			}
+		}
+	}
+
+	@Test
+	void lensIsOnTheOldAxis() {
+		JsonObject front = elements().stream().min(Comparator.comparingDouble(e -> vec(e, "from")[2])).orElseThrow();
+		double[] from = vec(front, "from");
+		double[] to = vec(front, "to");
+		assertTrue(from[0] <= 8.5 && 8.5 <= to[0], "the frontmost element spans x 8.5");
+		assertTrue(from[1] <= 1.5 && 1.5 <= to[1], "the frontmost element spans y 1.5");
+	}
+
+	@Test
+	void everyFaceHasItsOwnPixels() {
+		List<double[]> rects = new ArrayList<>();
+		List<String> names = new ArrayList<>();
+		for (JsonObject e : elements()) {
+			double[] from = vec(e, "from");
+			double[] to = vec(e, "to");
+			double dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+			for (Map.Entry<String, JsonElement> face : e.getAsJsonObject("faces").entrySet()) {
+				JsonArray uv = face.getValue().getAsJsonObject().getAsJsonArray("uv");
+				double u0 = uv.get(0).getAsDouble(), v0 = uv.get(1).getAsDouble();
+				double u1 = uv.get(2).getAsDouble(), v1 = uv.get(3).getAsDouble();
+				String name = e.get("from") + " " + face.getKey();
+				for (double c : new double[] {u0, v0, u1, v1}) {
+					assertTrue(c >= 0 && c <= 16, name + " uv is inside the texture");
+				}
+				double w, h;
+				switch (face.getKey()) {
+					case "north", "south" -> { w = dx; h = dy; }
+					case "east", "west" -> { w = dz; h = dy; }
+					default -> { w = dx; h = dz; }
+				}
+				assertEquals(w, Math.abs(u1 - u0), 1e-9, name + " uv width matches the face, so nothing stretches");
+				assertEquals(h, Math.abs(v1 - v0), 1e-9, name + " uv height matches the face, so nothing stretches");
+				double[] r = {Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1)};
+				for (int k = 0; k < rects.size(); k++) {
+					double[] o = rects.get(k);
+					boolean overlap = r[0] < o[2] && o[0] < r[2] && r[1] < o[3] && o[1] < r[3];
+					assertFalse(overlap, name + " shares pixels with " + names.get(k));
+				}
+				rects.add(r);
+				names.add(name);
+			}
+		}
+	}
+
+	@Test
+	void modelHasTheBodyBellowsLensAndKnob() {
+		List<JsonObject> elements = elements();
+		assertTrue(elements.size() >= 5, "body, two bellows, lens and knob: at least 5 elements");
+		assertTrue(elements.stream().anyMatch(e -> vec(e, "from")[1] >= 4), "a knob sits on top");
 	}
 
 	@Test
