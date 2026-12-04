@@ -1,7 +1,8 @@
 """Draws the camera's 16x16 inventory icon, textures/item/camera.png: an old wooden box camera in three-quarter view
-from above and to the right, like the first Brownies. The front, top and right side of the box show, with brass
-corners; a big round brass lens with the spyglass's teal glass is set straight into the front, a small brass
-viewfinder with a glass window sits on top at the front, and a brass winding knob on top toward the back. Colours
+from above and to the right, shaped like a Kodak Brownie: narrow, tall and long from front to back. The front, top
+and right side of the box show, with brass corners; a small round brass lens with the spyglass's teal glass is set
+straight into the front, a brass viewfinder bar runs along the top with its glass window at the front, and a brass
+winding knob sits on the right side toward the back. Colours
 are sampled from vanilla's planks, gold and spyglass; every pixel is drawn here. Lit from the top left, outlined in
 the darkest wood, the way vanilla item icons are. Rerunning this overwrites hand edits.
 
@@ -60,33 +61,30 @@ class Icon:
                     self.px(x, y, BRASS[-1])
         self.px(int(cx - r / 3), int(cy - r / 3), GLASS[0])
 
-    def viewfinder(self, x, y):
-        """A small brass viewfinder box on the top face, its glass window facing the viewer. (x, y) is the box's
-        front-left pixel on the window row; its top shows above that row."""
-        self.px(x, y - 1, BRASS[-1])
-        self.px(x + 1, y - 1, BRASS[1])
-        self.px(x + 2, y - 1, BRASS[1])
-        self.px(x + 3, y - 1, BRASS[-1])
-        self.px(x, y, BRASS[-1])
-        self.px(x + 1, y, GLASS[1])
-        self.px(x + 2, y, GLASS[3])
-        self.px(x + 3, y, BRASS[4])
-        for dx in range(4):
-            self.px(x + dx, y + 1, BRASS[-1])
+    def viewfinder(self, x, y, length):
+        """A brass viewfinder bar running along the top from the front edge back, its glass window at the front.
+        (x, y) is the window's left pixel; the bar climbs up and to the right with the box's depth."""
+        for k in range(1, length):
+            self.px(x + k - 1, y - k, BRASS[1])
+            self.px(x + k, y - k, BRASS[2])
+            self.px(x + k + 1, y - k, BRASS[-1])
+        self.px(x - 1, y, BRASS[-1])
+        self.px(x, y, GLASS[1])
+        self.px(x + 1, y, GLASS[3])
+        self.px(x + 2, y, BRASS[-1])
 
-    def knob(self, x, y):
+    def side_knob(self, x, y):
+        """A round brass winding knob on the right side, 2 x 2, lit at its top left."""
         self.px(x, y, BRASS[2])
         self.px(x + 1, y, BRASS[3])
-        self.px(x - 1, y + 1, BRASS[-1])
         self.px(x, y + 1, BRASS[4])
-        self.px(x + 1, y + 1, BRASS[4])
-        self.px(x + 2, y + 1, BRASS[-1])
+        self.px(x + 1, y + 1, BRASS[5])
 
 
 def camera():
     i = Icon()
-    fx0, fy0, fx1, fy1 = 1, 5, 11, 15  # the box's front face
-    d = 4                              # the box's depth, drawn up and to the right
+    fx0, fy0, fx1, fy1 = 1, 7, 7, 15   # the box's front face: narrow and tall, like a Brownie's
+    d = 6                              # long toward the back, drawn up and to the right
     for k in range(1, d + 1):          # top face
         for x in range(fx0 + k, fx1 + k + 1):
             i.px(x, fy0 - k, WOOD[0] if k < d else WOOD[-1])
@@ -106,9 +104,9 @@ def camera():
     i.px(fx0 + d, fy0 - d, BRASS[3])
     i.px(fx1 + d, fy0 - d, BRASS[4])
     i.px(fx1 + d, fy1 - d, BRASS[5])
-    i.lens(6.0, 10.5, 3.3)             # the lens, set straight into the front
-    i.viewfinder(3, 2)                 # on top, at the front left
-    i.knob(9, 0)                       # on top, toward the back
+    i.viewfinder(fx0 + 2, fy0 - 1, d)  # along the top's left half
+    i.side_knob(11, 6)                 # on the right side, toward the back
+    i.lens(4.0, 11.0, 2.2)             # a small lens, set straight into the front
     return i.im
 
 

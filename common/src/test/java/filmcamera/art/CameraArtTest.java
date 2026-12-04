@@ -144,9 +144,17 @@ class CameraArtTest {
 
 	@Test
 	void bodyStandsUprightLikeTheIcon() {
-		// The icon's front is square; a box wider than it is tall looks squished in the hand.
+		// A box wider than it is tall looks squished in the hand.
 		double[] f = vec(body(), "from"), t = vec(body(), "to");
-		assertTrue(t[1] - f[1] >= t[0] - f[0], "the box is at least as tall as it is wide");
+		assertTrue(t[1] - f[1] > t[0] - f[0], "the box is taller than it is wide, like a Kodak Brownie");
+	}
+
+	@Test
+	void bodyIsLongLikeABrownie() {
+		// A Brownie is longest front to back: it is held like a little box you look down into.
+		double[] f = vec(body(), "from"), t = vec(body(), "to");
+		double width = t[0] - f[0], height = t[1] - f[1], depth = t[2] - f[2];
+		assertTrue(depth > height && depth > width, "the box is longer front to back than it is tall or wide");
 	}
 
 	@Test
@@ -248,7 +256,9 @@ class CameraArtTest {
 	void modelHasTheBodyLensViewfinderAndKnob() {
 		List<JsonObject> elements = elements();
 		assertTrue(elements.size() >= 4, "body, lens, viewfinder and knob: at least 4 elements");
-		assertEquals(2, elements.stream().filter(e -> vec(e, "from")[1] >= 4).count(), "a viewfinder and a knob sit on top");
+		double[] bf = vec(body(), "from");
+		assertTrue(elements.stream().anyMatch(e -> vec(e, "to")[0] <= bf[0]),
+			"a winding knob sticks out of the side (west), as on a Brownie");
 	}
 
 	@Test

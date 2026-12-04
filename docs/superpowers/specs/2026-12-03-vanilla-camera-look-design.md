@@ -29,17 +29,20 @@ The user looked at seven rounds of mock-ups:
 | 4 | Old cameras: bellows, twin-lens reflex, box camera | Liked the box and the bellows |
 | 5 | Box + bellows hybrids from the side | Liked the wooden box with brass corners, but "the side view is not really Minecraft-like" |
 | 6 | That camera straight on, with a lens board, and in three-quarter view | Three-quarter view, chosen |
-| 7 | After it was built: the user found it too small in hand and missing a viewfinder. Today's camera with a viewfinder, box only, bellows only | **Box only, chosen**; held size 1.33× |
+| 7 | After it was built: the user found it too small in hand and missing a viewfinder. Today's camera with a viewfinder, box only, bellows only | Box only, chosen; held size 1.33× |
+| 8 | In game: squished, then too big, lens too large and flat, viewfinder not visible from behind, too big in third person, then "should be longer, similar to a Kodak Brownie" | **Brownie proportions**, icon and model |
 
-The chosen icon (round 7, box only) is saved next to this doc as `2026-12-03-camera-icon-mockup.png`.
+The chosen icon (round 8, Brownie) is saved next to this doc as `2026-12-03-camera-icon-mockup.png`.
 
 ## Design
 
-**The look:** an old wooden box camera, like the first Brownies. No bellows.
+**The look:** an old wooden box camera shaped like a Kodak Brownie: narrow, tall and longest from front to back. No
+bellows.
 - **Body:** a wooden box with gold-coloured brass corners.
-- **Front:** a big round brass lens set straight into the box, with the spyglass's teal glass and a white glint.
-- **Top:** a small brass viewfinder with a glass window facing forward, at the front on the camera's left (the icon's
-  left, the model's east); a brass winding knob toward the back on the other side.
+- **Front:** a small round brass lens set straight into the box, with the spyglass's teal glass and a white glint.
+- **Top:** a brass viewfinder bar running from front to back on the camera's left (the icon's left, the model's
+  east), with glass at both ends.
+- **Side:** a brass winding knob on the right side (the model's west), toward the back.
 - **Colours:**
   - planks-like wood: `b08a52 a07a46 886539 70522e 553a1f 3a2411`;
   - brass, which is vanilla's gold palette: `fffde0 fdf55f fad64a e9b115 b26411 752802`;
@@ -48,19 +51,19 @@ The chosen icon (round 7, box only) is saved next to this doc as `2026-12-03-cam
 
 **2D icon** (`textures/item/camera.png`):
 - The mock-up the user picked: three-quarter view from above and to the right, so the front, top and right side of the
-  box show, with the lens in the front and the viewfinder and knob on top.
+  box show, with the lens in the front, the viewfinder along the top and the knob on the side.
 - `tools/textures/camera_icon.py` is rewritten to draw it, like the mod's other texture scripts. Its old docstring
   warns that re-running it undoes hand edits; that warning goes, because the script becomes the source again.
 
 **3D model** (`models/item/camera_shape.json` and `textures/item/camera_model.png`): the same camera in plain boxes, like
 `spyglass_in_hand`.
-- **Body:** an upright wooden box, 5 wide × 5 tall × 4 deep px, like the icon's square front, with brass corner
-  pixels and plank grain. (A 7 × 4 box looked squished in the hand; 6 × 6 looked too big.)
-- **Lens:** a 3 × 3 brass barrel, 2 px deep so it stands out of the front (north), centred, 60% of the front's width
-  like the icon's; its face glass with brass corners so it reads round.
-- **Viewfinder:** a 2 × 1 × 4 px brass box along the top from front to back, east side, with glass at both ends so
-  its eyepiece shows from behind while you hold it.
-- **Knob:** a one-pixel brass box on top at the back, west side.
+- **Body:** a wooden box 4 wide × 5 tall × 6 long px, like a Brownie, with brass corner pixels and plank grain. (A
+  7 × 4 box looked squished in the hand, 6 × 6 too big, and 5 × 5 × 4 not long enough.)
+- **Lens:** a 2 × 2 brass barrel, 2 px deep so it stands out of the front (north), centred, half the front's width;
+  its face glass with a white glint.
+- **Viewfinder:** a 2 × 1 × 6 px brass bar along the top from front to back, east side, with glass at both ends so its
+  eyepiece shows from behind while you hold it.
+- **Knob:** a one-pixel brass box sticking out of the west side near the back.
 - **Texture:** one 16 × 16 texture in the icon's palettes. Every face uses its own pixels, with no stretching, and
   light comes from the top left.
 - **Size and placement:** the model stays hand-sized, at most 8 px along any axis, with its front at the north end.

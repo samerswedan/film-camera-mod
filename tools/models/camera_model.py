@@ -1,15 +1,14 @@
 """Builds the camera's held 3D model: models/item/camera_shape.json and its texture textures/item/camera_model.png.
 
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
-its icon's colours: an upright wooden box with brass corners; a brass lens barrel with the spyglass's teal glass,
-standing 2 px out of its front (north); a brass viewfinder running along the top from front to back on the east side,
-as in the icon, with glass at both ends so its eyepiece shows from behind; and a brass winding knob on top on the west
-side. Each visible face gets its own pixels in the 16x16 texture, the same size as the face, so nothing stretches;
+its icon's colours, shaped like a Kodak Brownie: a narrow, upright wooden box with brass corners, longest from front
+to back; a small brass lens barrel with the spyglass's teal glass, standing 2 px out of its front (north); a brass
+viewfinder running along the top from front to back on the east side, as in the icon, with glass at both ends so its
+eyepiece shows from behind; and a brass winding knob sticking out of the west side near the back. Each visible face gets its own pixels in the 16x16 texture, the same size as the face, so nothing stretches;
 faces pressed against another box are left out. Light comes from the top left. Colours are the icon's (see
 tools/textures/camera_icon.py).
 
-The box stands upright like the icon's square front (5 x 5, 4 deep), with the lens (3 x 3, 60% of the front, like the
-icon's) centred on its front. If the boxes move, camera_in_hand.json's translations need shifting so the camera's
+The box is 4 wide, 5 tall and 6 long, with the lens (2 x 2, half the front's width) centred on its front. If the boxes move, camera_in_hand.json's translations need shifting so the camera's
 centre stays where the hand holds it. Rerunning this overwrites hand edits to both files.
 
 Run from this folder: python camera_model.py <assets/filmcamera dir>
@@ -69,11 +68,14 @@ def brass(face):
 
 
 def lens_glass(x, y, w, h):
-    """The lens's front: brass in the corners so it reads round, teal glass with a white glint at its top left."""
-    if x in (0, w - 1) and y in (0, h - 1):
+    """The lens's front: teal glass with a white glint at its top left, and on lenses 3 px or wider brass in the corners
+    so it reads round."""
+    if w >= 3 and h >= 3 and x in (0, w - 1) and y in (0, h - 1):
         return BRASS[2] if (x, y) == (0, 0) else BRASS[4]
+    if w < 3 and (x, y) == (0, 0):
+        return GLASS[0]
     if x + y == 1:
-        return GLASS[0] if (x, y) == (1, 0) else GLASS[1]
+        return GLASS[0] if (x, y) == (1, 0) and w >= 3 else GLASS[1]
     return GLASS[2] if x + y < (w + h) / 2 else GLASS[3]
 
 
@@ -84,10 +86,10 @@ def window(x, y, w, h):
 
 # --- The boxes: name, from, to, and a painter per visible face. Faces not listed touch another box and are left out.
 BOXES = [
-    ("body", [6, 0, 6], [11, 5, 10], {f: wood(f) for f in FACES}),
-    ("lens", [7, 1, 4], [10, 4, 6], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("viewfinder", [9, 5, 6], [11, 6, 10], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
-    ("knob", [6, 5, 7], [7, 6, 8], {f: brass(f) for f in FACES if f != "down"}),
+    ("body", [6, 0, 5], [10, 5, 11], {f: wood(f) for f in FACES}),
+    ("lens", [7, 1.5, 3], [9, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
+    ("viewfinder", [8, 5, 5], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
+    ("knob", [5, 3, 9], [6, 4, 10], {f: brass(f) for f in FACES if f != "east"}),
 ]
 
 
