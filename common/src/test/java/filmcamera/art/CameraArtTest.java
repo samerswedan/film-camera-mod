@@ -210,8 +210,10 @@ class CameraArtTest {
 		double bodyTop = vec(body(), "to")[1];
 		double[] bf = vec(body(), "from"), bt = vec(body(), "to");
 		JsonObject viewfinder = elements().stream()
-			.filter(e -> vec(e, "from")[1] >= bodyTop && vec(e, "from")[2] <= bf[2] && vec(e, "to")[2] >= bt[2])
-			.findFirst().orElseThrow(() -> new AssertionError("a viewfinder runs along the top from front to back"));
+			.filter(e -> vec(e, "from")[1] >= bodyTop && vec(e, "from")[2] <= bf[2])
+			.findFirst().orElseThrow(() -> new AssertionError("a viewfinder sits on top at the front"));
+		double length = vec(viewfinder, "to")[2] - vec(viewfinder, "from")[2];
+		assertTrue(length <= (bt[2] - bf[2]) / 2, "the viewfinder covers at most the front half of the top, not the whole body");
 		assertTrue(facePixels(viewfinder, "north").stream().anyMatch(GLASS::contains), "glass at the front");
 		assertTrue(facePixels(viewfinder, "south").stream().anyMatch(GLASS::contains), "glass at the back");
 	}
