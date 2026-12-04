@@ -1,13 +1,14 @@
 """Builds the camera's held 3D model: models/item/camera_shape.json and its texture textures/item/camera_model.png.
 
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
-its icon's colours: a wooden body with brass corners, two bellows steps getting smaller toward the front (north), a
-short brass lens with the spyglass's teal glass, and a brass winding knob on top. Each visible face gets its own
+its icon's colours: a wooden box with brass corners, a short brass-rimmed lens with the spyglass's teal glass set
+into its front (north), a small brass viewfinder with a glass window on top at the front, on the east side as in the
+icon, and a brass winding knob on top at the back, on the west side. Each visible face gets its own
 pixels in the 16x16 texture, the same size as the face, so nothing stretches; faces pressed against another box are
 left out. Light comes from the top left. Colours are the icon's (see tools/textures/camera_icon.py).
 
-The boxes stay inside the old model's space (x 5-12, y 0-5, z 4-10) with the lens on the same axis, so the hand,
-third-person and eye placement in camera_in_hand.json still fits. Rerunning this overwrites hand edits to both files.
+The boxes stay inside the old model's space (x 5-12, y 0-5, z 4-10) with the lens on the same axis (x 8.5, y 1.5),
+so the hand, third-person and eye placement in camera_in_hand.json still fits. Rerunning this overwrites hand edits to both files.
 
 Run from this folder: python camera_model.py <assets/filmcamera dir>
 """
@@ -18,7 +19,6 @@ import sys
 from PIL import Image
 
 WOOD = ["b08a52", "a07a46", "886539", "70522e", "553a1f", "3a2411"]
-BELLOWS = ["5a4a42", "463a34", "352c28", "282120", "1a1514"]
 BRASS = ["fffde0", "fdf55f", "fad64a", "e9b115", "b26411", "752802"]
 GLASS = ["ffffff", "a8e6e6", "68bdbd", "339090", "1e6566"]
 
@@ -45,8 +45,10 @@ def wood(face, corners=True):
     def paint(x, y, w, h):
         if corners and (x in (0, w - 1)) and (y in (0, h - 1)):
             return BRASS[2] if (x, y) == (0, 0) else BRASS[4]          # brass corner caps
-        if face in ("up", "down"):
-            return WOOD[0] if face == "up" else WOOD[4]
+        if face == "down":
+            return WOOD[4]
+        if face == "up":
+            return WOOD[1] if (x + 3 * y) % 6 < 2 else WOOD[0]        # lit top, with the planks' grain
         shade = 1 + tone(face) // 2
         if y == 0:
             shade -= 1                                                # top edge catches the light
@@ -58,19 +60,6 @@ def wood(face, corners=True):
     return paint
 
 
-def bellows(face):
-    def paint(x, y, w, h):
-        if face == "up":
-            return BELLOWS[0]
-        if face == "down":
-            return BELLOWS[4]
-        if y == 0:
-            return BELLOWS[0]
-        folds = (BELLOWS[1], BELLOWS[3]) if face in ("north", "west") else (BELLOWS[2], BELLOWS[4])
-        return folds[y % 2]
-    return paint
-
-
 def brass(face):
     def paint(x, y, w, h):
         return [BRASS[1], BRASS[2], BRASS[3], BRASS[4]][tone(face)]
@@ -78,18 +67,25 @@ def brass(face):
 
 
 def lens_glass(x, y, w, h):
-    if (x, y) == (0, 0):
-        return GLASS[0]                                               # the glint, top left
+    """The lens's front: brass in the corners so it reads round, teal glass with a white glint at its top left."""
+    if x in (0, w - 1) and y in (0, h - 1):
+        return BRASS[2] if (x, y) == (0, 0) else BRASS[4]
+    if x + y == 1:
+        return GLASS[0] if (x, y) == (1, 0) else GLASS[1]
     return GLASS[2] if x + y < (w + h) / 2 else GLASS[3]
+
+
+def window(x, y, w, h):
+    """The viewfinder's glass window."""
+    return GLASS[1] if x == 0 else GLASS[3]
 
 
 # --- The boxes: name, from, to, and a painter per visible face. Faces not listed touch another box and are left out.
 BOXES = [
-    ("body", [5, 0, 7], [12, 4, 9], {f: wood(f) for f in FACES}),
-    ("bellows_back", [6, 0, 6], [11, 4, 7], {f: bellows(f) for f in FACES if f != "south"}),
-    ("bellows_front", [7, 0, 5], [10, 3, 6], {f: bellows(f) for f in FACES if f != "south"}),
-    ("lens", [7.5, 0.5, 4], [9.5, 2.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("knob", [10, 4, 7.5], [11, 5, 8.5], {f: brass(f) for f in FACES if f != "down"}),
+    ("body", [5, 0, 5], [12, 4, 10], {f: wood(f) for f in FACES}),
+    ("lens", [7, 0.5, 4], [10, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
+    ("viewfinder", [10, 4, 5], [12, 5, 7], {**{f: brass(f) for f in ("south", "east", "west", "up")}, "north": window}),
+    ("knob", [6, 4, 8], [7, 5, 9], {f: brass(f) for f in FACES if f != "down"}),
 ]
 
 

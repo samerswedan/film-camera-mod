@@ -1,8 +1,9 @@
 """Draws the camera's 16x16 inventory icon, textures/item/camera.png: an old wooden box camera in three-quarter view
-from above and to the right. The front, top and right side of the box show, with brass corners and a brass winding
-knob; a dark folding bellows and a round brass lens with the spyglass's teal glass come out of the front toward the
-viewer. Colours are sampled from vanilla's planks, gold and spyglass; every pixel is drawn here. Lit from the top
-left, outlined in the darkest wood, the way vanilla item icons are. Rerunning this overwrites hand edits.
+from above and to the right, like the first Brownies. The front, top and right side of the box show, with brass
+corners; a big round brass lens with the spyglass's teal glass is set straight into the front, a small brass
+viewfinder with a glass window sits on top at the front, and a brass winding knob on top toward the back. Colours
+are sampled from vanilla's planks, gold and spyglass; every pixel is drawn here. Lit from the top left, outlined in
+the darkest wood, the way vanilla item icons are. Rerunning this overwrites hand edits.
 
 The look was chosen from mock-ups: docs/superpowers/specs/2026-12-03-camera-icon-mockup.png is this icon.
 
@@ -14,7 +15,6 @@ import sys
 from PIL import Image
 
 WOOD = ["b08a52", "a07a46", "886539", "70522e", "553a1f", "3a2411"]
-BELLOWS = ["5a4a42", "463a34", "352c28", "282120", "1a1514"]
 BRASS = ["fffde0", "fdf55f", "fad64a", "e9b115", "b26411", "752802"]
 GLASS = ["ffffff", "a8e6e6", "68bdbd", "339090", "1e6566"]
 
@@ -35,15 +35,6 @@ class Icon:
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 self.px(x, y, c)
-
-    def frame(self, x0, y0, x1, y1, light, dark):
-        """A one-pixel square ring: lit along the top and left, shaded along the bottom and right."""
-        for x in range(x0, x1 + 1):
-            self.px(x, y0, light)
-            self.px(x, y1, dark)
-        for y in range(y0, y1 + 1):
-            self.px(x0, y, light)
-            self.px(x1, y, dark)
 
     def wood_face(self, x0, y0, x1, y1):
         """Wood lit from the top left, with a hint of grain."""
@@ -69,6 +60,20 @@ class Icon:
                     self.px(x, y, BRASS[-1])
         self.px(int(cx - r / 3), int(cy - r / 3), GLASS[0])
 
+    def viewfinder(self, x, y):
+        """A small brass viewfinder box on the top face, its glass window facing the viewer. (x, y) is the box's
+        front-left pixel on the window row; its top shows above that row."""
+        self.px(x, y - 1, BRASS[-1])
+        self.px(x + 1, y - 1, BRASS[1])
+        self.px(x + 2, y - 1, BRASS[1])
+        self.px(x + 3, y - 1, BRASS[-1])
+        self.px(x, y, BRASS[-1])
+        self.px(x + 1, y, GLASS[1])
+        self.px(x + 2, y, GLASS[3])
+        self.px(x + 3, y, BRASS[4])
+        for dx in range(4):
+            self.px(x + dx, y + 1, BRASS[-1])
+
     def knob(self, x, y):
         self.px(x, y, BRASS[2])
         self.px(x + 1, y, BRASS[3])
@@ -80,8 +85,8 @@ class Icon:
 
 def camera():
     i = Icon()
-    fx0, fy0, fx1, fy1 = 3, 5, 12, 15  # the box's front face
-    d = 3                              # the box's depth, drawn up and to the right
+    fx0, fy0, fx1, fy1 = 1, 5, 11, 15  # the box's front face
+    d = 4                              # the box's depth, drawn up and to the right
     for k in range(1, d + 1):          # top face
         for x in range(fx0 + k, fx1 + k + 1):
             i.px(x, fy0 - k, WOOD[0] if k < d else WOOD[-1])
@@ -101,12 +106,9 @@ def camera():
     i.px(fx0 + d, fy0 - d, BRASS[3])
     i.px(fx1 + d, fy0 - d, BRASS[4])
     i.px(fx1 + d, fy1 - d, BRASS[5])
-    # the bellows, folding toward the viewer
-    i.frame(4, 6, 11, 14, BELLOWS[-1], BELLOWS[-1])
-    i.frame(4, 7, 10, 14, BELLOWS[1], BELLOWS[3])
-    i.frame(4, 8, 9, 14, BELLOWS[2], BELLOWS[4])
-    i.lens(6.5, 11.0, 2.6)
-    i.knob(10, 0)
+    i.lens(6.0, 10.5, 3.3)             # the lens, set straight into the front
+    i.viewfinder(3, 2)                 # on top, at the front left
+    i.knob(9, 0)                       # on top, toward the back
     return i.im
 
 

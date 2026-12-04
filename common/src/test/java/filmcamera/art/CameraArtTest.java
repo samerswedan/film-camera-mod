@@ -28,19 +28,17 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The camera's art follows the vanilla look agreed in docs/superpowers/specs/2026-12-03-vanilla-camera-look-design.md:
- * only the wood, brass, bellows and glass palettes, every pixel either fully opaque or fully clear.
+ * an old wooden box camera in only the wood, brass and glass palettes, every pixel either fully opaque or fully clear.
  */
 class CameraArtTest {
 	static final List<Integer> WOOD = rgb(0xb08a52, 0xa07a46, 0x886539, 0x70522e, 0x553a1f, 0x3a2411);
 	static final List<Integer> BRASS = rgb(0xfffde0, 0xfdf55f, 0xfad64a, 0xe9b115, 0xb26411, 0x752802);
-	static final List<Integer> BELLOWS = rgb(0x5a4a42, 0x463a34, 0x352c28, 0x282120, 0x1a1514);
 	static final List<Integer> GLASS = rgb(0xffffff, 0xa8e6e6, 0x68bdbd, 0x339090, 0x1e6566);
 	static final Set<Integer> PALETTE = new HashSet<>();
 
 	static {
 		PALETTE.addAll(WOOD);
 		PALETTE.addAll(BRASS);
-		PALETTE.addAll(BELLOWS);
 		PALETTE.addAll(GLASS);
 	}
 
@@ -187,10 +185,10 @@ class CameraArtTest {
 	}
 
 	@Test
-	void modelHasTheBodyBellowsLensAndKnob() {
+	void modelHasTheBodyLensViewfinderAndKnob() {
 		List<JsonObject> elements = elements();
-		assertTrue(elements.size() >= 5, "body, two bellows, lens and knob: at least 5 elements");
-		assertTrue(elements.stream().anyMatch(e -> vec(e, "from")[1] >= 4), "a knob sits on top");
+		assertTrue(elements.size() >= 4, "body, lens, viewfinder and knob: at least 4 elements");
+		assertEquals(2, elements.stream().filter(e -> vec(e, "from")[1] >= 4).count(), "a viewfinder and a knob sit on top");
 	}
 
 	@Test
@@ -202,11 +200,10 @@ class CameraArtTest {
 	}
 
 	@Test
-	void iconShowsAllFourMaterials() {
+	void iconShowsAllThreeMaterials() {
 		BufferedImage icon = texture("camera");
 		assertTrue(uses(icon, WOOD), "the icon has wood");
 		assertTrue(uses(icon, BRASS), "the icon has brass");
-		assertTrue(uses(icon, BELLOWS), "the icon has bellows");
 		assertTrue(uses(icon, GLASS), "the icon has glass");
 	}
 }
