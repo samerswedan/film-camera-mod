@@ -4,12 +4,11 @@
   "key": {
     "P": "#minecraft:planks",
     "G": "minecraft:gold_ingot",
-    "L": "minecraft:leather",
     "S": "minecraft:spyglass"
   },
   "pattern": [
     "PGP",
-    "LSL",
+    "PSP",
     "PPP"
   ],
   "result": {

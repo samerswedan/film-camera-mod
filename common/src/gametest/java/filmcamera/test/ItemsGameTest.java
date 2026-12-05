@@ -173,13 +173,13 @@ public class ItemsGameTest {
 	private static final Item SPYGLASS = net.minecraft.world.item.Items.SPYGLASS;
 
 	@ModGameTest
-	public void cameraCraftedFromPlanksGoldLeatherAndSpyglass(GameTestHelper helper) {
+	public void cameraCraftedFromPlanksGoldAndSpyglass(GameTestHelper helper) {
 		var made = craft(helper,
 			OAK, GOLD, OAK,
-			LEATHER, SPYGLASS, LEATHER,
+			OAK, SPYGLASS, OAK,
 			OAK, OAK, OAK);
 		helper.assertTrue(made.isPresent() && made.get().is(ModItems.CAMERA),
-			"planks, gold, planks / leather, spyglass, leather / planks x3 makes a camera");
+			"planks, gold, planks / planks, spyglass, planks / planks x3 makes a camera");
 		helper.succeed();
 	}
 
@@ -187,19 +187,30 @@ public class ItemsGameTest {
 	public void cameraTakesMixedPlanks(GameTestHelper helper) {
 		var made = craft(helper,
 			SPRUCE, GOLD, OAK,
-			LEATHER, SPYGLASS, LEATHER,
+			OAK, SPYGLASS, SPRUCE,
 			OAK, OAK, SPRUCE);
 		helper.assertTrue(made.isPresent() && made.get().is(ModItems.CAMERA), "any planks work, even mixed");
 		helper.succeed();
 	}
 
 	@ModGameTest
-	public void cameraNeedsTheBellowsInTheMiddleRow(GameTestHelper helper) {
+	public void cameraNeedsTheGoldOnTop(GameTestHelper helper) {
 		var made = craft(helper,
-			LEATHER, GOLD, LEATHER,
+			OAK, OAK, OAK,
 			OAK, SPYGLASS, OAK,
+			OAK, GOLD, OAK);
+		helper.assertTrue(made.isEmpty(), "gold underneath instead of on top makes nothing");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void leatherRecipeNoLongerMakesACamera(GameTestHelper helper) {
+		// The leather stood for bellows, which the camera no longer has.
+		var made = craft(helper,
+			OAK, GOLD, OAK,
+			LEATHER, SPYGLASS, LEATHER,
 			OAK, OAK, OAK);
-		helper.assertTrue(made.isEmpty(), "leather swapped with planks makes nothing");
+		helper.assertTrue(made.isEmpty(), "the old leather recipe makes nothing");
 		helper.succeed();
 	}
 

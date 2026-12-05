@@ -54,7 +54,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 
 | Item | Recipe |
 |---|---|
-| Film Camera | Planks, a gold ingot and planks across the top; leather, a spyglass and leather in the middle; three planks across the bottom (any kind of planks) |
+| Film Camera | Planks, a gold ingot and planks across the top; planks, a spyglass and planks in the middle; three planks across the bottom (any kind of planks) |
 | Black & White Film (×2) | Paper, dried kelp and an iron nugget |
 | Colour Film (×2) | Paper, dried kelp, an iron nugget, and red, green and blue dye |
 | Darkroom Table | Paper, redstone lamp, paper across the top; three planks in the middle; a plank in each bottom corner |
