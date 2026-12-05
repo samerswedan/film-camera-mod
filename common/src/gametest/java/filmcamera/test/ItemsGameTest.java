@@ -154,17 +154,74 @@ public class ItemsGameTest {
 		helper.succeed();
 	}
 
+	/** What a 3 x 3 crafting grid makes, or empty if it matches no recipe. A null item is an empty slot. */
+	private static java.util.Optional<ItemStack> craft(GameTestHelper helper, Item... grid) {
+		List<ItemStack> stacks = new ArrayList<>();
+		for (Item item : grid) {
+			stacks.add(item == null ? ItemStack.EMPTY : new ItemStack(item));
+		}
+		var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks);
+		return helper.getLevel().getServer().getRecipeManager()
+			.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, helper.getLevel())
+			.map(match -> match.value().assemble(input));
+	}
+
+	private static final Item OAK = net.minecraft.world.item.Items.OAK_PLANKS;
+	private static final Item SPRUCE = net.minecraft.world.item.Items.SPRUCE_PLANKS;
+	private static final Item GOLD = net.minecraft.world.item.Items.GOLD_INGOT;
+	private static final Item LEATHER = net.minecraft.world.item.Items.LEATHER;
+	private static final Item SPYGLASS = net.minecraft.world.item.Items.SPYGLASS;
+
 	@ModGameTest
-	public void cameraCraftedFromLeverSpyglassAndIron(GameTestHelper helper) {
-		var iron = new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
-		var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(
-			new ItemStack(net.minecraft.world.item.Items.LEVER), iron.copy(), new ItemStack(net.minecraft.world.item.Items.STONE_BUTTON),
-			iron.copy(), new ItemStack(net.minecraft.world.item.Items.SPYGLASS), iron.copy(),
-			ItemStack.EMPTY, iron.copy(), ItemStack.EMPTY));
-		var match = helper.getLevel().getServer().getRecipeManager()
-			.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, helper.getLevel());
-		helper.assertTrue(match.isPresent(), "lever, iron, button / iron, spyglass, iron / _, iron, _ is a recipe");
-		helper.assertTrue(match.get().value().assemble(grid).is(ModItems.CAMERA), "and it makes a camera");
+	public void cameraCraftedFromPlanksGoldAndSpyglass(GameTestHelper helper) {
+		var made = craft(helper,
+			OAK, GOLD, OAK,
+			OAK, SPYGLASS, OAK,
+			OAK, OAK, OAK);
+		helper.assertTrue(made.isPresent() && made.get().is(ModItems.CAMERA),
+			"planks, gold, planks / planks, spyglass, planks / planks x3 makes a camera");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void cameraTakesMixedPlanks(GameTestHelper helper) {
+		var made = craft(helper,
+			SPRUCE, GOLD, OAK,
+			OAK, SPYGLASS, SPRUCE,
+			OAK, OAK, SPRUCE);
+		helper.assertTrue(made.isPresent() && made.get().is(ModItems.CAMERA), "any planks work, even mixed");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void cameraNeedsTheGoldOnTop(GameTestHelper helper) {
+		var made = craft(helper,
+			OAK, OAK, OAK,
+			OAK, SPYGLASS, OAK,
+			OAK, GOLD, OAK);
+		helper.assertTrue(made.isEmpty(), "gold underneath instead of on top makes nothing");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void leatherRecipeNoLongerMakesACamera(GameTestHelper helper) {
+		// The leather stood for bellows, which the camera no longer has.
+		var made = craft(helper,
+			OAK, GOLD, OAK,
+			LEATHER, SPYGLASS, LEATHER,
+			OAK, OAK, OAK);
+		helper.assertTrue(made.isEmpty(), "the old leather recipe makes nothing");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void oldIronRecipeNoLongerMakesACamera(GameTestHelper helper) {
+		Item iron = net.minecraft.world.item.Items.IRON_INGOT;
+		var made = craft(helper,
+			net.minecraft.world.item.Items.LEVER, iron, net.minecraft.world.item.Items.STONE_BUTTON,
+			iron, SPYGLASS, iron,
+			null, iron, null);
+		helper.assertTrue(made.isEmpty(), "lever, iron, button / iron, spyglass, iron / _, iron, _ is no longer a recipe");
 		helper.succeed();
 	}
 }
