@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "filmcamera:block/tripod"
+    "model": "filmcamera:item/tripod"
   }
 }

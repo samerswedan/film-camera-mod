@@ -159,3 +159,16 @@ The user played the first version and asked for these changes, keeping to the ru
 - **Film comes out first.** Right-click takes the roll out. The flash comes off only when no roll is in. This replaces the earlier ruling, because getting the film out is the common case.
 - **First-person hold.** The camera is held level: no upward tilt, and turned 20° instead of 30°. It sits further forward so all of it is on screen. `RaisePose` and `RaisePoseTest` were updated to match.
 
+## Tripod redesign and new sound events (2026-12-06)
+
+- **Tripod look.** The user found the first tripod un-vanilla: thin 1.5 px legs at free angles, wearing textures borrowed from logs and blackstone. It is rebuilt the way vanilla builds its small blocks (brewing stand, lectern, lantern):
+  - whole-pixel boxes;
+  - three 2 px legs tilted 22.5° about one axis each: the front leg leans forward and the back two lean out to the sides;
+  - a brass collar matching the camera, and a dark iron head with a brass screw where the camera stands;
+  - one small texture of its own (`textures/block/tripod.png`).
+  - Like the brewing stand, it now has a flat inventory icon (`textures/item/tripod.png`) instead of the 3D block. All of it comes from `tools/models/tripod_model.py`.
+- **Sound events for the owner's recordings.**
+  - `filmcamera:camera.timer` is the self-timer's click; the server raises its pitch near the end.
+  - `filmcamera:camera.flash` plays at the camera when a flash fires.
+  - Until the recordings exist, `sounds.json` points them at vanilla sounds by name (note block hi-hat, copper bulb toggle), so the jar ships no Mojang audio.
+

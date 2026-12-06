@@ -11,7 +11,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
@@ -28,6 +27,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import filmcamera.camera.CameraState;
 import filmcamera.item.CameraItem;
 import filmcamera.registry.ModBlockEntities;
+import filmcamera.registry.ModSounds;
 import filmcamera.tripod.SelfTimer;
 import filmcamera.tripod.TripodService;
 
@@ -132,7 +132,7 @@ public class TripodBlockEntity extends BlockEntity {
 		}
 		tripod.timerTicks--;
 		switch (SelfTimer.at(tripod.timerTicks)) {
-			case CLICK -> level.playSound(null, pos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.BLOCKS, 0.6F,
+			case CLICK -> level.playSound(null, pos, ModSounds.TIMER, SoundSource.BLOCKS, 1.0F,
 				SelfTimer.clickPitch(tripod.timerTicks));
 			case FIRE -> {
 				UUID owner = tripod.timerOwner;

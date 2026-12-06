@@ -116,6 +116,15 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @a 19.4 -60 0.5 270 25");
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("flash_tripod_tripod_other_side");
+			// An empty tripod, and one in the hotbar, to see the block and its icon on their own.
+			server.runOnServer(s -> {
+				s.overworld().setBlockAndUpdate(TRIPOD.east(3), ModBlocks.TRIPOD.defaultBlockState());
+				hand(s, new ItemStack(ModItems.TRIPOD));
+			});
+			server.runCommand("tp @a 24.5 -60 2.2 160 25");
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("flash_tripod_empty_tripod");
+			server.runOnServer(s -> hand(s, ItemStack.EMPTY));
 			server.runCommand("tp @a 21.5 -60 2.5 150 20");
 			ctx.waitTicks(5);
 

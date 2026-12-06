@@ -1,45 +1,163 @@
-"""Writes the tripod's block model: three stripped-spruce legs splayed 20 degrees out, 120 degrees apart, meeting under
-an iron collar and a dark head plate that the camera sits on. Textures are vanilla's, named rather than copied.
+"""Builds the tripod: its block model (models/block/tripod.json), the texture it is painted with
+(textures/block/tripod.png) and its flat inventory icon (textures/item/tripod.png).
 
-Run: python tripod_model.py <assets/filmcamera/models/block dir>
+Made the way vanilla makes its small blocks (brewing stand, lectern, lantern): whole-pixel boxes, legs tilted only in
+vanilla's 22.5 degree steps, about one axis each, and one small texture of its own with every face given its own
+pixels. Three 2 px spruce-coloured legs splay out from under a brass collar, which matches the camera's brass, and a
+dark iron head plate that the camera stands on. The front leg leans forward (north) and the two back legs lean out to
+the sides, so the feet stand in a triangle. Lit from the top left like vanilla textures; all pixels are drawn here.
+Rerunning this overwrites hand edits.
+
+Run from this folder: python tripod_model.py <assets/filmcamera dir>
 """
 import json
+import os
 import sys
 
-DIRECTIONS = ["north", "east", "south", "west", "up", "down"]
+from PIL import Image
+
+WOOD = ["8f6c45", "7a5a37", "654a2d", "4e3822", "3a2918", "2a1d10"]    # spruce-like, light to dark
+BRASS = ["fffde0", "fdf55f", "fad64a", "e9b115", "b26411", "752802"]   # the camera's brass
+IRON = ["6e6e6e", "5a5a5a", "474747", "373737", "282828", "1a1a1a"]    # dark iron, light to dark
 
 
-def cuboid(name, frm, to, texture, rotation=None):
-    element = {"name": name, "from": frm, "to": to,
-               "faces": {d: {"texture": texture} for d in DIRECTIONS}}
-    if rotation:
-        element["rotation"] = rotation
-    return element
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+def texture():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+
+    def px(x, y, c):
+        im.putpixel((x, y), rgb(c))
+
+    # Leg side, u 0-2, v 0-13: a spruce pole, its left column lit, with a few darker streaks of grain and a dark foot.
+    for y in range(13):
+        for x in (0, 1):
+            shade = 1 if x == 0 else 2
+            if (y * 3 + x * 5) % 7 == 0:
+                shade += 1                                              # grain
+            if y == 12:
+                shade = 4                                               # the foot, worn dark
+            px(x, y, WOOD[shade])
+    # Leg ends, u 2-4, v 0-2: the cut end of the pole.
+    for y in (0, 1):
+        for x in (2, 3):
+            px(x, y, WOOD[0] if (x, y) == (2, 0) else WOOD[2])
+    # Collar sides, u 4-8, v 0-2: brass, lit along the top.
+    for y in (0, 1):
+        for x in range(4, 8):
+            px(x, y, BRASS[2] if y == 0 else BRASS[3])
+    px(4, 0, BRASS[1])
+    px(7, 1, BRASS[4])
+    # Collar top and bottom, u 4-8, v 2-6.
+    for y in range(2, 6):
+        for x in range(4, 8):
+            edge = x in (4, 7) or y in (2, 5)
+            px(x, y, (BRASS[2] if x + y < 9 else BRASS[4]) if edge else BRASS[3])
+    # Head top, u 8-14, v 0-6: dark iron with a bevelled edge, lit top left, and a brass screw in the middle where the
+    # camera is fixed.
+    for y in range(6):
+        for x in range(8, 14):
+            lx, ly = x - 8, y
+            if lx == 0 or ly == 0:
+                c = IRON[0]
+            elif lx == 5 or ly == 5:
+                c = IRON[3]
+            else:
+                c = IRON[1] if (lx + ly) % 4 else IRON[2]
+            px(x, y, c)
+    px(10, 2, BRASS[2])
+    px(11, 2, BRASS[3])
+    px(10, 3, BRASS[3])
+    px(11, 3, BRASS[4])
+    # Head sides, u 8-14, v 6-8: a light top edge over a darker band.
+    for x in range(8, 14):
+        px(x, 6, IRON[1])
+        px(x, 7, IRON[3])
+    # Head bottom, u 8-14, v 8-14: plain dark iron.
+    for y in range(8, 14):
+        for x in range(8, 14):
+            px(x, y, IRON[3] if (x + y) % 3 else IRON[4])
+    return im
+
+
+def faces(uv_side, uv_end, sides=("north", "east", "south", "west"), ends=("up", "down")):
+    out = {f: {"uv": uv_side, "texture": "#tripod"} for f in sides}
+    out.update({f: {"uv": uv_end, "texture": "#tripod"} for f in ends})
+    return out
 
 
 def model():
-    elements = []
-    for i, yaw in enumerate((0, 120, 240)):
-        elements.append(cuboid(f"leg{i}", [7.25, -1, 7.25], [8.75, 14, 8.75], "#legs",
-                               {"origin": [8, 14, 8], "x": 20, "y": yaw, "z": 0}))
-    elements.append(cuboid("column", [7.25, 11, 7.25], [8.75, 14, 8.75], "#legs"))
-    elements.append(cuboid("collar", [6.75, 12.5, 6.75], [9.25, 14, 9.25], "#metal"))
-    elements.append(cuboid("head", [6, 14, 6], [10, 15, 10], "#head"))
+    leg = faces([0, 0, 2, 13], [2, 0, 4, 2])
+    elements = [
+        # The front leg leans forward, about x; its top sits under the collar.
+        {"name": "leg_front", "from": [7, -1, 7], "to": [9, 12, 9],
+         "rotation": {"angle": 22.5, "axis": "x", "origin": [8, 12, 8]}, "faces": leg},
+        # The back legs lean out to the sides, about z, from just behind the collar's middle.
+        {"name": "leg_back_east", "from": [7, -1, 8], "to": [9, 12, 10],
+         "rotation": {"angle": -22.5, "axis": "z", "origin": [8, 12, 9]}, "faces": leg},
+        {"name": "leg_back_west", "from": [7, -1, 8], "to": [9, 12, 10],
+         "rotation": {"angle": 22.5, "axis": "z", "origin": [8, 12, 9]}, "faces": leg},
+        {"name": "collar", "from": [6, 11, 6], "to": [10, 13, 10], "faces": faces([4, 0, 8, 2], [4, 2, 8, 6])},
+        {"name": "head", "from": [5, 13, 5], "to": [11, 15, 11],
+         "faces": {**{f: {"uv": [8, 6, 14, 8], "texture": "#tripod"} for f in ("north", "east", "south", "west")},
+                   "up": {"uv": [8, 0, 14, 6], "texture": "#tripod"},
+                   "down": {"uv": [8, 8, 14, 14], "texture": "#tripod"}}},
+    ]
     return {
         "credit": "Generated by tools/models/tripod_model.py",
-        "parent": "minecraft:block/block",
-        "textures": {
-            "legs": "minecraft:block/stripped_spruce_log",
-            "metal": "minecraft:block/iron_block",
-            "head": "minecraft:block/polished_blackstone",
-            "particle": "minecraft:block/stripped_spruce_log",
-        },
+        "textures": {"tripod": "filmcamera:block/tripod", "particle": "filmcamera:block/tripod"},
         "elements": elements,
     }
 
 
-if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "."
-    with open(f"{out}/tripod.json", "w", newline="\n") as f:
+def icon():
+    """The inventory icon: the tripod seen from the front, its head on top, the brass collar, and three legs, the
+    middle one straight down and the outer two splayed to the bottom corners. Outlined like vanilla items."""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    filled = {}
+
+    def px(x, y, c, outline):
+        if 0 <= x < 16 and 0 <= y < 16:
+            im.putpixel((x, y), rgb(c))
+            filled[(x, y)] = outline
+
+    # Legs first, so the collar and head sit over their tops: the outer two step out one pixel every two rows, the
+    # middle one, facing you, is two pixels wide and straight.
+    for i, y in enumerate(range(7, 15)):
+        px(6 - (i + 1) // 2, y, WOOD[1], WOOD[5])
+        px(9 + (i + 1) // 2, y, WOOD[2], WOOD[5])
+        px(7, y, WOOD[1], WOOD[5])
+        px(8, y, WOOD[2], WOOD[5])
+    for x in range(5, 11):                                              # brass collar
+        px(x, 6, BRASS[2] if x < 8 else BRASS[3], BRASS[5])
+    for x in range(3, 13):                                              # iron head plate
+        px(x, 4, IRON[0], IRON[5])
+        px(x, 5, IRON[2], IRON[5])
+    # Outline: every empty pixel next to a filled one takes the darkest shade of that neighbour's material.
+    src = dict(filled)
+    for y in range(16):
+        for x in range(16):
+            if (x, y) in src:
+                continue
+            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if (x + ox, y + oy) in src:
+                    im.putpixel((x, y), rgb(src[(x + ox, y + oy)]))
+                    break
+    return im
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    root = sys.argv[1]
+    with open(os.path.join(root, "models", "block", "tripod.json"), "w", newline="\n") as f:
         json.dump(model(), f, indent=2)
         f.write("\n")
+    texture().save(os.path.join(root, "textures", "block", "tripod.png"))
+    icon().save(os.path.join(root, "textures", "item", "tripod.png"))
+
+
+if __name__ == "__main__":
+    main()

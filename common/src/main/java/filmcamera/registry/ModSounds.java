@@ -19,10 +19,16 @@ public final class ModSounds {
 
 	public static SoundEvent SHUTTER;
 	public static SoundEvent ADVANCE;
+	/** A tripod's self-timer counting down, once a second and faster at the end. */
+	public static SoundEvent TIMER;
+	/** A flash going off, heard at the camera. */
+	public static SoundEvent FLASH;
 
 	public static void register(Registrar registrar) {
 		SHUTTER = sound(registrar, "camera.shutter");
 		ADVANCE = sound(registrar, "camera.advance");
+		TIMER = sound(registrar, "camera.timer");
+		FLASH = sound(registrar, "camera.flash");
 	}
 
 	private static SoundEvent sound(Registrar registrar, String name) {

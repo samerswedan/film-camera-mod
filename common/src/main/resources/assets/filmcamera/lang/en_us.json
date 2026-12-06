@@ -44,5 +44,7 @@
   "filmcamera.tripod.timer_started": "Self-timer: %s seconds",
   "filmcamera.tripod.timer_cancelled": "Self-timer stopped",
   "filmcamera.tripod.too_far": "You were too far from the tripod",
-  "key.filmcamera.flash_mode": "Flash Mode"
+  "key.filmcamera.flash_mode": "Flash Mode",
+  "filmcamera.subtitle.timer": "Self-timer ticks",
+  "filmcamera.subtitle.flash": "Flash goes off"
 }

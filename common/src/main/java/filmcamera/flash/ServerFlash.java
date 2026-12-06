@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -33,6 +34,7 @@ import filmcamera.net.ModPayloads.FlashModePayload;
 import filmcamera.net.ModPayloads.FlashPayload;
 import filmcamera.platform.Platform;
 import filmcamera.registry.ModComponents;
+import filmcamera.registry.ModSounds;
 import filmcamera.shot.ShotTarget;
 import filmcamera.tripod.TripodService;
 
@@ -120,6 +122,8 @@ public final class ServerFlash {
 		}
 		target.camera().set(ModComponents.FLASH, flash.get().used());
 		target.changed();
+		Vec3 lens = target.lens();
+		level.playSound(null, lens.x, lens.y, lens.z, ModSounds.FLASH, SoundSource.PLAYERS, 1.0F, 1.0F);
 		return spots;
 	}
 
