@@ -17,7 +17,7 @@ Not in this design: swappable lenses, a remote shutter, and flash sounds or part
 
 - **New item `filmcamera:flash`** ("Flash"), which stacks to 1.
   - It stores its charge in the component `filmcamera:flash_charge`, a number from 0 to 32.
-  - Recipe: a glass pane on top; iron ingot, redstone, iron ingot in the middle; an iron ingot in the bottom centre. A new flash has 0 charges.
+  - Recipe: a glass pane on top; iron ingot, redstone lamp, iron ingot in the middle; an iron ingot in the bottom centre. (A redstone lamp rather than redstone dust, at the user's request.) A new flash has 0 charges.
   - Tooltip: `Charge: 12 / 32`.
 - **Charging:** click glowstone dust onto a flash, or onto a camera with a flash on it, in the inventory, the way film is loaded.
   - Each dust gives 4 flashes.

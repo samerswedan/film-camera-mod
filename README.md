@@ -22,7 +22,7 @@ A server and its players all use the same loader.
 | Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
 | Photo Album | Book + leather (shapeless) |
-| Flash | Glass pane at top centre; iron ingot, redstone, iron ingot in the middle; iron ingot at bottom centre |
+| Flash | Glass pane at top centre; iron ingot, redstone lamp, iron ingot in the middle; iron ingot at bottom centre |
 | Tripod | Iron ingot at top centre; three sticks in the middle row; one stick in each bottom corner |
 
 Load film by picking up a roll and clicking it onto the camera in your inventory. Fit a flash the same way, and it shows on the camera. Right-click the camera in your inventory with an empty cursor to take the roll out; with no roll in, the same click takes the flash off.

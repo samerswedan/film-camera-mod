@@ -61,7 +61,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 | Colour Film (×2) | Paper, dried kelp, an iron nugget, and red, green and blue dye |
 | Darkroom Table | Paper, redstone lamp, paper across the top; three planks in the middle; a plank in each bottom corner |
 | Photo Album | Book and leather |
-| Flash | A glass pane at the top; iron ingot, redstone and iron ingot in the middle; an iron ingot at the bottom |
+| Flash | A glass pane at the top; iron ingot, redstone lamp and iron ingot in the middle; an iron ingot at the bottom |
 | Tripod | An iron ingot at the top; three sticks across the middle; a stick in each bottom corner |
 
 Click a roll of film onto the camera in your inventory to load it, and a flash the same way. Right-click the camera with an empty cursor to take the roll out (or, with no roll in, the flash off). Click glowstone dust onto a flash to charge it.

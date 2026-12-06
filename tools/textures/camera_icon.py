@@ -117,14 +117,16 @@ def camera():
     return i.im
 
 
-def camera_with_flash():
-    """The camera with a flash fitted: the flash's reflector, seen face on like the lens, stands on a brass bracket
-    above the back right of the box, with its bulb in the middle."""
+def camera_with_flash(cx=10.5, cy=2.6, r=2.2):
+    """The camera with a flash fitted, as on the 3D model: the flash's round reflector, seen face on like the lens, with
+    its bulb in the middle, stands on the front edge of the top, toward the right (the model's west side, as this view
+    shows it). It covers the winding knob, which the 3D model has on its side anyway; a brass shoe shows beside it."""
     i = Icon()
     i.im = camera()
-    cx, cy, r = 13.0, 2.0, 2.2
-    i.px(13, 4, BRASS[3])                  # the bracket, down to the box
-    i.px(13, 5, BRASS[4])
+    base = int(cy + r) + 1
+    for x in (int(cx) + 2, int(cx) + 3):        # the brass shoe behind the reflector, on the top
+        i.px(x, base - 1, BRASS[3])
+        i.px(x, base - 2, BRASS[-1])
     for y in range(16):
         for x in range(16):
             d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5

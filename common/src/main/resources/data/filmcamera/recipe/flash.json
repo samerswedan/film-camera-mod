@@ -4,11 +4,11 @@
   "key": {
     "P": "minecraft:glass_pane",
     "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone"
+    "L": "minecraft:redstone_lamp"
   },
   "pattern": [
     " P ",
-    "IRI",
+    "ILI",
     " I "
   ],
   "result": {
