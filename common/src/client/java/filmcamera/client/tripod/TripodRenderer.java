@@ -67,7 +67,7 @@ public final class TripodRenderer implements BlockEntityRenderer<TripodBlockEnti
 			return;
 		}
 		poseStack.pushPose();
-		poseStack.translate(0.5F, (float) TripodBlockEntity.HEAD_HEIGHT - 0.06F + BODY_HALF_HEIGHT, 0.5F);
+		poseStack.translate(0.5F, (float) TripodBlockEntity.HEAD_TOP + BODY_HALF_HEIGHT, 0.5F);
 		// The model's lens faces north (-Z); turn it to the tripod's yaw (0 = south), then tip it to its pitch.
 		poseStack.rotateDegrees(Axis.YP, 180.0F - state.yaw);
 		poseStack.rotateDegrees(Axis.XP, -state.pitch);

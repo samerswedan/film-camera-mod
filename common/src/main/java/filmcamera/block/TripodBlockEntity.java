@@ -36,8 +36,10 @@ import filmcamera.tripod.TripodService;
  * sent to clients so the renderer can draw the camera pointing the right way.
  */
 public class TripodBlockEntity extends BlockEntity {
-	/** How high above the tripod's block the lens sits, in blocks. */
-	public static final double HEAD_HEIGHT = 1.12;
+	/** The top of the tripod's head plate (its model is 15 px tall), where the camera stands. */
+	public static final double HEAD_TOP = 15.0 / 16;
+	/** How high above the tripod's block the lens sits: the middle of the camera's 5 px body, standing on the head. */
+	public static final double HEAD_HEIGHT = HEAD_TOP + 2.5 / 16;
 
 	private ItemStack camera = ItemStack.EMPTY;
 	private float yaw;
