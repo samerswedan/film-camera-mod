@@ -143,6 +143,16 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			check(!ctx.computeOnClient(mc -> TripodView.isViewing()), "sneaking leaves the view");
 
+			// --- Looking through, the player isn't drawn, even with the tripod turned to where they stand ---
+			server.runOnServer(s -> tripod(s).setAim(-26.6F, 15.0F, 35));
+			server.runOnServer(s -> TripodService.startViewing(player(s), tripod(s)));
+			ctx.waitFor(mc -> TripodView.isViewing() && CameraInput.STATE.isFullyRaised(CameraInput.now()), 100);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("flash_tripod_looking_back_at_the_player");
+			ctx.getInput().holdKeyFor(o -> o.keyShift, 5);
+			ctx.waitTicks(5);
+			server.runOnServer(s -> tripod(s).setAim(180.0F, 0.0F, 35));
+
 			// --- Self-timer: start it from the view, then walk in front of the lens ---
 			server.runOnServer(s -> TripodService.startViewing(player(s), tripod(s)));
 			ctx.waitFor(mc -> TripodView.isViewing(), 100);

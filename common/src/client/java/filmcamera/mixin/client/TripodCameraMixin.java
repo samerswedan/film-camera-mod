@@ -12,8 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import filmcamera.client.tripod.TripodView;
 
 /**
- * Looking through a tripod (or taking a self-timer's frame), the view comes from the tripod's head instead of the
- * player's eyes, and counts as detached so the player's own body is drawn: they may be in the photo.
+ * Looking through a tripod, or taking a self-timer's frame, the view comes from the tripod's head instead of the
+ * player's eyes. For the self-timer's frame it also counts as detached, so the player's own body is drawn: they mean to
+ * be in the photo. Looking through, it doesn't: the player is behind the camera, not in front of it.
  */
 @Mixin(Camera.class)
 abstract class TripodCameraMixin {
@@ -32,10 +33,12 @@ abstract class TripodCameraMixin {
 		if (pose == null) {
 			return;
 		}
-		if (pose.yaw() != null) {
-			setRotation(pose.yaw(), pose.pitch());
-		}
 		setPosition(pose.pos());
-		detached = true;
+		if (pose.yaw() != null) {
+			// A self-timer's frame: the tripod's aim, and the player drawn, since they mean to be in the photo.
+			setRotation(pose.yaw(), pose.pitch());
+			detached = true;
+		}
+		// Looking through: the player is behind the camera, so their body isn't drawn (the camera isn't detached).
 	}
 }
