@@ -150,6 +150,14 @@ To replace them:
 
 You hear your own shutter as you click and the advance about a third of a second later. Players near you hear both too.
 
+`tools/sounds/minecraftify.py` does that processing for a new recording (it needs Python with NumPy, and ffmpeg):
+
+```
+python tools/sounds/minecraftify.py raw_take.wav common/src/main/resources/assets/filmcamera/sounds/camera/shutter1.ogg
+```
+
+A second shutter, recorded from a Kodak Brownie, is in the game as `filmcamera:camera.shutter_brownie` (`brownie_shutter1-5.ogg`), to compare with the current one. Play each with `/playsound filmcamera:camera.shutter player @s` and `/playsound filmcamera:camera.shutter_brownie player @s`. To use the Brownie's for the camera, point `camera.shutter` in `sounds.json` at the `brownie_shutter` files.
+
 ## Credits
 
 Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars (MIT). If any code is borrowed from Exposure, the borrowed file or section keeps its original copyright notice.

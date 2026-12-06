@@ -50,5 +50,30 @@
         "volume": 0.8
       }
     ]
+  },
+  "camera.shutter_brownie": {
+    "subtitle": "filmcamera.subtitle.shutter",
+    "sounds": [
+      {
+        "name": "filmcamera:camera/brownie_shutter1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter3",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter5",
+        "volume": 0.6
+      }
+    ]
   }
 }
