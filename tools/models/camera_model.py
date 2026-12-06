@@ -128,7 +128,7 @@ FLASH_BOXES = [
     ("flash_shoe", [6, 5, 6], [8, 6, 8], {f: brass(f) for f in ("south", "east", "west", "up")}),
     ("flash_reflector_wide", [5, 6, 5], [9, 8, 6], {**{f: silver(f) for f in ("east", "west", "up", "down")},
                                                     "north": reflector, "south": reflector_back}),
-    ("flash_reflector_tall", [6, 5, 5], [8, 9, 6], {**{f: silver(f) for f in ("up",)},
+    ("flash_reflector_tall", [6, 5, 5], [8, 9, 6], {**{f: silver(f) for f in ("up", "east", "west")},
                                                     "north": reflector, "south": reflector_back}),
     ("flash_bulb", [6.5, 6.5, 4], [7.5, 7.5, 5], {f: bulb(f) for f in ("north", "east", "west", "up", "down")}),
 ]

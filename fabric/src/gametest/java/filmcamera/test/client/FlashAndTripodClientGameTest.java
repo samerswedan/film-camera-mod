@@ -106,6 +106,12 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForChunksRender();
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("flash_tripod_tripod");
+			// From the side, close up: the flash on the camera has no see-through faces.
+			server.runCommand("tp @a 21.6 -60 0.5 90 25");
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("flash_tripod_tripod_side");
+			server.runCommand("tp @a 21.5 -60 2.5 150 20");
+			ctx.waitTicks(5);
 
 			server.runOnServer(s -> TripodService.startViewing(player(s), tripod(s)));
 			ctx.waitFor(mc -> TripodView.isViewing() && CameraInput.STATE.isFullyRaised(CameraInput.now()), 100);
