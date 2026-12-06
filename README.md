@@ -156,6 +156,12 @@ You hear your own shutter as you click and the advance about a third of a second
 python tools/sounds/minecraftify.py raw_take.wav common/src/main/resources/assets/filmcamera/sounds/camera/shutter1.ogg
 ```
 
+Then `tools/sounds/bitcrush.py` rounds each sample to 8 bits, for vanilla's lo-fi grain. That matches the shutter and advance takes, which were crushed when they were made. The uncrushed takes are kept in `tools/sounds/clean/`; crush from those, never from a file already crushed:
+
+```
+python tools/sounds/bitcrush.py tools/sounds/clean/flash1.ogg common/src/main/resources/assets/filmcamera/sounds/camera/flash1.ogg
+```
+
 A second shutter, recorded from a Kodak Brownie, is in the game as `filmcamera:camera.shutter_brownie` (`brownie_shutter1-5.ogg`), to compare with the current one. Play each with `/playsound filmcamera:camera.shutter player @s` and `/playsound filmcamera:camera.shutter_brownie player @s`. To use the Brownie's for the camera, point `camera.shutter` in `sounds.json` at the `brownie_shutter` files.
 
 ## Credits
