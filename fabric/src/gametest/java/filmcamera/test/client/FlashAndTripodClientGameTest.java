@@ -110,6 +110,12 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			server.runCommand("tp @a 21.6 -60 0.5 90 25");
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("flash_tripod_tripod_side");
+			server.runCommand("tp @a 20.5 -60 -1.4 0 25");
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("flash_tripod_tripod_front");
+			server.runCommand("tp @a 19.4 -60 0.5 270 25");
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("flash_tripod_tripod_other_side");
 			server.runCommand("tp @a 21.5 -60 2.5 150 20");
 			ctx.waitTicks(5);
 

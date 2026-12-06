@@ -120,17 +120,17 @@ def bulb(face):
     return paint
 
 
-# The flash, mounted on top of the camera at the front left, clear of the viewfinder: a brass shoe on the box's top,
-# the round reflector standing on the box in front of it, facing forward like the lens (a 4 x 2 bar crossed with a
-# 2 x 4 one, like vanilla's few-box round things), and the bulb standing out of its middle. From behind, as you hold
-# it, the shoe shows where the flash is fixed to the camera.
+# The flash, mounted on top of the camera at the front left, clear of the viewfinder: a brass shoe fixed to the box's
+# top at its front edge, and standing on it the round reflector, facing forward like the lens (a 4 x 2 bar crossed
+# with a 2 x 4 one, like vanilla's few-box round things), with the bulb out of its middle. The shoe runs back behind
+# the reflector, so from any side there is brass between the camera and the flash.
 FLASH_BOXES = [
-    ("flash_shoe", [6, 5, 6], [8, 6, 8], {f: brass(f) for f in ("south", "east", "west", "up")}),
-    ("flash_reflector_wide", [5, 6, 5], [9, 8, 6], {**{f: silver(f) for f in ("east", "west", "up", "down")},
+    ("flash_shoe", [6, 5, 5], [8, 6, 7], {f: brass(f) for f in ("north", "south", "east", "west", "up")}),
+    ("flash_reflector_wide", [5, 7, 5], [9, 9, 6], {**{f: silver(f) for f in ("east", "west", "up", "down")},
                                                     "north": reflector, "south": reflector_back}),
-    ("flash_reflector_tall", [6, 5, 5], [8, 9, 6], {**{f: silver(f) for f in ("up", "east", "west")},
-                                                    "north": reflector, "south": reflector_back}),
-    ("flash_bulb", [6.5, 6.5, 4], [7.5, 7.5, 5], {f: bulb(f) for f in ("north", "east", "west", "up", "down")}),
+    ("flash_reflector_tall", [6, 6, 5], [8, 10, 6], {**{f: silver(f) for f in ("up", "east", "west")},
+                                                     "north": reflector, "south": reflector_back}),
+    ("flash_bulb", [6.5, 7.5, 4], [7.5, 8.5, 5], {f: bulb(f) for f in ("north", "east", "west", "up", "down")}),
 ]
 
 
