@@ -17,7 +17,6 @@ import filmcamera.client.tripod.TripodView;
 import filmcamera.item.CameraItem;
 import filmcamera.net.ModPayloads.CameraRaisedPayload;
 import filmcamera.net.ModPayloads.FlashModePayload;
-import filmcamera.registry.ModSounds;
 import filmcamera.client.platform.ClientPlatform;
 
 /**
@@ -85,7 +84,7 @@ public final class CameraInput {
 				lower(client);
 			}
 			if (STATE.takeAdvanceDue(now())) {
-				playLocal(client, ModSounds.ADVANCE);
+				playLocal(client, CameraItem.advanceSound(activeCamera(client)));
 			}
 		});
 

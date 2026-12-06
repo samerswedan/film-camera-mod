@@ -25,7 +25,7 @@ public final class ModItems {
 	}
 
 	public static Item CAMERA;
-	/** For now, to compare shutters in game: the camera with a Kodak Brownie's shutter sound. */
+	/** For now, to compare in game: the camera with a Kodak Brownie's shutter and winding knob. */
 	public static Item BROWNIE_CAMERA;
 	public static Item BW_FILM_ROLL;
 	public static Item COLOR_FILM_ROLL;
@@ -41,7 +41,7 @@ public final class ModItems {
 
 	public static void register(Registrar registrar) {
 		CAMERA = item(registrar, "camera", CameraItem::new, new Item.Properties().stacksTo(1));
-		BROWNIE_CAMERA = item(registrar, "brownie_camera", p -> new CameraItem(p, () -> ModSounds.SHUTTER_BROWNIE),
+		BROWNIE_CAMERA = item(registrar, "brownie_camera", p -> new CameraItem(p, () -> ModSounds.SHUTTER_BROWNIE, () -> ModSounds.ADVANCE_BROWNIE),
 			new Item.Properties().stacksTo(1));
 		BW_FILM_ROLL = roll(registrar, "bw_film_roll", FilmType.BLACK_AND_WHITE, Stage.FRESH, 16);
 		COLOR_FILM_ROLL = roll(registrar, "color_film_roll", FilmType.COLOR, Stage.FRESH, 16);

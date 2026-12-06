@@ -30,15 +30,22 @@ import filmcamera.registry.ModSounds;
  */
 public class CameraItem extends Item {
 	private final Supplier<SoundEvent> shutter;
+	private final Supplier<SoundEvent> advance;
 
 	public CameraItem(Item.Properties properties) {
-		this(properties, () -> ModSounds.SHUTTER);
+		this(properties, () -> ModSounds.SHUTTER, () -> ModSounds.ADVANCE);
 	}
 
-	/** A camera with its own shutter sound (read when it plays, so after registration). */
-	public CameraItem(Item.Properties properties, Supplier<SoundEvent> shutter) {
+	/** A camera with its own shutter and film-advance sounds (read when they play, so after registration). */
+	public CameraItem(Item.Properties properties, Supplier<SoundEvent> shutter, Supplier<SoundEvent> advance) {
 		super(properties);
 		this.shutter = shutter;
+		this.advance = advance;
+	}
+
+	/** The film-advance sound of the camera in {@code stack}, or the usual one if it isn't a camera. */
+	public static SoundEvent advanceSound(ItemStack stack) {
+		return stack.getItem() instanceof CameraItem camera ? camera.advance.get() : ModSounds.ADVANCE;
 	}
 
 	/** The shutter sound of the camera in {@code stack}, or the usual one if it isn't a camera. */

@@ -25,7 +25,6 @@ import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.net.UploadGuard;
 import filmcamera.photo.ServerPhotos;
 import filmcamera.registry.ModComponents;
-import filmcamera.registry.ModSounds;
 import filmcamera.platform.Platform;
 
 /** Receives shot uploads and records finished shots on the roll in the player's camera. */
@@ -39,7 +38,7 @@ public final class ServerShotHandler {
 	private static final int ADVANCE_DELAY_TICKS = 7;
 
 	/** {@code at} is where the advance sounds: a tripod's lens, or empty for the player's own camera. */
-	private record PendingAdvance(UUID player, int dueTick, Optional<Vec3> at) {
+	private record PendingAdvance(UUID player, int dueTick, Optional<Vec3> at, SoundEvent sound) {
 	}
 
 	/** The tripod each player's upload in flight is for, if any, as their ShotBeginPayload said. */
@@ -59,9 +58,9 @@ public final class ServerShotHandler {
 			ServerPlayer player = server.getPlayerList().getPlayer(advance.player());
 			if (player != null && advance.at().isPresent()) {
 				Vec3 at = advance.at().get();
-				player.level().playSound(player, at.x, at.y, at.z, ModSounds.ADVANCE, SoundSource.BLOCKS, 1.0F, 1.0F);
+				player.level().playSound(player, at.x, at.y, at.z, advance.sound(), SoundSource.BLOCKS, 1.0F, 1.0F);
 			} else if (player != null) {
-				player.level().playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.ADVANCE, SoundSource.PLAYERS, 1.0F, 1.0F);
+				player.level().playSound(player, player.getX(), player.getY(), player.getZ(), advance.sound(), SoundSource.PLAYERS, 1.0F, 1.0F);
 				player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			}
 			return true;
@@ -133,13 +132,13 @@ public final class ServerShotHandler {
 			// and the film advance too, everyone but the shooter, whose game plays it as they wind on.
 			Vec3 lens = target.get().lens();
 			player.level().playSound(null, lens.x, lens.y, lens.z, shutter, SoundSource.BLOCKS, 1.0F, 1.0F);
-			PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.of(lens)));
+			PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.of(lens), CameraItem.advanceSound(camera)));
 			return Optional.of(frameId);
 		}
 		// The shooter already heard the shutter the instant they clicked (client side); everyone else hears
 		// it now, and the film advance a moment later, with a winding motion of the camera hand.
 		player.level().playSound(player, player.getX(), player.getY(), player.getZ(), shutter, SoundSource.PLAYERS, 1.0F, 1.0F);
-		PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.empty()));
+		PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.empty(), CameraItem.advanceSound(camera)));
 		return Optional.of(frameId);
 	}
 }

@@ -191,3 +191,9 @@ The user played the first version and asked for these changes, keeping to the ru
 - **Timer, no winding on:** nobody is at the camera, so a self-timer shot plays no film-advance sound. The server knows a shot is the timer's by the player's permission for that tripod. When looking through a tripod, the advance at the tripod is played for everyone but the shooter, whose game plays it.
 - **Comparison camera:** `filmcamera:brownie_camera` is the camera with `camera.shutter_brownie` (`CameraItem` takes a shutter sound). It is in the creative tab with no recipe, until the user picks a shutter.
 
+## Third round of sound fixes (2026-12-06)
+
+- **The flash cut out:** 8-bit crushing rounds anything quieter than about -42 dB down to silence, and the recharge whine sat at about -45 dB. So about half of it came out silent. Quiet sounds are now crushed at 10 bits.
+- **The flash sounded too modern:** a recharge whine belongs to an electronic flash. The flash is now an old flashbulb, built by `tools/sounds/build_sounds.py`: the trigger click from the owner's flash recording, then the "pff" of the foil burning (filtered noise swelling in 6 ms and dying over about 150 ms) with sparse crackle, and on two of the five takes the faint tink of the hot glass. Each take is 0.22 to 0.32 s.
+- **A Brownie winding sound:** the owner prefers the Brownie's shutter, but the film advance is an SLR lever, and their Brownie winds badly. `build_sounds.py` makes a Brownie-style winding knob from the lever clicks of the Brownie shutter takes: two twists of 5 to 7 soft ratchet ticks, 70 to 110 ms apart, with a pause between twists and a faint rub, about 1.4 s. Cameras now carry their own film-advance sound as well as their shutter. The comparison camera (renamed "Film Camera (Brownie Sounds)") uses both Brownie sounds.
+

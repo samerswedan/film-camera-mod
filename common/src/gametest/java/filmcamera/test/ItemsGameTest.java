@@ -45,12 +45,14 @@ public class ItemsGameTest {
 		return keys;
 	}
 
-	/** The comparison camera is a camera like any other, with the Brownie's shutter sound. */
+	/** The comparison camera is a camera like any other, with the Brownie's shutter and winding sounds. */
 	@ModGameTest
 	public void brownieCameraHasItsOwnShutter(GameTestHelper helper) {
 		helper.assertTrue(new ItemStack(ModItems.BROWNIE_CAMERA).getItem() instanceof CameraItem, "a camera");
 		helper.assertValueEqual(CameraItem.shutterSound(new ItemStack(ModItems.BROWNIE_CAMERA)), filmcamera.registry.ModSounds.SHUTTER_BROWNIE, "Brownie shutter");
 		helper.assertValueEqual(CameraItem.shutterSound(new ItemStack(ModItems.CAMERA)), filmcamera.registry.ModSounds.SHUTTER, "usual shutter");
+		helper.assertValueEqual(CameraItem.advanceSound(new ItemStack(ModItems.BROWNIE_CAMERA)), filmcamera.registry.ModSounds.ADVANCE_BROWNIE, "Brownie winding knob");
+		helper.assertValueEqual(CameraItem.advanceSound(new ItemStack(ModItems.CAMERA)), filmcamera.registry.ModSounds.ADVANCE, "usual film advance");
 		helper.succeed();
 	}
 

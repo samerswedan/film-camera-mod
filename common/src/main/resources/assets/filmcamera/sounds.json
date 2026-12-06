@@ -99,5 +99,22 @@
         "volume": 0.6
       }
     ]
+  },
+  "camera.advance_brownie": {
+    "subtitle": "filmcamera.subtitle.advance",
+    "sounds": [
+      {
+        "name": "filmcamera:camera/brownie_wind1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind3",
+        "volume": 0.6
+      }
+    ]
   }
 }
