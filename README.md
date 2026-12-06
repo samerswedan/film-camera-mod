@@ -25,7 +25,7 @@ A server and its players all use the same loader.
 | Flash | Glass pane at top centre; iron ingot, redstone, iron ingot in the middle; iron ingot at bottom centre |
 | Tripod | Iron ingot at top centre; three sticks in the middle row; one stick in each bottom corner |
 
-Load film by picking up a roll and clicking it onto the camera in your inventory. Fit a flash the same way. Right-click the camera in your inventory with an empty cursor to take the flash off, then again to take the roll out.
+Load film by picking up a roll and clicking it onto the camera in your inventory. Fit a flash the same way, and it shows on the camera. Right-click the camera in your inventory with an empty cursor to take the roll out; with no roll in, the same click takes the flash off.
 
 ### 2. Shoot
 
@@ -41,7 +41,7 @@ A flash runs on **glowstone dust**: click dust onto the flash (or onto a camera 
 
 Press **G** (*Flash Mode* in Controls) while holding the camera to switch the flash between **Off**, **Auto** and **On**. Auto fires only in the dark, where the light is below 8: caves, unlit rooms and at night. The viewfinder shows the mode and the flashes left next to the focal length.
 
-When the flash fires, the area around the camera lights up for a moment, the way a torch lights it, and everyone nearby sees it. The photo is taken once the light is up, a fraction of a second after the click. The flash needs a free block (air or water) at the camera or just in front of the lens. If there isn't one, it doesn't fire and uses no glowstone.
+When the flash fires, light floods out along the lens's line of sight for a moment, up to 32 blocks, and whatever the camera points at is lit at full strength. Everyone nearby sees it. The photo is taken once the light is up, a fraction of a second after the click. The flash needs a free block (air or water) at the camera or just in front of the lens. If there isn't one, it doesn't fire and uses no glowstone.
 
 ### Tripod
 

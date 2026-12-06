@@ -4,16 +4,39 @@
     "property": "minecraft:display_context",
     "cases": [
       {
-        "when": ["gui", "ground", "fixed", "on_shelf"],
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ],
         "model": {
-          "type": "minecraft:model",
-          "model": "filmcamera:item/camera"
+          "type": "minecraft:condition",
+          "property": "minecraft:has_component",
+          "component": "filmcamera:flash",
+          "on_true": {
+            "type": "minecraft:model",
+            "model": "filmcamera:item/camera_flash"
+          },
+          "on_false": {
+            "type": "minecraft:model",
+            "model": "filmcamera:item/camera"
+          }
         }
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "filmcamera:item/camera_in_hand"
+      "type": "minecraft:condition",
+      "property": "minecraft:has_component",
+      "component": "filmcamera:flash",
+      "on_true": {
+        "type": "minecraft:model",
+        "model": "filmcamera:item/camera_in_hand_flash"
+      },
+      "on_false": {
+        "type": "minecraft:model",
+        "model": "filmcamera:item/camera_in_hand"
+      }
     }
   }
 }

@@ -145,3 +145,15 @@ The shutter sound still plays on the click. With the flash, the photo is taken a
 ## Left to the builder
 
 - The exact model shapes and the text layout in the viewfinder.
+
+## Changes after the first playtest (2026-12-06)
+
+The user played the first version and asked for these changes, keeping to the rule that everything should look and feel as if Mojang had added it.
+
+- **Brighter flash that reaches further.** One light at the camera only lit about 7 blocks. The flash now puts full-strength lights along the lens's line of sight, one every 6 blocks up to 32 blocks, plus one in the free block in front of whatever the lens points at. The subject gets light level 15 wherever it is. One charge still pays for all of them. The lights stay 8 ticks, and the client waits until they all show before taking the shot.
+- **Old-style bulb flash.**
+  - The item icon is a flashgun from the box-camera era: a polished reflector cone with a clear bulb, on a brass handle. It uses the camera's brass and glass and vanilla iron's silver.
+  - A camera with a flash gets its own icon (`camera_flash.png`) and 3D model (`camera_shape_flash.json`), chosen through vanilla's `minecraft:has_component` condition on `filmcamera:flash`. The 3D flash is a brass arm and handle on the camera's west side (the side the icon shows it on), a round reflector made from two crossed boxes facing forward like the lens, and a bulb.
+- **Film comes out first.** Right-click takes the roll out. The flash comes off only when no roll is in. This replaces the earlier ruling, because getting the film out is the common case.
+- **First-person hold.** The camera is held level: no upward tilt, and turned 20° instead of 30°. It sits further forward so all of it is on screen. `RaisePose` and `RaisePoseTest` were updated to match.
+

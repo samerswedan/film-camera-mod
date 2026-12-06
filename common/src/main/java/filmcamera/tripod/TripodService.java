@@ -125,7 +125,7 @@ public final class TripodService {
 		}
 		BlockPos pos = tripod.getBlockPos();
 		PERMITS.put(owner.getUUID(), new Permit(level.dimension(), pos, server.getTickCount() + PERMIT_TICKS));
-		Optional<BlockPos> light = ServerFlash.fireForTimer(level, tripod, owner);
+		java.util.List<BlockPos> light = ServerFlash.fireForTimer(level, tripod, owner);
 		if (!Platform.get().canSend(owner, TripodFirePayload.TYPE)) {
 			return;
 		}

@@ -3,7 +3,8 @@ from above and to the right, like the first Brownies. The front, top and right s
 corners; a big round brass lens with the spyglass's teal glass is set straight into the front, a small brass
 viewfinder with a glass window sits on top at the front, and a brass winding knob on top toward the back. Colours
 are sampled from vanilla's planks, gold and spyglass; every pixel is drawn here. Lit from the top left, outlined in
-the darkest wood, the way vanilla item icons are. Rerunning this overwrites hand edits.
+the darkest wood, the way vanilla item icons are. Also draws camera_flash.png, the same camera with a flash fitted.
+Rerunning this overwrites hand edits.
 
 The look was chosen from mock-ups: docs/superpowers/specs/2026-12-03-camera-icon-mockup.png is this icon, which was
 later drawn one step smaller (a 10 x 10 front, 3 deep) because the full-size one looked too big next to vanilla items.
@@ -18,6 +19,9 @@ from PIL import Image
 WOOD = ["b08a52", "a07a46", "886539", "70522e", "553a1f", "3a2411"]
 BRASS = ["fffde0", "fdf55f", "fad64a", "e9b115", "b26411", "752802"]
 GLASS = ["ffffff", "a8e6e6", "68bdbd", "339090", "1e6566"]
+# The flash's reflector and bulb (see flash_item.py).
+SILVER = ["ffffff", "e4e4e4", "c6c6c6", "a0a0a0", "727272", "3e3e3e"]
+BULB = ["ffffff", "eef8ff", "cfe6f2", "9fc4d6"]
 
 
 def rgb(h):
@@ -113,10 +117,32 @@ def camera():
     return i.im
 
 
+def camera_with_flash():
+    """The camera with a flash fitted: the flash's reflector, seen face on like the lens, stands on a brass bracket
+    above the back right of the box, with its bulb in the middle."""
+    i = Icon()
+    i.im = camera()
+    cx, cy, r = 13.0, 2.0, 2.2
+    i.px(13, 4, BRASS[3])                  # the bracket, down to the box
+    i.px(13, 5, BRASS[4])
+    for y in range(16):
+        for x in range(16):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+            if d <= r - 0.9:
+                t = (x - cx) + (y - cy)
+                i.px(x, y, BULB[0] if t < -0.5 else BULB[2])   # the bulb, catching the light
+            elif d <= r - 0.1:
+                i.px(x, y, SILVER[1] if (x - cx) + (y - cy) < 0 else SILVER[3])
+            elif d <= r + 0.6:
+                i.px(x, y, SILVER[5])
+    return i.im
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     camera().save(os.path.join(sys.argv[1], "item", "camera.png"))
+    camera_with_flash().save(os.path.join(sys.argv[1], "item", "camera_flash.png"))
 
 
 if __name__ == "__main__":

@@ -86,7 +86,7 @@ public final class ShotCapture {
 		if (pending || FlashShot.isBusy()) {
 			return;
 		}
-		FlashShot.awaitLight(payload.light(), lit -> {
+		FlashShot.awaitLight(payload.lights(), lit -> {
 			TripodView.beginCapture(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm());
 			capture(Optional.of(payload.pos()), lit);
 		});

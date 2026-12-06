@@ -23,8 +23,7 @@ import filmcamera.registry.ModItems;
 /**
  * The camera. Film is loaded bundle-style: click a fresh roll onto the camera in the inventory. A flash is fitted the
  * same way, and glowstone dust clicked onto a camera with a flash charges it. Right-click the camera in its slot with
- * an empty cursor to take the flash off, then the roll out: the flash comes first because taking it off costs
- * nothing, while taking the film out ends the roll.
+ * an empty cursor to take the roll out; with no roll in, the same click takes the flash off.
  */
 public class CameraItem extends Item {
 	public CameraItem(Item.Properties properties) {
@@ -118,9 +117,9 @@ public class CameraItem extends Item {
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess carried) {
 		if (action == ClickAction.SECONDARY && other.isEmpty()) {
-			ItemStack out = removeFlash(self);
+			ItemStack out = unloadFilm(self);
 			if (out.isEmpty()) {
-				out = unloadFilm(self);
+				out = removeFlash(self);
 			}
 			if (out.isEmpty()) {
 				return false;

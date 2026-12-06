@@ -69,7 +69,7 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			UUID lit = shootInHand(ctx, server, "flash_tripod_flash_viewfinder");
 			double darkLuma = luma(server, dark, "screenshots/flash_tripod_raw_flash_off.png");
 			double litLuma = luma(server, lit, "screenshots/flash_tripod_raw_flash_on.png");
-			check(litLuma > darkLuma + 20, "the flash shot is brighter: " + darkLuma + " -> " + litLuma);
+			check(litLuma > darkLuma + 40, "the flash shot is much brighter: " + darkLuma + " -> " + litLuma);
 			int charges = server.computeOnServer(s -> CameraItem.flash(player(s).getMainHandItem()).orElseThrow().charges());
 			check(charges == 7, "one flash used: " + charges);
 
@@ -78,6 +78,17 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			FlashMode mode = server.computeOnServer(s -> CameraItem.flash(player(s).getMainHandItem()).orElseThrow().mode());
 			check(mode == FlashMode.OFF, "on -> off: " + mode);
+
+			// --- How the camera looks in hand, with a flash and without, in daylight ---
+			server.runCommand("time set 6000");
+			server.runCommand("tp @a 30 -60 30 180 0");
+			sp.getConnection().waitForChunksRender();
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("flash_tripod_held_flash");
+			server.runOnServer(s -> hand(s, camera(FlashMode.OFF, 0).copy()));
+			server.runOnServer(s -> player(s).getMainHandItem().remove(ModComponents.FLASH));
+			ctx.waitTicks(20);
+			ctx.takeScreenshot("flash_tripod_held_plain");
 
 			// --- The tripod, in daylight ---
 			for (String command : List.of("time set 6000", "fill 17 -60 -8 23 -56 -8 minecraft:lime_wool",

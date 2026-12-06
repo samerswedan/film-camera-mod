@@ -52,6 +52,7 @@ public class FlashGameTest {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		ItemStack left = click(camera, flash(12), ClickAction.PRIMARY, player);
+		// With no film in, a right-click takes the flash off.
 		helper.assertTrue(left.isEmpty(), "flash used up");
 		helper.assertValueEqual(CameraItem.flash(camera).orElseThrow(), new AttachedFlash(12, FlashMode.AUTO), "fitted on auto");
 
@@ -62,16 +63,16 @@ public class FlashGameTest {
 		helper.succeed();
 	}
 
-	/** Taking the flash off costs nothing, taking the film out ends the roll: the flash comes off first. */
+	/** Getting the film out is one click: the film comes out first, and the flash only once there is no film. */
 	@ModGameTest
-	public void flashComesOffBeforeTheFilm(GameTestHelper helper) {
+	public void filmComesOutBeforeTheFlash(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = cameraWithFlash(4, FlashMode.ON);
 		ItemStack first = click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player);
-		helper.assertTrue(first.is(ModItems.FLASH), "flash first");
-		helper.assertTrue(CameraItem.loadedFilm(camera).isPresent(), "film still in");
+		helper.assertTrue(first.is(ModItems.COLOR_FILM_ROLL), "film first");
+		helper.assertTrue(CameraItem.flash(camera).isPresent(), "flash still on");
 		ItemStack second = click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player);
-		helper.assertTrue(second.is(ModItems.COLOR_FILM_ROLL), "then the film");
+		helper.assertTrue(second.is(ModItems.FLASH), "then the flash");
 		helper.succeed();
 	}
 
@@ -116,7 +117,7 @@ public class FlashGameTest {
 		ServerPlayer player = playerAt(helper, new BlockPos(3, 1, 3));
 		player.setItemInHand(InteractionHand.MAIN_HAND, cameraWithFlash(3, FlashMode.ON));
 
-		BlockPos light = ServerFlash.fireForShot(player, Optional.empty()).orElseThrow();
+		BlockPos light = ServerFlash.fireForShot(player, Optional.empty()).get(0);
 		helper.assertTrue(helper.getLevel().getBlockState(light).is(Blocks.LIGHT), "light placed");
 		helper.assertValueEqual(light, BlockPos.containing(player.getEyePosition()), "at the eye");
 		helper.assertValueEqual(CameraItem.flash(player.getMainHandItem()).orElseThrow().charges(), 2, "one charge used");
@@ -159,10 +160,36 @@ public class FlashGameTest {
 		player.setItemInHand(InteractionHand.MAIN_HAND, cameraWithFlash(5, FlashMode.ON));
 		BlockPos eye = BlockPos.containing(player.getEyePosition());
 		helper.getLevel().setBlockAndUpdate(eye, Blocks.WATER.defaultBlockState());
-		BlockPos light = ServerFlash.fireForShot(player, Optional.empty()).orElseThrow();
+		BlockPos light = ServerFlash.fireForShot(player, Optional.empty()).get(0);
 		helper.assertTrue(helper.getLevel().getBlockState(light).getFluidState().isSource(), "still water there");
 		helper.runAfterDelay(ServerFlash.LIGHT_TICKS + 2, () -> {
 			helper.assertTrue(helper.getLevel().getBlockState(eye).is(Blocks.WATER), "water put back");
+			helper.succeed();
+		});
+	}
+
+	/** The flash lights what the lens points at, not only the camera: a light in front of the wall it faces. */
+	@ModGameTest
+	public void flashLightsTheWayToTheSubject(GameTestHelper helper) {
+		ServerPlayer player = playerAt(helper, new BlockPos(3, 1, 0));
+		// Facing south (+Z), toward a wall 7 blocks away at the far side of the structure.
+		Vec3 at = player.position();
+		player.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+		BlockPos wall = helper.absolutePos(new BlockPos(3, 2, 7));
+		helper.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+		player.setItemInHand(InteractionHand.MAIN_HAND, cameraWithFlash(3, FlashMode.ON));
+
+		java.util.List<BlockPos> lights = ServerFlash.fireForShot(player, Optional.empty());
+		helper.assertValueEqual(lights.get(0), BlockPos.containing(player.getEyePosition()), "first at the eye");
+		helper.assertTrue(lights.contains(wall.north()), "one in front of the wall: " + lights);
+		for (BlockPos light : lights) {
+			helper.assertTrue(helper.getLevel().getBlockState(light).is(Blocks.LIGHT), "light at " + light);
+		}
+		helper.assertValueEqual(CameraItem.flash(player.getMainHandItem()).orElseThrow().charges(), 2, "still one charge for all of them");
+		helper.runAfterDelay(ServerFlash.LIGHT_TICKS + 2, () -> {
+			for (BlockPos light : lights) {
+				helper.assertTrue(helper.getLevel().getBlockState(light).isAir(), "gone again at " + light);
+			}
 			helper.succeed();
 		});
 	}

@@ -64,7 +64,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 | Flash | A glass pane at the top; iron ingot, redstone and iron ingot in the middle; an iron ingot at the bottom |
 | Tripod | An iron ingot at the top; three sticks across the middle; a stick in each bottom corner |
 
-Click a roll of film onto the camera in your inventory to load it, and a flash the same way. Right-click the camera with an empty cursor to take the flash off, then the roll out. Click glowstone dust onto a flash to charge it.
+Click a roll of film onto the camera in your inventory to load it, and a flash the same way. Right-click the camera with an empty cursor to take the roll out (or, with no roll in, the flash off). Click glowstone dust onto a flash to charge it.
 
 **2. Shoot**
 

@@ -1,5 +1,6 @@
 package filmcamera.client.camera;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -12,8 +13,8 @@ import filmcamera.net.ModPayloads.FlashLitPayload;
 import filmcamera.net.ModPayloads.FlashPayload;
 
 /**
- * Holds a shot back until its flash has lit the world: asks the server to fire the flash, waits for the light block to
- * show here, then for the chunk around it to be redrawn with the new light, and only then lets the shot go.
+ * Holds a shot back until its flash has lit the world: asks the server to fire the flash, waits for its light blocks to
+ * show here, then for the chunks around them to be redrawn with the new light, and only then lets the shot go.
  */
 public final class FlashShot {
 	/** Give up waiting for the server's answer after this long and shoot without the flash. */
@@ -32,7 +33,7 @@ public final class FlashShot {
 	/** Takes the shot; told whether the flash lit it. */
 	private static Consumer<Boolean> shoot;
 	private static long since;
-	private static BlockPos light;
+	private static List<BlockPos> lights = List.of();
 	private static long lightSeenAt;
 	private static int framesSinceSeen;
 
@@ -42,7 +43,7 @@ public final class FlashShot {
 	public static void register() {
 		ClientPlatform.get().receive(FlashLitPayload.TYPE, payload -> {
 			if (stage == Stage.AWAIT_REPLY) {
-				awaitLight(payload.light(), shoot);
+				awaitLight(payload.lights(), shoot);
 			}
 		});
 		ClientPlatform.get().onDisconnect(() -> stage = Stage.IDLE);
@@ -64,15 +65,15 @@ public final class FlashShot {
 		ClientPlatform.get().sendToServer(new FlashPayload(tripod));
 	}
 
-	/** Shoots once the server's light at {@code at} shows here, or straight away if the flash didn't fire. */
-	public static void awaitLight(Optional<BlockPos> at, Consumer<Boolean> then) {
+	/** Shoots once the server's lights at {@code at} show here, or straight away if the flash didn't fire. */
+	public static void awaitLight(List<BlockPos> at, Consumer<Boolean> then) {
 		if (at.isEmpty()) {
 			stage = Stage.IDLE;
 			then.accept(false);
 			return;
 		}
 		shoot = then;
-		light = at.get();
+		lights = List.copyOf(at);
 		stage = Stage.AWAIT_LIGHT;
 		since = CameraInput.now();
 		lightSeenAt = 0;
@@ -91,14 +92,15 @@ public final class FlashShot {
 				}
 			}
 			case AWAIT_LIGHT -> {
-				boolean shows = client.level != null && client.level.getBlockState(light).is(Blocks.LIGHT);
+				boolean shows = client.level != null && lights.stream().allMatch(pos -> client.level.getBlockState(pos).is(Blocks.LIGHT));
+				boolean anyShows = client.level != null && lights.stream().anyMatch(pos -> client.level.getBlockState(pos).is(Blocks.LIGHT));
 				if (shows && lightSeenAt == 0) {
 					lightSeenAt = now;
 				}
 				if (lightSeenAt != 0) {
 					framesSinceSeen++;
 					// Gone already (a slow frame rate): take it now, the frame on screen is still the lit one.
-					if (!shows || (framesSinceSeen >= SETTLE_FRAMES && now - lightSeenAt >= SETTLE_MILLIS)) {
+					if (!anyShows || (framesSinceSeen >= SETTLE_FRAMES && now - lightSeenAt >= SETTLE_MILLIS)) {
 						fire(true);
 					}
 				} else if (now - since > LIGHT_TIMEOUT_MILLIS) {

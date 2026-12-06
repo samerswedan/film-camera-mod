@@ -1,5 +1,6 @@
 package filmcamera.net;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ public final class ModPayloads {
 	}
 
 	private static final StreamCodec<ByteBuf, Optional<BlockPos>> OPTIONAL_POS = ByteBufCodecs.optional(BlockPos.STREAM_CODEC);
+	/** A flash's lights: one at the camera and a few along the line of sight. */
+	private static final StreamCodec<ByteBuf, List<BlockPos>> LIGHTS = BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(16));
 
 	/** Client → server: a shot upload is starting, for the camera in hand or (if {@code tripod} is set) on that tripod. */
 	public record ShotBeginPayload(UUID shotId, int totalChunks, int totalBytes, Optional<BlockPos> tripod) implements CustomPacketPayload {
@@ -187,10 +190,10 @@ public final class ModPayloads {
 		}
 	}
 
-	/** Server → client: the flash's light is at {@code light}, or empty if it didn't fire. Take the shot once it shows. */
-	public record FlashLitPayload(Optional<BlockPos> light) implements CustomPacketPayload {
+	/** Server → client: the flash's lights are at {@code lights}, or none if it didn't fire. Take the shot once they show. */
+	public record FlashLitPayload(List<BlockPos> lights) implements CustomPacketPayload {
 		public static final Type<FlashLitPayload> TYPE = new Type<>(FilmCamera.id("flash_lit"));
-		public static final StreamCodec<ByteBuf, FlashLitPayload> CODEC = OPTIONAL_POS.map(FlashLitPayload::new, FlashLitPayload::light);
+		public static final StreamCodec<ByteBuf, FlashLitPayload> CODEC = LIGHTS.map(FlashLitPayload::new, FlashLitPayload::lights);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -254,15 +257,15 @@ public final class ModPayloads {
 		}
 	}
 
-	/** Server → client: your self-timer ran out. Take one frame from this tripod (once {@code light} shows, if set). */
-	public record TripodFirePayload(BlockPos pos, float yaw, float pitch, int focalMm, Optional<BlockPos> light) implements CustomPacketPayload {
+	/** Server → client: your self-timer ran out. Take one frame from this tripod (once its flash's {@code lights} show). */
+	public record TripodFirePayload(BlockPos pos, float yaw, float pitch, int focalMm, List<BlockPos> lights) implements CustomPacketPayload {
 		public static final Type<TripodFirePayload> TYPE = new Type<>(FilmCamera.id("tripod_fire"));
 		public static final StreamCodec<ByteBuf, TripodFirePayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, TripodFirePayload::pos,
 			ByteBufCodecs.FLOAT, TripodFirePayload::yaw,
 			ByteBufCodecs.FLOAT, TripodFirePayload::pitch,
 			ByteBufCodecs.VAR_INT, TripodFirePayload::focalMm,
-			OPTIONAL_POS, TripodFirePayload::light,
+			LIGHTS, TripodFirePayload::lights,
 			TripodFirePayload::new
 		);
 
