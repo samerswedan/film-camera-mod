@@ -1,11 +1,11 @@
 """Builds the tripod: its block model (models/block/tripod.json), the texture it is painted with
 (textures/block/tripod.png) and its flat inventory icon (textures/item/tripod.png).
 
-Made the way vanilla makes its small blocks (brewing stand, lectern, lantern): whole-pixel boxes, legs tilted only in
-vanilla's 22.5 degree steps, about one axis each, and one small texture of its own with every face given its own
+Made the way vanilla makes its small blocks (brewing stand, lectern, lantern): whole-pixel boxes and one small texture of its own with every face given its own
 pixels. Three 2 px spruce-coloured legs splay out from under a brass collar, which matches the camera's brass, and a
-dark iron head plate that the camera stands on. The front leg leans forward (north) and the two back legs lean out to
-the sides, so the feet stand in a triangle. Lit from the top left like vanilla textures; all pixels are drawn here.
+dark iron head plate that the camera stands on. The legs are spread evenly, 120 degrees apart, each tilted 22.5 degrees
+outward (vanilla's tilt step) and turned about the upright axis with 26.x's per-element x/y/z rotation, since one-axis
+tilts alone can't spread three legs evenly. Lit from the top left like vanilla textures; all pixels are drawn here.
 Rerunning this overwrites hand edits.
 
 Run from this folder: python tripod_model.py <assets/filmcamera dir>
@@ -90,15 +90,15 @@ def faces(uv_side, uv_end, sides=("north", "east", "south", "west"), ends=("up",
 
 def model():
     leg = faces([0, 0, 2, 13], [2, 0, 4, 2])
-    elements = [
-        # The front leg leans forward, about x; its top sits under the collar.
-        {"name": "leg_front", "from": [7, -1, 7], "to": [9, 12, 9],
-         "rotation": {"angle": 22.5, "axis": "x", "origin": [8, 12, 8]}, "faces": leg},
-        # The back legs lean out to the sides, about z, from just behind the collar's middle.
-        {"name": "leg_back_east", "from": [7, -1, 8], "to": [9, 12, 10],
-         "rotation": {"angle": -22.5, "axis": "z", "origin": [8, 12, 9]}, "faces": leg},
-        {"name": "leg_back_west", "from": [7, -1, 8], "to": [9, 12, 10],
-         "rotation": {"angle": 22.5, "axis": "z", "origin": [8, 12, 9]}, "faces": leg},
+    elements = []
+    # Three legs, evenly spread like a real tripod's: each hangs from under the collar, 1 px out from the middle,
+    # is tilted 22.5 degrees outward about x, then turned to 0, 120 or 240 degrees about the tripod's upright axis.
+    # Both turns are about the point under the collar's middle, so the legs stay evenly spaced around it. The tops end
+    # flush with the collar's underside, so no leg shows through the brass.
+    for i, turn in enumerate((0, 120, 240)):
+        elements.append({"name": f"leg{i}", "from": [7, -2, 8], "to": [9, 11, 10],
+                         "rotation": {"origin": [8, 11, 8], "x": -22.5, "y": turn, "z": 0}, "faces": leg})
+    elements += [
         {"name": "collar", "from": [6, 11, 6], "to": [10, 13, 10], "faces": faces([4, 0, 8, 2], [4, 2, 8, 6])},
         {"name": "head", "from": [5, 13, 5], "to": [11, 15, 11],
          "faces": {**{f: {"uv": [8, 6, 14, 8], "texture": "#tripod"} for f in ("north", "east", "south", "west")},

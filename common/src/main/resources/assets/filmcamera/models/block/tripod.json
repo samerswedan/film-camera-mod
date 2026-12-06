@@ -6,25 +6,26 @@
   },
   "elements": [
     {
-      "name": "leg_front",
+      "name": "leg0",
       "from": [
         7,
-        -1,
-        7
+        -2,
+        8
       ],
       "to": [
         9,
-        12,
-        9
+        11,
+        10
       ],
       "rotation": {
-        "angle": 22.5,
-        "axis": "x",
         "origin": [
           8,
-          12,
+          11,
           8
-        ]
+        ],
+        "x": -22.5,
+        "y": 0,
+        "z": 0
       },
       "faces": {
         "north": {
@@ -84,25 +85,26 @@
       }
     },
     {
-      "name": "leg_back_east",
+      "name": "leg1",
       "from": [
         7,
-        -1,
+        -2,
         8
       ],
       "to": [
         9,
-        12,
+        11,
         10
       ],
       "rotation": {
-        "angle": -22.5,
-        "axis": "z",
         "origin": [
           8,
-          12,
-          9
-        ]
+          11,
+          8
+        ],
+        "x": -22.5,
+        "y": 120,
+        "z": 0
       },
       "faces": {
         "north": {
@@ -162,25 +164,26 @@
       }
     },
     {
-      "name": "leg_back_west",
+      "name": "leg2",
       "from": [
         7,
-        -1,
+        -2,
         8
       ],
       "to": [
         9,
-        12,
+        11,
         10
       ],
       "rotation": {
-        "angle": 22.5,
-        "axis": "z",
         "origin": [
           8,
-          12,
-          9
-        ]
+          11,
+          8
+        ],
+        "x": -22.5,
+        "y": 240,
+        "z": 0
       },
       "faces": {
         "north": {
