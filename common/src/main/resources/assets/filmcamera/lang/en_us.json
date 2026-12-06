@@ -46,5 +46,6 @@
   "filmcamera.tripod.too_far": "You were too far from the tripod",
   "key.filmcamera.flash_mode": "Flash Mode",
   "filmcamera.subtitle.timer": "Self-timer whirs",
-  "filmcamera.subtitle.flash": "Flash goes off"
+  "filmcamera.subtitle.flash": "Flash goes off",
+  "item.filmcamera.brownie_camera": "Film Camera (Brownie Shutter)"
 }

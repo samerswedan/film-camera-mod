@@ -26,7 +26,6 @@ import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.net.ModPayloads.TripodFirePayload;
 import filmcamera.photo.PhotoImages;
-import filmcamera.registry.ModSounds;
 
 /**
  * Takes a shot: on the next frame, reads the world view back straight after the world is drawn and before the
@@ -40,6 +39,10 @@ public final class ShotCapture {
 	/** The tripod the pending shot is for, if any; read again when its upload starts. */
 	private static Optional<BlockPos> pendingTripod = Optional.empty();
 	private static boolean pendingFlash;
+	/** For client gametests only: given the frame that goes to the screen just after a self-timer shot. */
+	public static java.util.function.Consumer<NativeImage> timerFrameProbeForTests;
+	/** The pending shot is a self-timer's, taken from a tripod while the player may be anywhere near it. */
+	private static boolean pendingTimer;
 
 	private ShotCapture() {
 	}
@@ -70,7 +73,7 @@ public final class ShotCapture {
 		}
 		if (tripod.isEmpty()) {
 			// A tripod's shutter is heard at the tripod, played by the server for everyone.
-			CameraInput.playLocal(client, ModSounds.SHUTTER);
+			CameraInput.playLocal(client, CameraItem.shutterSound(camera));
 		}
 		Vec3 lens = tripod.map(TripodView::lensPosition).orElse(client.player.getEyePosition());
 		Optional<AttachedFlash> flash = CameraItem.flash(camera);
@@ -89,6 +92,7 @@ public final class ShotCapture {
 		FlashShot.awaitLight(payload.lights(), lit -> {
 			TripodView.beginCapture(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm());
 			capture(Optional.of(payload.pos()), lit);
+			pendingTimer = true;
 		});
 	}
 
@@ -96,6 +100,7 @@ public final class ShotCapture {
 		pending = true;
 		pendingTripod = tripod;
 		pendingFlash = flashed;
+		pendingTimer = false;
 	}
 
 	/** Called once the world is drawn into the main target, before the HUD is drawn over it. */
@@ -117,9 +122,38 @@ public final class ShotCapture {
 		} catch (RuntimeException e) {
 			FilmCamera.LOGGER.warn("Couldn't capture a shot", e);
 		} finally {
-			// The frame is taken: now the shutter blink (or the flash) and, shortly after, the film advance.
-			CameraInput.STATE.shotTaken(CameraInput.now(), pendingFlash);
 			TripodView.endCapture();
+			if (pendingTimer) {
+				// The player wasn't looking through the camera: no blink, no winding on. And the frame just drawn was
+				// the tripod's view, so draw the player's own over it before it reaches the screen.
+				pendingTimer = false;
+				redrawPlayersView(client);
+			} else {
+				// The frame is taken: now the shutter blink (or the flash) and, shortly after, the film advance.
+				CameraInput.STATE.shotTaken(CameraInput.now(), pendingFlash);
+			}
+		}
+	}
+
+	/**
+	 * Draws the world again from the player's own eyes, over the self-timer's frame, the way vanilla's panorama
+	 * screenshots draw the world several times in one frame: work out the camera, take a fresh snapshot of what to draw,
+	 * clear the frame and draw it. The screenshot above has already been queued, so it keeps the tripod's view.
+	 */
+	private static void redrawPlayersView(Minecraft client) {
+		try {
+			var renderer = client.gameRenderer;
+			renderer.update(client.getDeltaTracker());
+			renderer.extract(client.getDeltaTracker(), true);
+			var target = renderer.mainRenderTarget();
+			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
+				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
+			renderer.renderLevel();
+			if (timerFrameProbeForTests != null) {
+				Screenshot.takeScreenshot(target, timerFrameProbeForTests);
+			}
+		} catch (RuntimeException e) {
+			FilmCamera.LOGGER.warn("Couldn't redraw the view after a self-timer shot", e);
 		}
 	}
 

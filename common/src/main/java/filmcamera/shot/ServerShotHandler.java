@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -58,7 +59,7 @@ public final class ServerShotHandler {
 			ServerPlayer player = server.getPlayerList().getPlayer(advance.player());
 			if (player != null && advance.at().isPresent()) {
 				Vec3 at = advance.at().get();
-				player.level().playSound(null, at.x, at.y, at.z, ModSounds.ADVANCE, SoundSource.BLOCKS, 1.0F, 1.0F);
+				player.level().playSound(player, at.x, at.y, at.z, ModSounds.ADVANCE, SoundSource.BLOCKS, 1.0F, 1.0F);
 			} else if (player != null) {
 				player.level().playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.ADVANCE, SoundSource.PLAYERS, 1.0F, 1.0F);
 				player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
@@ -106,6 +107,8 @@ public final class ServerShotHandler {
 
 	/** As {@link #complete(ServerPlayer, int[])}, for the camera on the tripod at {@code tripod} if one is given. */
 	public static Optional<UUID> complete(ServerPlayer player, int[] pixels, Optional<BlockPos> tripod) {
+		// A self-timer's shot: its shutter already went when the timer ran out, and nobody is at the camera to wind it on.
+		boolean timerShot = tripod.isPresent() && filmcamera.tripod.TripodService.hasPermit(player, tripod.get());
 		Optional<ShotTarget> target = ShotTarget.resolve(player, tripod);
 		if (target.isEmpty()) {
 			return Optional.empty();
@@ -120,17 +123,22 @@ public final class ServerShotHandler {
 		camera.set(ModComponents.LOADED_FILM, film.get().withFrame(frameId));
 		target.get().changed();
 		int due = player.level().getServer().getTickCount() + ADVANCE_DELAY_TICKS;
-		if (target.get().tripod().isPresent()) {
-			// A tripod's shutter and film advance are heard at the tripod, by everyone: the shooter may be in the photo.
-			Vec3 lens = target.get().lens();
-			player.level().playSound(null, lens.x, lens.y, lens.z, ModSounds.SHUTTER, SoundSource.BLOCKS, 1.0F, 1.0F);
-			PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.of(lens)));
+		if (timerShot) {
 			filmcamera.tripod.TripodService.permitUsed(player, tripod.get());
+			return Optional.of(frameId);
+		}
+		SoundEvent shutter = CameraItem.shutterSound(camera);
+		if (target.get().tripod().isPresent()) {
+			// Looking through a tripod: its shutter is heard at the tripod, by everyone (the shooter's game didn't play it),
+			// and the film advance too, everyone but the shooter, whose game plays it as they wind on.
+			Vec3 lens = target.get().lens();
+			player.level().playSound(null, lens.x, lens.y, lens.z, shutter, SoundSource.BLOCKS, 1.0F, 1.0F);
+			PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.of(lens)));
 			return Optional.of(frameId);
 		}
 		// The shooter already heard the shutter the instant they clicked (client side); everyone else hears
 		// it now, and the film advance a moment later, with a winding motion of the camera hand.
-		player.level().playSound(player, player.getX(), player.getY(), player.getZ(), ModSounds.SHUTTER, SoundSource.PLAYERS, 1.0F, 1.0F);
+		player.level().playSound(player, player.getX(), player.getY(), player.getZ(), shutter, SoundSource.PLAYERS, 1.0F, 1.0F);
 		PENDING_ADVANCES.add(new PendingAdvance(player.getUUID(), due, Optional.empty()));
 		return Optional.of(frameId);
 	}

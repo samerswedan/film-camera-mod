@@ -18,6 +18,8 @@ public final class ModSounds {
 	}
 
 	public static SoundEvent SHUTTER;
+	/** A Kodak Brownie's shutter, for the comparison camera (ModItems.BROWNIE_CAMERA). */
+	public static SoundEvent SHUTTER_BROWNIE;
 	public static SoundEvent ADVANCE;
 	/** A tripod's self-timer counting down, once a second and faster at the end. */
 	public static SoundEvent TIMER;
@@ -26,6 +28,7 @@ public final class ModSounds {
 
 	public static void register(Registrar registrar) {
 		SHUTTER = sound(registrar, "camera.shutter");
+		SHUTTER_BROWNIE = sound(registrar, "camera.shutter_brownie");
 		ADVANCE = sound(registrar, "camera.advance");
 		TIMER = sound(registrar, "camera.timer");
 		FLASH = sound(registrar, "camera.flash");

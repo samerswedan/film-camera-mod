@@ -183,3 +183,11 @@ The user played the first version and asked for these changes, keeping to the ru
 - **Processing:** all of these go through `tools/sounds/minecraftify.py`: the same clean-up and vanilla-style tone as the original takes, with options added for exact or capped lengths, levelling by peak, and turning down a loud start.
 - **Bitcrushing:** the new takes (Brownie shutter, flash, timer) are rounded to 8 bits by `tools/sounds/bitcrush.py`, which gives them about the same grit as the owner's SLR shutter and film advance. Those two were crushed already, so they are left alone. Lowering the sample rate as well (to 16, 22 or 32 kHz) was measured and dropped, because it added far more grit than the SLR takes have. The uncrushed takes are kept in `tools/sounds/clean/`.
 
+## Second round of sound and timer fixes (2026-12-06)
+
+- **Flash:** each take keeps the whole recharge whine, about 3.2 s with a fade at the end. The user found 0.75 s too short.
+- **Timer, the moment of the shot:** the camera's shutter now plays at the tripod as the timer runs out, for everyone near it. Before, it played only once the photo had uploaded, and the recorded release had been cut off the whirr. The user missed a sign that the photo was being taken.
+- **Timer, no flicker:** the player's game drew the self-timer's frame from the tripod, so the screen showed the tripod's view for one frame. Right after that frame is copied for the photo, the game now draws the world again from the player's own eyes (`update`, `extract`, clear, `renderLevel`, the way vanilla's panorama screenshots draw several views in one frame). That frame shows no blink or view nudge either. `FlashAndTripodClientGameTest` saves the frame that reaches the screen, through a test-only probe, to check this.
+- **Timer, no winding on:** nobody is at the camera, so a self-timer shot plays no film-advance sound. The server knows a shot is the timer's by the player's permission for that tripod. When looking through a tripod, the advance at the tripod is played for everyone but the shooter, whose game plays it.
+- **Comparison camera:** `filmcamera:brownie_camera` is the camera with `camera.shutter_brownie` (`CameraItem` takes a shutter sound). It is in the creative tab with no recipe, until the user picks a shutter.
+

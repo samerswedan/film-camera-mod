@@ -2,9 +2,11 @@ package filmcamera.item;
 
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -19,6 +21,7 @@ import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
+import filmcamera.registry.ModSounds;
 
 /**
  * The camera. Film is loaded bundle-style: click a fresh roll onto the camera in the inventory. A flash is fitted the
@@ -26,8 +29,21 @@ import filmcamera.registry.ModItems;
  * an empty cursor to take the roll out; with no roll in, the same click takes the flash off.
  */
 public class CameraItem extends Item {
+	private final Supplier<SoundEvent> shutter;
+
 	public CameraItem(Item.Properties properties) {
+		this(properties, () -> ModSounds.SHUTTER);
+	}
+
+	/** A camera with its own shutter sound (read when it plays, so after registration). */
+	public CameraItem(Item.Properties properties, Supplier<SoundEvent> shutter) {
 		super(properties);
+		this.shutter = shutter;
+	}
+
+	/** The shutter sound of the camera in {@code stack}, or the usual one if it isn't a camera. */
+	public static SoundEvent shutterSound(ItemStack stack) {
+		return stack.getItem() instanceof CameraItem camera ? camera.shutter.get() : ModSounds.SHUTTER;
 	}
 
 	public static Optional<FilmRollContents> loadedFilm(ItemStack camera) {

@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -95,6 +96,13 @@ public final class TripodService {
 		return Optional.empty();
 	}
 
+	/** Whether {@code player} holds a self-timer's permission for the tripod at {@code pos}: their next shot there is the timer's. */
+	public static boolean hasPermit(ServerPlayer player, BlockPos pos) {
+		Permit permit = PERMITS.get(player.getUUID());
+		return permit != null && permit.pos().equals(pos) && permit.dimension().equals(player.level().dimension())
+			&& player.level().getServer().getTickCount() <= permit.untilTick();
+	}
+
 	/** A timer shot was recorded: its permission is used up. */
 	public static void permitUsed(ServerPlayer player, BlockPos pos) {
 		Permit permit = PERMITS.get(player.getUUID());
@@ -126,6 +134,8 @@ public final class TripodService {
 		BlockPos pos = tripod.getBlockPos();
 		PERMITS.put(owner.getUUID(), new Permit(level.dimension(), pos, server.getTickCount() + PERMIT_TICKS));
 		java.util.List<BlockPos> light = ServerFlash.fireForTimer(level, tripod, owner);
+		// The shutter goes as the timer runs out, heard by everyone near the tripod: the sign the photo is being taken.
+		level.playSound(null, lens.x, lens.y, lens.z, CameraItem.shutterSound(tripod.camera()), SoundSource.BLOCKS, 1.0F, 1.0F);
 		if (!Platform.get().canSend(owner, TripodFirePayload.TYPE)) {
 			return;
 		}
