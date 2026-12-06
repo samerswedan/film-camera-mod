@@ -162,9 +162,9 @@ Then `tools/sounds/bitcrush.py` rounds each sample to 8 bits (10 for quiet sound
 python tools/sounds/bitcrush.py tools/sounds/clean/flash1.ogg common/src/main/resources/assets/filmcamera/sounds/camera/flash1.ogg
 ```
 
-The flash (an old flashbulb's pop and fizz) and the Brownie's winding knob couldn't be recorded, so `tools/sounds/build_sounds.py` builds them from pieces of the recordings: the trigger click of an electronic flash, and the lever clicks of the Brownie's shutter.
+The flash (an old flashbulb's pop and fizz) couldn't be recorded, so `tools/sounds/build_sounds.py` builds it from a piece of a recording: the trigger click of an electronic flash.
 
-A second shutter, recorded from a Kodak Brownie, is in the game as `filmcamera:camera.shutter_brownie` (`brownie_shutter1-5.ogg`), to compare with the current one. Play each with `/playsound filmcamera:camera.shutter player @s` and `/playsound filmcamera:camera.shutter_brownie player @s`, or shoot with the **Film Camera (Brownie Sounds)** from the creative tab: it is the camera with the Brownie's shutter and a Brownie-style winding knob (`brownie_wind1-3.ogg`), there only for comparing (it has no recipe). To use the Brownie's for the camera, point `camera.shutter` in `sounds.json` at the `brownie_shutter` files.
+A second shutter, recorded from a Kodak Brownie, is in the game as `filmcamera:camera.shutter_brownie` (`brownie_shutter1-5.ogg`), to compare with the current one. Play each with `/playsound filmcamera:camera.shutter player @s` and `/playsound filmcamera:camera.shutter_brownie player @s`, or shoot with the **Film Camera (Brownie Sounds)** from the creative tab: it is the camera with the Brownie's shutter and winding knob (`brownie_wind1-5.ogg`, recorded from the same Brownie), there only for comparing (it has no recipe). To use the Brownie's for the camera, point `camera.shutter` in `sounds.json` at the `brownie_shutter` files.
 
 ## Credits
 

@@ -114,6 +114,14 @@
       {
         "name": "filmcamera:camera/brownie_wind3",
         "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind5",
+        "volume": 0.6
       }
     ]
   }

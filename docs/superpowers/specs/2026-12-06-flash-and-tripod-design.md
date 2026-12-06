@@ -210,3 +210,7 @@ The user played the first version and asked for these changes, keeping to the ru
   - Server gametests cover a second player being refused, then allowed once the first steps away or walks off.
   - `TripodMultiplayerClientGameTest` runs a real client on a dedicated server: right-click a camera onto the tripod, right-click to look through, turn to aim (the server's aim follows), shoot, sneak away (the server lets go), then a self-timer shot at night with the flash. The photo shows the player lit by the flash.
 
+## The owner's Brownie winding recordings (2026-12-06)
+
+- Five takes of the owner's Brownie's winding knob replace the knob that was built from shutter clicks. They take 0.3 to 0.8 s once trimmed, are levelled to the SLR film advance's peak (-9 dB), and are crushed at 10 bits: at 8 bits, up to 42 % of a take came out silent. `build_sounds.py` now builds only the flash.
+
