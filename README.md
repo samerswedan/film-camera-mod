@@ -22,8 +22,10 @@ A server and its players all use the same loader.
 | Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
 | Photo Album | Book + leather (shapeless) |
+| Flash | Glass pane at top centre; iron ingot, redstone, iron ingot in the middle; iron ingot at bottom centre |
+| Tripod | Iron ingot at top centre; three sticks in the middle row; one stick in each bottom corner |
 
-Load film by picking up a roll and clicking it onto the camera in your inventory. Right-click the camera in your inventory with an empty cursor to take the roll out.
+Load film by picking up a roll and clicking it onto the camera in your inventory. Fit a flash the same way. Right-click the camera in your inventory with an empty cursor to take the flash off, then again to take the roll out.
 
 ### 2. Shoot
 
@@ -32,6 +34,21 @@ Load film by picking up a roll and clicking it onto the camera in your inventory
 - **Left-click** to take a photo.
 
 There is no preview. You find out what you got when you develop the roll.
+
+### Flash
+
+A flash runs on **glowstone dust**: click dust onto the flash (or onto a camera with a flash on it) in your inventory. Each dust is 4 flashes, and a flash holds 32. A new flash is empty.
+
+Press **G** (*Flash Mode* in Controls) while holding the camera to switch the flash between **Off**, **Auto** and **On**. Auto fires only in the dark, where the light is below 8: caves, unlit rooms and at night. The viewfinder shows the mode and the flashes left next to the focal length.
+
+When the flash fires, the area around the camera lights up for a moment, the way a torch lights it, and everyone nearby sees it. The photo is taken once the light is up, a fraction of a second after the click. The flash needs a free block (air or water) at the camera or just in front of the lens. If there isn't one, it doesn't fire and uses no glowstone.
+
+### Tripod
+
+Place a **Tripod** and right-click it holding a camera to set the camera on it. Sneak and right-click with an empty hand to take the camera back. Breaking the tripod drops the camera.
+
+- **Right-click the tripod** to look through its camera. The mouse aims it, and scrolling, left-click and the flash key work as with a camera in hand. You can't walk while you look through. **Sneak** to step away; the camera stays aimed where you left it.
+- **Self-timer:** while looking through, **right-click** to start a 10 second timer and step away. The tripod clicks each second, faster at the end, then takes the photo, so you can be in it. Right-click the tripod again to stop the timer. Stay within 48 blocks: your game takes the picture from the tripod's point of view.
 
 Hold a print in your hand to look at it like a map: with both hands if your other hand is empty. The first time you look at a new print, it develops in from blank paper.
 

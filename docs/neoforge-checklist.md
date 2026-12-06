@@ -1,7 +1,7 @@
 # NeoForge checklist
 
 Play this by hand in the NeoForge dev client before releasing the NeoForge jar. The automated tests already cover the
-server side on NeoForge (the same 48 gametests as Fabric, plus a NeoForge-only one) and that every mixin applies (`:neoforge:runClientAudit`);
+server side on NeoForge (the same 69 gametests as Fabric, plus a NeoForge-only one) and that every mixin applies (`:neoforge:runClientAudit`);
 this covers what only a person at the screen can see. Fabric's client gametests check the same things on Fabric.
 
 Start the game with `./gradlew :neoforge:runClient` and make a new creative world (cheats on). Press F2 for each
@@ -12,8 +12,8 @@ in another terminal, then join from Multiplayer.
 
 Tick each line when it looks right; write down anything that doesn't, and how it differs from Fabric.
 
-- [ ] **Creative tab.** Tools & Utilities ends with the camera, B&W film, colour film, album and darkroom table, each
-  once. → `creative-tab.png`
+- [ ] **Creative tab.** Tools & Utilities ends with the camera, flash, tripod, B&W film, colour film, album and darkroom
+  table, each once. → `creative-tab.png`
 - [ ] **Config.** `neoforge/run/config/filmcamera.json` exists after the first start, with `shotsPerRoll`,
   `shotCooldownMillis` and `maxUploadsPerMinute`. (A file check; no screenshot.)
 - [ ] **Raise the camera.** With film loaded, hold right-click: the camera comes up to the eye without the arm
@@ -48,4 +48,10 @@ Tick each line when it looks right; write down anything that doesn't, and how it
 - [ ] **Third person and another player.** From the second player, watch the first raise the camera: the first
   player holds the camera up to the eye. Photos the first player develops and frames show up for the second.
   → `third-person.png`
+- [ ] **Flash.** Fit a flash, charge it with glowstone dust, press G to cycle Off/Auto/On (the viewfinder shows it).
+  In a dark room, a shot with the flash on lights the room for a moment and comes out lit; the screen flashes white.
+  → `flash.png`
+- [ ] **Tripod.** Put a camera on a tripod: it shows on the head, aimed where you faced. Right-click to look through,
+  aim, zoom and shoot; you can't walk; sneak to leave, and the camera stays turned where you left it. Start the
+  self-timer with right-click from the view, stand in front: the photo shows you. → `tripod.png`, `tripod-view.png`
 - [ ] **Leaving.** Leave the world and join again: no errors in the log, photos still show.

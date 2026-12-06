@@ -22,7 +22,9 @@ public final class ModGameTests {
 		ShotGameTest.class,
 		DevelopGameTest.class,
 		PrintGameTest.class,
-		AlbumGameTest.class);
+		AlbumGameTest.class,
+		FlashGameTest.class,
+		TripodGameTest.class);
 
 	private ModGameTests() {
 	}

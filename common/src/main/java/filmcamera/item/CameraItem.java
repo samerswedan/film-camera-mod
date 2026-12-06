@@ -16,12 +16,15 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
+import filmcamera.flash.AttachedFlash;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 /**
- * The camera. Film is loaded bundle-style: click a fresh roll onto the camera in the inventory.
- * Right-click the camera in its slot with an empty cursor to take the roll out.
+ * The camera. Film is loaded bundle-style: click a fresh roll onto the camera in the inventory. A flash is fitted the
+ * same way, and glowstone dust clicked onto a camera with a flash charges it. Right-click the camera in its slot with
+ * an empty cursor to take the flash off, then the roll out: the flash comes first because taking it off costs
+ * nothing, while taking the film out ends the roll.
  */
 public class CameraItem extends Item {
 	public CameraItem(Item.Properties properties) {
@@ -30,6 +33,50 @@ public class CameraItem extends Item {
 
 	public static Optional<FilmRollContents> loadedFilm(ItemStack camera) {
 		return Optional.ofNullable(camera.get(ModComponents.LOADED_FILM));
+	}
+
+	public static Optional<AttachedFlash> flash(ItemStack camera) {
+		return Optional.ofNullable(camera.get(ModComponents.FLASH));
+	}
+
+	/**
+	 * Fits a flash to a camera that has none, moving the flash's charge into the camera.
+	 *
+	 * @return true if it was fitted (the caller then empties the flash stack)
+	 */
+	public static boolean fitFlash(ItemStack camera, ItemStack flash) {
+		if (flash(camera).isPresent() || !(flash.getItem() instanceof FlashItem) || flash.isEmpty()) {
+			return false;
+		}
+		camera.set(ModComponents.FLASH, AttachedFlash.fitted(FlashItem.charges(flash)));
+		flash.shrink(1);
+		return true;
+	}
+
+	/** Takes the flash off, as a flash item holding its charge, or {@link ItemStack#EMPTY} if none was fitted. */
+	public static ItemStack removeFlash(ItemStack camera) {
+		Optional<AttachedFlash> flash = flash(camera);
+		if (flash.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		camera.remove(ModComponents.FLASH);
+		ItemStack out = new ItemStack(ModItems.FLASH);
+		out.set(ModComponents.FLASH_CHARGE, flash.get().charges());
+		return out;
+	}
+
+	/** Charges the fitted flash from {@code dust}. Returns false if there is no flash or no room. */
+	public static boolean chargeFlash(ItemStack camera, ItemStack dust) {
+		Optional<AttachedFlash> flash = flash(camera);
+		if (flash.isEmpty()) {
+			return false;
+		}
+		int charged = FlashItem.charge(flash.get().charges(), dust);
+		if (charged < 0) {
+			return false;
+		}
+		camera.set(ModComponents.FLASH, flash.get().withCharges(charged));
+		return true;
 	}
 
 	/**
@@ -71,11 +118,25 @@ public class CameraItem extends Item {
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess carried) {
 		if (action == ClickAction.SECONDARY && other.isEmpty()) {
-			ItemStack out = unloadFilm(self);
+			ItemStack out = removeFlash(self);
+			if (out.isEmpty()) {
+				out = unloadFilm(self);
+			}
 			if (out.isEmpty()) {
 				return false;
 			}
 			carried.set(out);
+			return true;
+		}
+		if (action == ClickAction.PRIMARY && other.getItem() instanceof FlashItem) {
+			if (!fitFlash(self, other)) {
+				return false;
+			}
+			carried.set(other);
+			return true;
+		}
+		if (action == ClickAction.PRIMARY && chargeFlash(self, other)) {
+			carried.set(other);
 			return true;
 		}
 		if (action == ClickAction.PRIMARY && other.getItem() instanceof FilmRollItem) {
@@ -96,10 +157,13 @@ public class CameraItem extends Item {
 		Optional<FilmRollContents> film = loadedFilm(stack);
 		if (film.isEmpty()) {
 			builder.accept(Component.translatable("filmcamera.tooltip.no_film").withStyle(ChatFormatting.GRAY));
-			return;
+		} else {
+			FilmRollContents f = film.get();
+			builder.accept(Component.translatable("filmcamera.film_type." + f.type().serializedName()).withStyle(ChatFormatting.GRAY));
+			builder.accept(Component.translatable("filmcamera.tooltip.shots_left", f.shotsLeft(), f.capacity()).withStyle(ChatFormatting.GRAY));
 		}
-		FilmRollContents f = film.get();
-		builder.accept(Component.translatable("filmcamera.film_type." + f.type().serializedName()).withStyle(ChatFormatting.GRAY));
-		builder.accept(Component.translatable("filmcamera.tooltip.shots_left", f.shotsLeft(), f.capacity()).withStyle(ChatFormatting.GRAY));
+		flash(stack).ifPresent(flash -> builder.accept(Component.translatable("filmcamera.tooltip.camera_flash",
+			Component.translatable("filmcamera.flash_mode." + flash.mode().serializedName()), flash.charges(), filmcamera.flash.FlashCharge.MAX)
+			.withStyle(ChatFormatting.GRAY)));
 	}
 }

@@ -132,6 +132,11 @@ public final class NeoForgePlatform implements Platform {
 	}
 
 	@Override
+	public boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type) {
+		return player.connection != null && player.connection.hasChannel(type);
+	}
+
+	@Override
 	public void sendToTracking(Entity entity, CustomPacketPayload payload) {
 		PacketDistributor.sendToPlayersTrackingEntity(entity, payload);
 	}

@@ -38,6 +38,8 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 
 - A **camera** you raise to your eye, with a viewfinder and an 18–55 mm zoom lens
 - **Black & white** and **colour** film, 16 shots a roll
+- A **flash** that runs on glowstone dust and really lights up the scene, for caves and night shots (off, auto or on)
+- A **tripod** to look through from a fixed spot, with a **self-timer** so you can be in the photo
 - **Developing** in a cauldron of water with sulfur, or sulfur and cinnabar for colour, from the sulfur caves added in 26.2
 - A **darkroom table** that shows the roll as a contact sheet of negatives: pick a frame and print it on paper, as many times as you like
 - Prints you can hold like a map, view full-screen, hang in **item frames** and **glow item frames**, or keep in a **photo album** with captions
@@ -59,12 +61,16 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 | Colour Film (×2) | Paper, dried kelp, an iron nugget, and red, green and blue dye |
 | Darkroom Table | Paper, redstone lamp, paper across the top; three planks in the middle; a plank in each bottom corner |
 | Photo Album | Book and leather |
+| Flash | A glass pane at the top; iron ingot, redstone and iron ingot in the middle; an iron ingot at the bottom |
+| Tripod | An iron ingot at the top; three sticks across the middle; a stick in each bottom corner |
 
-Click a roll of film onto the camera in your inventory to load it. Right-click the camera with an empty cursor to take the roll out.
+Click a roll of film onto the camera in your inventory to load it, and a flash the same way. Right-click the camera with an empty cursor to take the flash off, then the roll out. Click glowstone dust onto a flash to charge it.
 
 **2. Shoot**
 
-Hold right-click to raise the camera, scroll to change the focal length, and left-click to take a photo. The counter shows how many shots are left.
+Hold right-click to raise the camera, scroll to change the focal length, and left-click to take a photo. The counter shows how many shots are left. Press G to switch the flash between off, auto and on.
+
+Set the camera on a tripod and right-click the tripod to look through it. Right-click again from the view to start the 10 second self-timer, then step into the picture.
 
 **3. Develop**
 
@@ -103,6 +109,8 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 >
 > - Film camera with a viewfinder and an 18–55 mm zoom lens
 > - Black & white and colour film, 16 shots a roll (set by the server)
+> - Flash that runs on glowstone dust and lights the scene, with off, auto and on
+> - Tripod to look through, with a 10 second self-timer
 > - Developing in sulfur, or sulfur and cinnabar, baths made from water cauldrons
 > - Darkroom table with a contact sheet of negatives for printing
 > - Prints that can be held, viewed full-screen, framed, or kept in photo albums with captions
@@ -121,3 +129,5 @@ In the order to show them. Take them in a world with good light and something wo
 5. A print held in both hands
 6. An open photo album with two captioned photos
 7. The two developer baths next to each other
+8. A camera on a tripod, and a self-timer photo with the player in it
+9. A cave shot with the flash

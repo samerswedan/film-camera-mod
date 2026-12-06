@@ -59,6 +59,11 @@ public final class FabricPlatform implements Platform {
 	}
 
 	@Override
+	public boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type) {
+		return ServerPlayNetworking.canSend(player, type);
+	}
+
+	@Override
 	public void sendToTracking(Entity entity, CustomPacketPayload payload) {
 		PlayerLookup.tracking(entity).forEach(viewer -> ServerPlayNetworking.send(viewer, payload));
 	}

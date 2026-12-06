@@ -14,6 +14,9 @@ import filmcamera.album.AlbumContents;
 import filmcamera.album.AlbumEntry;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
+import filmcamera.flash.AttachedFlash;
+import filmcamera.flash.FlashCharge;
+import filmcamera.flash.FlashMode;
 import filmcamera.photo.PhotoData;
 
 /** Minecraft codecs for the pure data types, kept here so the pure packages stay free of Minecraft imports. */
@@ -70,4 +73,24 @@ public final class ModCodecs {
 	public static final StreamCodec<ByteBuf, AlbumContents> ALBUM_STREAM =
 		ALBUM_ENTRY_STREAM.apply(ByteBufCodecs.list(AlbumContents.MAX)).map(AlbumContents::new, AlbumContents::entries);
 
+	public static final Codec<FlashMode> FLASH_MODE = Codec.STRING.comapFlatMap(
+		name -> FlashMode.find(name).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown flash mode: " + name)),
+		FlashMode::serializedName);
+	public static final StreamCodec<ByteBuf, FlashMode> FLASH_MODE_STREAM =
+		ByteBufCodecs.STRING_UTF8.map(FlashMode::bySerializedName, FlashMode::serializedName);
+
+	/** A charge outside 0 to 32 (a command, say) is pulled into range rather than rejected, so the item still loads. */
+	public static final Codec<Integer> FLASH_CHARGE = Codec.INT.xmap(FlashCharge::clamp, c -> c);
+	public static final StreamCodec<ByteBuf, Integer> FLASH_CHARGE_STREAM = ByteBufCodecs.VAR_INT.map(FlashCharge::clamp, c -> c);
+
+	public static final Codec<AttachedFlash> ATTACHED_FLASH = RecordCodecBuilder.create(i -> i.group(
+		FLASH_CHARGE.fieldOf("charges").forGetter(AttachedFlash::charges),
+		FLASH_MODE.optionalFieldOf("mode", FlashMode.AUTO).forGetter(AttachedFlash::mode)
+	).apply(i, AttachedFlash::new));
+
+	public static final StreamCodec<ByteBuf, AttachedFlash> ATTACHED_FLASH_STREAM = StreamCodec.composite(
+		FLASH_CHARGE_STREAM, AttachedFlash::charges,
+		FLASH_MODE_STREAM, AttachedFlash::mode,
+		AttachedFlash::new
+	);
 }

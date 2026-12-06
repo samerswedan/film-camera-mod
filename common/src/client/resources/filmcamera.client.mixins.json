@@ -16,6 +16,9 @@
     "MouseScrollMixin",
     "NoReequipMixin",
     "RaiseHandMixin",
+    "TripodCameraMixin",
+    "TripodInputMixin",
+    "TripodUseMixin",
     "ViewNudgeMixin"
   ],
   "injectors": {

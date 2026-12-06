@@ -16,8 +16,10 @@ import filmcamera.client.photo.PhotoScreen;
 import filmcamera.client.photo.PhotoTextures;
 import filmcamera.client.platform.ClientPlatform;
 import filmcamera.client.print.DarkroomScreen;
+import filmcamera.client.tripod.TripodRenderer;
 import filmcamera.net.ModPayloads.AlbumViewPayload;
 import filmcamera.photo.PhotoData;
+import filmcamera.registry.ModBlockEntities;
 import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
@@ -39,6 +41,7 @@ public final class FilmCameraClient {
 		RemoteCameraPoses.register();
 		ViewfinderOverlay.register();
 		platform.menuScreen(() -> ModMenus.DARKROOM, DarkroomScreen::new);
+		platform.blockEntityRenderer(() -> ModBlockEntities.TRIPOD, TripodRenderer::new);
 		platform.tint(() -> ModBlocks.BW_DEVELOPER_CAULDRON, BW_DEVELOPER_TINT);
 		platform.tint(() -> ModBlocks.COLOR_DEVELOPER_CAULDRON, COLOR_DEVELOPER_TINT);
 		// A print's icon shows its film: colour, or black and white.

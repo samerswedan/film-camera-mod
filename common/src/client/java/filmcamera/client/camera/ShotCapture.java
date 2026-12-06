@@ -9,40 +9,57 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import filmcamera.FilmCamera;
+import filmcamera.client.platform.ClientPlatform;
+import filmcamera.client.tripod.TripodView;
 import filmcamera.film.FilmRollContents;
+import filmcamera.flash.AttachedFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.net.Chunks;
 import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
+import filmcamera.net.ModPayloads.TripodFirePayload;
 import filmcamera.photo.PhotoImages;
 import filmcamera.registry.ModSounds;
-import filmcamera.client.platform.ClientPlatform;
 
 /**
  * Takes a shot: on the next frame, reads the world view back straight after the world is drawn and before the
  * HUD and viewfinder go on top (the camera is at the eye, so the hand isn't drawn either), crops the centre
  * square, scales it to 256×256 and uploads it in chunks. Nothing is hidden, so the viewfinder stays up throughout.
+ * With a flash, the shot waits until the flash's light shows (see {@link FlashShot}). A shot can be for the camera in
+ * hand or for one on a tripod, looked through or fired by its self-timer.
  */
 public final class ShotCapture {
 	private static boolean pending;
+	/** The tripod the pending shot is for, if any; read again when its upload starts. */
+	private static Optional<BlockPos> pendingTripod = Optional.empty();
+	private static boolean pendingFlash;
 
 	private ShotCapture() {
 	}
 
+	public static void register() {
+		FlashShot.register();
+		ClientPlatform.get().receive(TripodFirePayload.TYPE, ShotCapture::timerShot);
+	}
+
 	public static boolean isCapturing() {
-		return pending;
+		return pending || FlashShot.isBusy();
 	}
 
 	static void shoot(Minecraft client) {
-		if (client.player == null || isCapturing()) {
+		if (client.player == null || client.level == null || isCapturing()) {
 			return;
 		}
-		Optional<FilmRollContents> film = CameraItem.loadedFilm(client.player.getMainHandItem());
+		Optional<BlockPos> tripod = TripodView.viewingPos();
+		ItemStack camera = CameraInput.activeCamera(client);
+		Optional<FilmRollContents> film = CameraItem.loadedFilm(camera);
 		if (film.isEmpty() || film.get().isFull()) {
 			client.gui.hud.setOverlayMessage(Component.translatable(film.isEmpty() ? "filmcamera.camera.no_film" : "filmcamera.camera.roll_full"), false);
 			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 0.4F));
@@ -51,20 +68,48 @@ public final class ShotCapture {
 		if (!CameraInput.STATE.tryShoot(System.currentTimeMillis())) {
 			return;
 		}
-		CameraInput.playLocal(client, ModSounds.SHUTTER);
+		if (tripod.isEmpty()) {
+			// A tripod's shutter is heard at the tripod, played by the server for everyone.
+			CameraInput.playLocal(client, ModSounds.SHUTTER);
+		}
+		Vec3 lens = tripod.map(TripodView::lensPosition).orElse(client.player.getEyePosition());
+		Optional<AttachedFlash> flash = CameraItem.flash(camera);
+		if (flash.isPresent() && flash.get().firesAt(client.level.getMaxLocalRawBrightness(BlockPos.containing(lens)))) {
+			FlashShot.request(tripod, lit -> capture(tripod, lit));
+		} else {
+			capture(tripod, false);
+		}
+	}
+
+	/** The server says a self-timer ran out: take one frame from that tripod, once its flash (if any) shows. */
+	private static void timerShot(TripodFirePayload payload) {
+		if (pending || FlashShot.isBusy()) {
+			return;
+		}
+		FlashShot.awaitLight(payload.light(), lit -> {
+			TripodView.beginCapture(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm());
+			capture(Optional.of(payload.pos()), lit);
+		});
+	}
+
+	private static void capture(Optional<BlockPos> tripod, boolean flashed) {
 		pending = true;
+		pendingTripod = tripod;
+		pendingFlash = flashed;
 	}
 
 	/** Called once the world is drawn into the main target, before the HUD is drawn over it. */
 	public static void onWorldRendered(Minecraft client) {
 		if (!pending) {
+			FlashShot.frame(client);
 			return;
 		}
 		pending = false;
+		Optional<BlockPos> tripod = pendingTripod;
 		try {
 			Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
 				try (image) {
-					upload(image);
+					upload(image, tripod);
 				} catch (RuntimeException e) {
 					FilmCamera.LOGGER.warn("Couldn't process a shot", e);
 				}
@@ -72,12 +117,13 @@ public final class ShotCapture {
 		} catch (RuntimeException e) {
 			FilmCamera.LOGGER.warn("Couldn't capture a shot", e);
 		} finally {
-			// The frame is taken: now the shutter blink and, shortly after, the film advance.
-			CameraInput.STATE.shotTaken(CameraInput.now());
+			// The frame is taken: now the shutter blink (or the flash) and, shortly after, the film advance.
+			CameraInput.STATE.shotTaken(CameraInput.now(), pendingFlash);
+			TripodView.endCapture();
 		}
 	}
 
-	private static void upload(NativeImage frame) {
+	private static void upload(NativeImage frame, Optional<BlockPos> tripod) {
 		int size = Math.min(frame.getWidth(), frame.getHeight());
 		int[] argb = new int[PhotoImages.SIZE * PhotoImages.SIZE];
 		try (NativeImage square = new NativeImage(PhotoImages.SIZE, PhotoImages.SIZE, false)) {
@@ -94,7 +140,7 @@ public final class ShotCapture {
 		}
 		UUID shotId = UUID.randomUUID();
 		List<byte[]> parts = Chunks.split(png, Chunks.CHUNK_SIZE);
-		ClientPlatform.get().sendToServer(new ShotBeginPayload(shotId, parts.size(), png.length));
+		ClientPlatform.get().sendToServer(new ShotBeginPayload(shotId, parts.size(), png.length, tripod));
 		for (int i = 0; i < parts.size(); i++) {
 			ClientPlatform.get().sendToServer(new ShotChunkPayload(shotId, i, parts.get(i)));
 		}

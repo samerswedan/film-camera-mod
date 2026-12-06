@@ -8,10 +8,13 @@ import java.util.function.UnaryOperator;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,6 +27,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Everything the client code needs from the mod loader. One implementation per loader, found with {@link ServiceLoader}. */
 public interface ClientPlatform {
@@ -58,6 +63,13 @@ public interface ClientPlatform {
 
 	/** Adds a condition, under {@code id}, that item model definitions can test with {@code minecraft:condition}. */
 	void itemModelCondition(Identifier id, MapCodec<? extends ConditionalItemModelProperty> codec);
+
+	/** Adds a key mapping to the controls screen. Returns it, to be read with {@code consumeClick}. */
+	KeyMapping keyMapping(KeyMapping mapping);
+
+	/** Draws block entities of {@code type}, read once it is registered, with {@code provider}'s renderer. */
+	<E extends BlockEntity, S extends BlockEntityRenderState> void blockEntityRenderer(Supplier<BlockEntityType<E>> type,
+		BlockEntityRendererProvider<E, S> provider);
 
 	/** Opens {@code factory}'s screen for menus of {@code type}, read once it is registered. */
 	<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<MenuType<M>> type,

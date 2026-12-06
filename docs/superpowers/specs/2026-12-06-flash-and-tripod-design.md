@@ -1,0 +1,147 @@
+# Camera flash and tripod
+
+Design, 2026-12-06. The user asked for two features after comparing the mod with Exposure: a flash and a tripod.
+
+## The user's choices
+
+- **Flash:** a flash unit is clicked onto the camera in the inventory, the way film is loaded.
+- **Light:** a real burst of light in the world. For a moment the server puts an invisible light at the camera, and the photo is taken once the area is lit. The light fades with distance the way torch light does, and nearby players see it too.
+- **Fuel:** the flash runs on glowstone dust.
+- **Tripod:** you can look through a camera on a tripod, and there is a self-timer so the photographer can be in the photo. There is no remote shutter.
+
+Not in this design: swappable lenses, a remote shutter, and flash sounds or particles.
+
+## Flash
+
+### Items and data
+
+- **New item `filmcamera:flash`** ("Flash"), which stacks to 1.
+  - It stores its charge in the component `filmcamera:flash_charge`, a number from 0 to 32.
+  - Recipe: a glass pane on top; iron ingot, redstone, iron ingot in the middle; an iron ingot in the bottom centre. A new flash has 0 charges.
+  - Tooltip: `Charge: 12 / 32`.
+- **Charging:** click glowstone dust onto a flash, or onto a camera with a flash on it, in the inventory, the way film is loaded.
+  - Each dust gives 4 flashes.
+  - Only as much dust as fits is used, so a full flash takes no more.
+- **Camera component `filmcamera:flash`:** stores `{charges, mode}`. It is absent when no flash is fitted.
+  - The mode is `off`, `auto` or `on`. A newly fitted flash starts on `auto`.
+- **Fitting:** click a flash onto the camera. The flash item's charge moves into the camera.
+- **Taking it off:** right-click the camera with an empty cursor.
+  - The flash comes off **before** the film. Taking the flash off costs nothing. Taking the film out ends the roll.
+  - The flash comes back as an item with its charge.
+- **Camera tooltip** adds a line such as `Flash: Auto, 12 / 32`.
+
+### Mode key
+
+- A new key mapping, **Flash mode** (default `G`, in the Gameplay category), cycles off → auto → on while you hold a camera or look through a tripod.
+- The client sends `FlashModePayload`. The server changes the camera's component, so the mode is saved with the item.
+- An action-bar message confirms the new mode.
+
+### When it fires
+
+- `on`: every shot, as long as there is charge.
+- `auto`: when the light at the camera is below 8. That is the same raw brightness test that lets mobs spawn in the dark, so it fires in caves and at night.
+- A flash with no charge doesn't fire. The shot is taken as usual.
+
+### The light burst
+
+1. The client decides the flash should fire and sends `FlashPayload(tripod?)`.
+2. The server checks the camera and its charge. It finds a spot for the light: the block at the camera's eye, or failing that the block in front of the lens. The spot must be air, or water (the light is then waterlogged).
+   - If it places the light, it uses one charge and answers `FlashLitPayload(pos)`.
+   - If it can't (no charge, or no free block), it answers `FlashLitPayload(empty)` and no charge is used.
+3. The server removes the light **6 ticks** later, but only if it is still that light block. Any lights left when the server stops are removed then too.
+4. The client waits until the light block shows in its own world, then 4 rendered frames and at least 80 ms so the chunk is redrawn with the new light. Then it takes the shot as usual.
+   - If no answer comes within 1 s, or the light is already gone, it shoots straight away.
+5. The shooter's screen flashes white instead of blinking black. Everyone nearby sees the area light up for 0.3 s.
+
+The shutter sound still plays on the click. With the flash, the photo is taken a moment later: about one round trip to the server plus a few frames.
+
+### Viewfinder
+
+- Shows the flash state next to the focal length, for example `35mm  ⚡Auto 12`.
+- With no flash fitted, nothing is shown.
+
+## Tripod
+
+### The block
+
+- **New block `filmcamera:tripod`** with a block entity.
+  - Recipe: an iron ingot at top centre, three sticks across the middle row, and a stick in each bottom corner.
+  - Its model is three splayed spruce legs and a small iron head, built from vanilla textures, so the jar ships no Mojang pixels.
+  - It is not a full block, is broken by hand or axe, and drops itself and any camera on it.
+- **The block entity stores:**
+  - the camera (one item stack);
+  - its aim (yaw and pitch) and focal length;
+  - the self-timer (ticks left and who started it).
+  - It syncs to clients, and a block-entity renderer draws the camera's 3D model on the head, pointing where it aims.
+- When placed, the tripod aims the way the player faces.
+
+### Using it
+
+| Action | Result |
+|---|---|
+| Use the tripod holding a camera, with no camera on it | The camera goes onto the tripod |
+| Sneak and use with an empty hand | The camera comes back to your hand |
+| Use it in any other case, while it holds a camera | Look through it |
+| Use it while its timer runs | Cancels the timer |
+
+### Looking through
+
+- The server sends `TripodViewPayload(pos, yaw, pitch, focal)`. The client:
+  - turns the player to the tripod's aim and sets the lens to its focal length;
+  - raises the camera state, so the viewfinder, lens FOV, scroll-to-zoom and shutter all work as with a handheld camera.
+- **The view** comes from the tripod's head: a mixin at the end of `Camera.alignWithEntity` moves the eye there and makes the camera detached, so your own body is drawn. The mouse aims the view.
+- **Movement keys do nothing** while you look through (a mixin on `KeyboardInput.tick`).
+- **Leaving:** sneak to leave. You also leave if you get more than 4 blocks away, or if the tripod or its camera goes.
+- **Aim updates:** the client sends `TripodAimPayload(pos, yaw, pitch, focal)` every 4 ticks while the aim changes, and when you leave. Other players see the camera turn.
+- **Controls:** left-click shoots, with the flash if the tripod's camera has one. Right-click starts the self-timer and takes you out of the view.
+
+### Self-timer
+
+- **10 seconds**, counted on the server by the block entity.
+  - It plays a click each second, and faster in the last 2 seconds.
+  - Only one timer runs at a time.
+- **When it ends, the server:**
+  1. checks that the camera has film with room on the roll, and that whoever started the timer is online, in the same dimension and within 48 blocks. If not, it cancels the shot with an action-bar message to that player;
+  2. decides on the flash itself, using the same `auto` test, and places the light at the block above the tripod;
+  3. gives that player permission for one shot on this tripod for 5 s;
+  4. sends them `TripodFirePayload(pos, yaw, pitch, focal, light?)`.
+- **The client** takes that one frame from the tripod's head, with the tripod's aim and lens and the player's body drawn. The light handling is the same as for a handheld shot.
+  - The rendered frame shows on the player's screen for one frame. It is covered by the white flash, or by the black blink.
+
+### Shots on a tripod
+
+- `ShotBeginPayload` gains an optional tripod position.
+- The server writes the frame to the tripod's camera if:
+  - the player is within 6 blocks of it (looking through), or
+  - the player has the timer's permission for it.
+- Otherwise it writes the frame to the camera in the player's hand, as now.
+- For a tripod shot, the shutter and film-advance sounds play at the tripod.
+- The cooldown, rate limit and roll checks are unchanged.
+
+## Code layout
+
+- **Pure logic, with unit tests:**
+  - `filmcamera.flash.FlashCharge`: charging arithmetic and caps.
+  - `filmcamera.flash.FlashMode`: cycling.
+  - `filmcamera.flash.FlashDecision`: auto threshold.
+  - `filmcamera.tripod.SelfTimer`: countdown and when to click.
+- **Server:**
+  - `filmcamera.flash.ServerFlash`: places and removes the lights and handles the payloads.
+  - `filmcamera.block.TripodBlock` and `TripodBlockEntity`.
+  - `filmcamera.tripod.TripodService`: payloads and shot permission.
+  - `ServerShotHandler` resolves which camera a shot goes to.
+- **Client:**
+  - `client.camera.FlashShot`: waits for the light.
+  - `client.tripod.TripodView`: look-through and capture-only state.
+  - `client.tripod.TripodRenderer`.
+  - Mixins `TripodCameraMixin` (`Camera`) and `TripodInputMixin` (`KeyboardInput`).
+- **Platform:**
+  - `ClientPlatform.keyMapping(...)` (Fabric `KeyMappingHelper`, NeoForge `RegisterKeyMappingsEvent`).
+  - `ClientPlatform.blockEntityRenderer(...)` (Fabric `BlockEntityRendererRegistry`, NeoForge `EntityRenderersEvent.RegisterRenderers`).
+- **Tests:**
+  - Server gametests: fitting and removing the flash, charging, the light being placed and removed, the charge being used, mounting and dismounting the tripod, a tripod shot landing on the tripod's camera, and the shot permission.
+  - Fabric client gametests: screenshots of a flash shot in a dark room, and of the tripod.
+
+## Left to the builder
+
+- The exact model shapes and the text layout in the viewfinder.

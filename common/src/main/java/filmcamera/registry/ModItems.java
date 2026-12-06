@@ -15,6 +15,7 @@ import filmcamera.film.FilmType;
 import filmcamera.item.AlbumItem;
 import filmcamera.item.CameraItem;
 import filmcamera.item.FilmRollItem;
+import filmcamera.item.FlashItem;
 import filmcamera.item.FilmRollItem.Stage;
 import filmcamera.item.PhotoItem;
 import filmcamera.platform.Registrar;
@@ -33,6 +34,8 @@ public final class ModItems {
 	public static Item PHOTO;
 	public static Item ALBUM;
 	public static Item DARKROOM_TABLE;
+	public static Item FLASH;
+	public static Item TRIPOD;
 
 	public static void register(Registrar registrar) {
 		CAMERA = item(registrar, "camera", CameraItem::new, new Item.Properties().stacksTo(1));
@@ -46,11 +49,14 @@ public final class ModItems {
 		ALBUM = item(registrar, "album", AlbumItem::new, new Item.Properties().stacksTo(1));
 		DARKROOM_TABLE = item(registrar, "darkroom_table",
 			p -> new BlockItem(ModBlocks.DARKROOM_TABLE, p), new Item.Properties().useBlockDescriptionPrefix());
+		FLASH = item(registrar, "flash", FlashItem::new, new Item.Properties().stacksTo(1).component(ModComponents.FLASH_CHARGE, 0));
+		TRIPOD = item(registrar, "tripod",
+			p -> new BlockItem(ModBlocks.TRIPOD, p), new Item.Properties().useBlockDescriptionPrefix());
 	}
 
 	/** The items in the Tools & Utilities creative tab, in order. */
 	public static List<ItemLike> toolsTab() {
-		return List.of(CAMERA, BW_FILM_ROLL, COLOR_FILM_ROLL, ALBUM, DARKROOM_TABLE);
+		return List.of(CAMERA, FLASH, TRIPOD, BW_FILM_ROLL, COLOR_FILM_ROLL, ALBUM, DARKROOM_TABLE);
 	}
 
 	public static Item freshRoll(FilmType type) {

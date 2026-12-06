@@ -180,4 +180,24 @@ class CameraStateTest {
 		assertTrue(Math.abs(nudge) > 0.2 && Math.abs(nudge) < 3, "a small nudge: " + nudge);
 		assertEquals(0.0, s.advanceNudgeDegrees(CameraState.ADVANCE_DELAY_MILLIS + CameraState.ADVANCE_MILLIS), 1e-9);
 	}
+
+	@Test
+	void focalLengthSnapsToTheNearestStop() {
+		CameraState s = new CameraState();
+		s.setFocalLengthMm(36);
+		assertEquals(35, s.focalLengthMm());
+		s.setFocalLengthMm(1000);
+		assertEquals(55, s.focalLengthMm());
+		assertEquals(18, CameraState.nearestStopMm(-5));
+	}
+
+	@Test
+	void flashBlinkIsWhiteAndLonger() {
+		CameraState s = new CameraState();
+		s.shotTaken(1000, true);
+		assertTrue(s.blinkIsFlash());
+		assertTrue(s.blinkAlpha(1000 + CameraState.BLINK_MILLIS + 10) > 0, "still showing after a plain blink would end");
+		s.shotTaken(5000);
+		assertFalse(s.blinkIsFlash());
+	}
 }
