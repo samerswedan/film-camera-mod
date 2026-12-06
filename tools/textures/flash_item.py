@@ -20,21 +20,23 @@ COLOURS = {
     "b": "752802", "Y": "fdf55f", "y": "fad64a", "h": "e9b115", "k": "b26411",
 }
 
+# The reflector is a true 10 px pixel circle (4 px across at the top and bottom, the full 10 in the middle rows), centred across
+# the icon, with the bulb in its middle; the brass stand runs down from its bottom.
 ROWS = [
     "................",
-    "....ssssss......",
-    "...s222223s.....",
-    "..s22111234s....",
-    "..s21WgG334s....",
-    "..s21gGH344s....",
-    "..s23GHH445s....",
-    "..s2334445s.....",
-    "...s34455s......",
-    "....ssbbss......",
+    "......ssss......",
+    "....ss1122ss....",
+    "....s122223s....",
+    "...s122Wg334s...",
+    "...s12WWgG34s...",
+    "...s22ggGH34s...",
+    "...s233GH344s...",
+    "....s233445s....",
+    "....ss3445ss....",
+    "......ssss......",
     "......bYkb......",
-    "......bykb......",
-    ".....bbykbb.....",
-    "....bYyyhkkb....",
+    "......bYkb......",
+    "....bYyyhhkb....",
     "....bbbbbbbb....",
     "................",
 ]
