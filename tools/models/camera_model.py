@@ -3,7 +3,7 @@
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
 its icon's colours, shaped like a Kodak Brownie: a narrow, upright wooden box with brass corners, longest from front
 to back; a small brass lens barrel with the spyglass's teal glass, standing 2 px out of its front (north); a short brass
-viewfinder (2 px long) at the back of the top on the east side, where your eye meets it, with glass at both ends so its eyepiece shows
+viewfinder (1 px long) at the back of the top on the east side, where your eye meets it, with glass at both ends so its eyepiece shows
 from behind; and a brass winding knob sticking out of the west side near the back. Each visible face gets its own pixels in the 16x16 texture, the same size as the face, so nothing stretches;
 faces pressed against another box are left out. Light comes from the top left. Colours are the icon's (see
 tools/textures/camera_icon.py).
@@ -93,7 +93,7 @@ def window(x, y, w, h):
 BOXES = [
     ("body", [6, 0, 5], [10, 5, 11], {f: wood(f) for f in FACES}),
     ("lens", [7, 1.5, 3], [9, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("viewfinder", [8, 5, 9], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
+    ("viewfinder", [8, 5, 10], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
     ("knob", [5, 3, 9], [6, 4, 10], {f: brass(f) for f in FACES if f != "east"}),
 ]
 

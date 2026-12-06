@@ -154,7 +154,7 @@ The user played the first version and asked for these changes, keeping to the ru
 - **Old-style bulb flash.**
   - The item icon is a flashgun from the box-camera era seen from the front: a round polished reflector with a clear bulb, on a short brass stand. The user picked it (option B) from mock-ups that also had a single flashbulb and a side view. It uses the camera's brass and vanilla iron's silver.
   - The 3D flash sits on top of the camera at the front left. A round reflector, made from two crossed boxes, stands on the box facing forward like the lens, with a bulb in its middle. A brass shoe behind it shows where it is fixed. The user found a side-mounted flash on a long handle odd.
-  - The camera's viewfinder on top is 2 px long instead of 3, at the user's request.
+  - The camera's viewfinder on top is 1 px long instead of 3, at the user's request (shortened in two steps). Its back stays where it was, so the raise animation still brings the eyepiece onto the crosshair.
   - A camera with a flash gets its own icon (`camera_flash.png`) and 3D model (`camera_shape_flash.json`), chosen through vanilla's `minecraft:has_component` condition on `filmcamera:flash`.
 - **Film comes out first.** Right-click takes the roll out. The flash comes off only when no roll is in. This replaces the earlier ruling, because getting the film out is the common case.
 - **First-person hold.** The camera is held level: no upward tilt, and turned 20° instead of 30°. It sits further forward so all of it is on screen. `RaisePose` and `RaisePoseTest` were updated to match.
