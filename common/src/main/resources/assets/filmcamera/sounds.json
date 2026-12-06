@@ -37,7 +37,15 @@
     "subtitle": "filmcamera.subtitle.timer",
     "sounds": [
       {
-        "name": "minecraft:note/hat",
+        "name": "filmcamera:camera/timer1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/timer2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/timer3",
         "volume": 0.6
       }
     ]
@@ -46,8 +54,24 @@
     "subtitle": "filmcamera.subtitle.flash",
     "sounds": [
       {
-        "name": "minecraft:block/copper_bulb/toggle",
-        "volume": 0.8
+        "name": "filmcamera:camera/flash1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash3",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash5",
+        "volume": 0.6
       }
     ]
   },

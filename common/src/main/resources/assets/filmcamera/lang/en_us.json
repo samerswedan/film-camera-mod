@@ -41,10 +41,10 @@
   "filmcamera.flash_mode.on": "On",
   "filmcamera.flash.mode_set": "Flash: %s",
   "filmcamera.flash.none": "No flash on this camera",
-  "filmcamera.tripod.timer_started": "Self-timer: %s seconds",
+  "filmcamera.tripod.timer_started": "Self-timer started",
   "filmcamera.tripod.timer_cancelled": "Self-timer stopped",
   "filmcamera.tripod.too_far": "You were too far from the tripod",
   "key.filmcamera.flash_mode": "Flash Mode",
-  "filmcamera.subtitle.timer": "Self-timer ticks",
+  "filmcamera.subtitle.timer": "Self-timer whirs",
   "filmcamera.subtitle.flash": "Flash goes off"
 }

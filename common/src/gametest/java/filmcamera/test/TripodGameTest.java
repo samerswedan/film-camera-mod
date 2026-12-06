@@ -114,7 +114,7 @@ public class TripodGameTest {
 		BlockPos abs = helper.absolutePos(TRIPOD);
 
 		tripod.startTimer(player.getUUID());
-		for (int i = 0; i < 200 && tripod.timerRunning(); i++) {
+		for (int i = 0; i < filmcamera.tripod.SelfTimer.DURATION_TICKS && tripod.timerRunning(); i++) {
 			TripodBlockEntity.serverTick(helper.getLevel(), abs, tripod.getBlockState(), tripod);
 		}
 		helper.assertFalse(tripod.timerRunning(), "timer ran out");

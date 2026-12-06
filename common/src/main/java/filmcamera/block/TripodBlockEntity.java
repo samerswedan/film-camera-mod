@@ -10,7 +10,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
@@ -106,16 +108,32 @@ public class TripodBlockEntity extends BlockEntity {
 		changed();
 	}
 
+	/** Starts the self-timer and its clockwork whirr, which runs out as the shot is taken. */
 	public void startTimer(UUID owner) {
 		timerTicks = SelfTimer.DURATION_TICKS;
 		timerOwner = owner;
 		changed();
+		if (level != null && !level.isClientSide()) {
+			level.playSound(null, worldPosition, ModSounds.TIMER, SoundSource.BLOCKS, 1.0F, 1.0F);
+		}
 	}
 
+	/** Stops the self-timer. If it was still running, its whirr is cut off for everyone who could hear it. */
 	public void cancelTimer() {
+		if (timerTicks > 0 && level instanceof ServerLevel serverLevel) {
+			ClientboundStopSoundPacket stop = new ClientboundStopSoundPacket(ModSounds.TIMER.location(), SoundSource.BLOCKS);
+			for (ServerPlayer player : serverLevel.players()) {
+				if (player.position().closerThan(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition), WHIRR_HEARD_WITHIN)) {
+					player.connection.send(stop);
+				}
+			}
+		}
 		timerTicks = 0;
 		timerOwner = null;
 	}
+
+	/** Past this many blocks the whirr can't be heard anyway (sounds fade out by 16 blocks; a margin for movement). */
+	private static final double WHIRR_HEARD_WITHIN = 48.0;
 
 	/** Marks the tripod for saving and sends it to the clients that can see it. */
 	public void changed() {
@@ -132,8 +150,6 @@ public class TripodBlockEntity extends BlockEntity {
 		}
 		tripod.timerTicks--;
 		switch (SelfTimer.at(tripod.timerTicks)) {
-			case CLICK -> level.playSound(null, pos, ModSounds.TIMER, SoundSource.BLOCKS, 1.0F,
-				SelfTimer.clickPitch(tripod.timerTicks));
 			case FIRE -> {
 				UUID owner = tripod.timerOwner;
 				tripod.cancelTimer();
@@ -147,6 +163,7 @@ public class TripodBlockEntity extends BlockEntity {
 
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		cancelTimer();
 		if (level != null && !camera.isEmpty()) {
 			Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, camera);
 			camera = ItemStack.EMPTY;

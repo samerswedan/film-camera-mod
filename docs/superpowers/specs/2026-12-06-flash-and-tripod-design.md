@@ -97,8 +97,8 @@ The shutter sound still plays on the click. With the flash, the photo is taken a
 
 ### Self-timer
 
-- **10 seconds**, counted on the server by the block entity.
-  - It plays a click each second, and faster in the last 2 seconds.
+- **10.7 seconds**, counted on the server by the block entity. (First designed as 10 s with a click each second; changed when the owner recorded their camera's mechanical self-timer, see the last section.)
+  - It plays the recorded clockwork whirr once, as it starts; the shot comes as the whirr runs out. Stopping the timer cuts the whirr off.
   - Only one timer runs at a time.
 - **When it ends, the server:**
   1. checks that the camera has film with room on the roll, and that whoever started the timer is online, in the same dimension and within 48 blocks. If not, it cancels the shot with an action-bar message to that player;
@@ -171,4 +171,14 @@ The user played the first version and asked for these changes, keeping to the ru
   - `filmcamera:camera.timer` is the self-timer's click; the server raises its pitch near the end.
   - `filmcamera:camera.flash` plays at the camera when a flash fires.
   - Until the recordings exist, `sounds.json` points them at vanilla sounds by name (note block hi-hat, copper bulb toggle), so the jar ships no Mojang audio.
+
+## The owner's recordings (2026-12-06)
+
+- **Self-timer:** three runs of the owner's SLR's mechanical self-timer: the lever press, the clockwork whirr, and the shutter release.
+  - Measured from press to release, the runs are 10.7 to 11.05 s. Each take is cut to exactly 10.7 s from the press, dropping the release, because the mod's own shutter plays when the photo is taken.
+  - The self-timer is now 214 ticks (10.7 s) and plays one take once as it starts, so the shot comes as the whirr ends. Stopping the timer, or breaking the tripod, sends a stop-sound for `camera.timer` to players within 48 blocks.
+  - The press is turned down so it peaks no louder than the shutter, and the whirr sits well under it (about -36 dB).
+- **Flash:** one 60 s file with nine flashes, each a pop followed by a recharge whine of about two seconds. Each take is the pop plus 0.75 s of the whine, fading out over its last 0.35 s, levelled by the pop (peak -6 dB). Five clean takes are used. One take had a stray noise and was left out.
+- **Kodak Brownie shutter:** five takes, added as `camera.shutter_brownie` next to the SLR shutter, for the owner to compare.
+- **Processing:** all of these go through `tools/sounds/minecraftify.py`: the same clean-up and vanilla-style tone as the original takes, with options added for exact or capped lengths, levelling by peak, and turning down a loud start.
 

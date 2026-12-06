@@ -1,36 +1,23 @@
 package filmcamera.tripod;
 
 /**
- * The tripod's self-timer: {@link #DURATION_TICKS} ticks, a click each second and faster clicks over the last two
- * seconds, then the shot. Pure Java: no Minecraft imports.
+ * The tripod's self-timer: {@link #DURATION_TICKS} ticks, the length of the recorded clockwork whirr from the lever press
+ * to where the shutter is released, so the shot comes as the whirr ends. The whirr plays once when the timer starts.
+ * Pure Java: no Minecraft imports.
  */
 public final class SelfTimer {
-	public static final int DURATION_TICKS = 200;
-	private static final int FAST_FROM = 40;
-	private static final int SLOW_EVERY = 20;
-	private static final int FAST_EVERY = 5;
+	/** 10.7 s: the owner's camera's mechanical self-timer, press to release (sounds/camera/timer1-3.ogg). */
+	public static final int DURATION_TICKS = 214;
 
 	public enum Event {
-		NONE, CLICK, FIRE
+		NONE, FIRE
 	}
 
 	private SelfTimer() {
 	}
 
-	/**
-	 * What happens on the tick that leaves {@code ticksLeft} ticks: the shot at 0, a click on each whole second, and
-	 * every quarter-second in the last two.
-	 */
+	/** What happens on the tick that leaves {@code ticksLeft} ticks: the shot at 0, nothing before. */
 	public static Event at(int ticksLeft) {
-		if (ticksLeft <= 0) {
-			return Event.FIRE;
-		}
-		int every = ticksLeft <= FAST_FROM ? FAST_EVERY : SLOW_EVERY;
-		return ticksLeft % every == 0 ? Event.CLICK : Event.NONE;
-	}
-
-	/** The pitch of a click: rising over the last two seconds. */
-	public static float clickPitch(int ticksLeft) {
-		return ticksLeft <= FAST_FROM ? 1.5F + 0.5F * (FAST_FROM - ticksLeft) / FAST_FROM : 1.2F;
+		return ticksLeft <= 0 ? Event.FIRE : Event.NONE;
 	}
 }

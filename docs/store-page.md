@@ -70,7 +70,7 @@ Click a roll of film onto the camera in your inventory to load it, and a flash t
 
 Hold right-click to raise the camera, scroll to change the focal length, and left-click to take a photo. The counter shows how many shots are left. Press G to switch the flash between off, auto and on.
 
-Set the camera on a tripod and right-click the tripod to look through it. Right-click again from the view to start the 10 second self-timer, then step into the picture.
+Set the camera on a tripod and right-click the tripod to look through it. Right-click again from the view to start the clockwork self-timer, then step into the picture before it runs out.
 
 **3. Develop**
 
@@ -110,7 +110,7 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 > - Film camera with a viewfinder and an 18–55 mm zoom lens
 > - Black & white and colour film, 16 shots a roll (set by the server)
 > - Flash that runs on glowstone dust and lights the scene, with off, auto and on
-> - Tripod to look through, with a 10 second self-timer
+> - Tripod to look through, with a clockwork self-timer
 > - Developing in sulfur, or sulfur and cinnabar, baths made from water cauldrons
 > - Darkroom table with a contact sheet of negatives for printing
 > - Prints that can be held, viewed full-screen, framed, or kept in photo albums with captions

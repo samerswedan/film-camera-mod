@@ -51,7 +51,7 @@ public final class TripodService {
 		Platform.get().receive(TripodTimerPayload.TYPE, (payload, player) -> nearbyTripod(player, payload.pos()).ifPresent(tripod -> {
 			if (!tripod.timerRunning()) {
 				tripod.startTimer(player.getUUID());
-				player.sendOverlayMessage(Component.translatable("filmcamera.tripod.timer_started", SelfTimer.DURATION_TICKS / 20));
+				player.sendOverlayMessage(Component.translatable("filmcamera.tripod.timer_started"));
 			}
 		}));
 		Platform.get().onPlayerLeft(left -> PERMITS.remove(left.getUUID()));
