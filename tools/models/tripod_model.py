@@ -2,8 +2,8 @@
 (textures/block/tripod.png) and its flat inventory icon (textures/item/tripod.png).
 
 Made the way vanilla makes its small blocks (brewing stand, lectern, lantern): whole-pixel boxes and one small texture of its own with every face given its own
-pixels. Three 2 px spruce-coloured legs splay out from under a brass collar, which matches the camera's brass, and a
-dark iron head plate that the camera stands on. The legs are spread evenly, 120 degrees apart, each tilted 22.5 degrees
+pixels. Three thin (1 px) spruce-coloured legs splay out from under a brass collar, which matches the camera's brass, and a
+dark iron head plate the size of the camera's base, which the camera stands on. The legs are spread evenly, 120 degrees apart, each tilted 22.5 degrees
 outward (vanilla's tilt step) and turned about the upright axis with 26.x's per-element x/y/z rotation, since one-axis
 tilts alone can't spread three legs evenly. Lit from the top left like vanilla textures; all pixels are drawn here.
 Rerunning this overwrites hand edits.
@@ -31,53 +31,42 @@ def texture():
     def px(x, y, c):
         im.putpixel((x, y), rgb(c))
 
-    # Leg side, u 0-2, v 0-13: a spruce pole, its left column lit, with a few darker streaks of grain and a dark foot.
-    for y in range(13):
-        for x in (0, 1):
-            shade = 1 if x == 0 else 2
-            if (y * 3 + x * 5) % 7 == 0:
-                shade += 1                                              # grain
-            if y == 12:
-                shade = 4                                               # the foot, worn dark
-            px(x, y, WOOD[shade])
-    # Leg ends, u 2-4, v 0-2: the cut end of the pole.
-    for y in (0, 1):
-        for x in (2, 3):
-            px(x, y, WOOD[0] if (x, y) == (2, 0) else WOOD[2])
-    # Collar sides, u 4-8, v 0-2: brass, lit along the top.
-    for y in (0, 1):
-        for x in range(4, 8):
-            px(x, y, BRASS[2] if y == 0 else BRASS[3])
-    px(4, 0, BRASS[1])
-    px(7, 1, BRASS[4])
-    # Collar top and bottom, u 4-8, v 2-6.
-    for y in range(2, 6):
-        for x in range(4, 8):
-            edge = x in (4, 7) or y in (2, 5)
-            px(x, y, (BRASS[2] if x + y < 9 else BRASS[4]) if edge else BRASS[3])
-    # Head top, u 8-14, v 0-6: dark iron with a bevelled edge, lit top left, and a brass screw in the middle where the
-    # camera is fixed.
-    for y in range(6):
-        for x in range(8, 14):
+    # Leg side, u 0-1, v 0-14: a thin spruce pole with a few darker streaks of grain and a dark foot. (The game shades
+    # each side of a box by itself, so one column serves all four sides.)
+    for y in range(14):
+        shade = 1
+        if y % 4 == 2:
+            shade = 2                                                   # grain
+        if y == 13:
+            shade = 4                                                   # the foot, worn dark
+        px(0, y, WOOD[shade])
+    # Leg end, u 2-3, v 0-1: the cut end of the pole.
+    px(2, 0, WOOD[0])
+    # Collar sides, u 4-6, v 0-2: brass, lit along the top.
+    for x in (4, 5):
+        px(x, 0, BRASS[2] if x == 4 else BRASS[3])
+        px(x, 1, BRASS[3] if x == 4 else BRASS[4])
+    # Collar top and bottom, u 4-6, v 2-4.
+    px(4, 2, BRASS[2])
+    px(5, 2, BRASS[3])
+    px(4, 3, BRASS[3])
+    px(5, 3, BRASS[4])
+    # Head top, u 8-12, v 0-4: dark iron with an edge lit top left, and a brass screw where the camera is fixed.
+    for y in range(4):
+        for x in range(8, 12):
             lx, ly = x - 8, y
-            if lx == 0 or ly == 0:
-                c = IRON[0]
-            elif lx == 5 or ly == 5:
-                c = IRON[3]
-            else:
-                c = IRON[1] if (lx + ly) % 4 else IRON[2]
+            c = IRON[0] if lx == 0 or ly == 0 else IRON[3] if lx == 3 or ly == 3 else IRON[1]
             px(x, y, c)
-    px(10, 2, BRASS[2])
-    px(11, 2, BRASS[3])
-    px(10, 3, BRASS[3])
-    px(11, 3, BRASS[4])
-    # Head sides, u 8-14, v 6-8: a light top edge over a darker band.
-    for x in range(8, 14):
-        px(x, 6, IRON[1])
-        px(x, 7, IRON[3])
-    # Head bottom, u 8-14, v 8-14: plain dark iron.
-    for y in range(8, 14):
-        for x in range(8, 14):
+    px(9, 1, BRASS[2])
+    px(10, 1, BRASS[3])
+    px(9, 2, BRASS[3])
+    px(10, 2, BRASS[4])
+    # Head sides, u 8-12, v 6-7: a lit edge.
+    for x in range(8, 12):
+        px(x, 6, IRON[1] if x < 11 else IRON[2])
+    # Head bottom, u 8-12, v 8-12: plain dark iron.
+    for y in range(8, 12):
+        for x in range(8, 12):
             px(x, y, IRON[3] if (x + y) % 3 else IRON[4])
     return im
 
@@ -89,21 +78,22 @@ def faces(uv_side, uv_end, sides=("north", "east", "south", "west"), ends=("up",
 
 
 def model():
-    leg = faces([0, 0, 2, 13], [2, 0, 4, 2])
+    leg = faces([0, 0, 1, 14], [2, 0, 3, 1])
     elements = []
-    # Three legs, evenly spread like a real tripod's: each hangs from under the collar, 1 px out from the middle,
-    # is tilted 22.5 degrees outward about x, then turned to 0, 120 or 240 degrees about the tripod's upright axis.
-    # Both turns are about the point under the collar's middle, so the legs stay evenly spaced around it. The tops end
-    # flush with the collar's underside, so no leg shows through the brass.
+    # Three thin legs, evenly spread like a real tripod's: each hangs from under the collar, half a pixel out from the
+    # middle, is tilted 22.5 degrees outward about x, then turned to 0, 120 or 240 degrees about the tripod's upright
+    # axis. Both turns are about the point under the collar's middle, so the legs stay evenly spaced around it. The
+    # tops end flush with the collar's underside, so no leg shows through the brass.
     for i, turn in enumerate((0, 120, 240)):
-        elements.append({"name": f"leg{i}", "from": [7, -2, 8], "to": [9, 11, 10],
-                         "rotation": {"origin": [8, 11, 8], "x": -22.5, "y": turn, "z": 0}, "faces": leg})
+        elements.append({"name": f"leg{i}", "from": [7.5, -2, 8], "to": [8.5, 12, 9],
+                         "rotation": {"origin": [8, 12, 8], "x": -22.5, "y": turn, "z": 0}, "faces": leg})
     elements += [
-        {"name": "collar", "from": [6, 11, 6], "to": [10, 13, 10], "faces": faces([4, 0, 8, 2], [4, 2, 8, 6])},
-        {"name": "head", "from": [5, 13, 5], "to": [11, 15, 11],
-         "faces": {**{f: {"uv": [8, 6, 14, 8], "texture": "#tripod"} for f in ("north", "east", "south", "west")},
-                   "up": {"uv": [8, 0, 14, 6], "texture": "#tripod"},
-                   "down": {"uv": [8, 8, 14, 14], "texture": "#tripod"}}},
+        {"name": "collar", "from": [7, 12, 7], "to": [9, 14, 9], "faces": faces([4, 0, 6, 2], [4, 2, 6, 4])},
+        # The head is the size of the camera's base (4 px across), so the camera covers it.
+        {"name": "head", "from": [6, 14, 6], "to": [10, 15, 10],
+         "faces": {**{f: {"uv": [8, 6, 12, 7], "texture": "#tripod"} for f in ("north", "east", "south", "west")},
+                   "up": {"uv": [8, 0, 12, 4], "texture": "#tripod"},
+                   "down": {"uv": [8, 8, 12, 12], "texture": "#tripod"}}},
     ]
     return {
         "credit": "Generated by tools/models/tripod_model.py",
@@ -123,16 +113,15 @@ def icon():
             im.putpixel((x, y), rgb(c))
             filled[(x, y)] = outline
 
-    # Legs first, so the collar and head sit over their tops: the outer two step out one pixel every two rows, the
-    # middle one, facing you, is two pixels wide and straight.
+    # Legs first, so the collar and head sit over their tops: three thin legs from under the collar, the middle one,
+    # facing you, straight down, the outer two stepping out one pixel every two rows. Everything is centred on x = 7.
     for i, y in enumerate(range(7, 15)):
         px(6 - (i + 1) // 2, y, WOOD[1], WOOD[5])
-        px(9 + (i + 1) // 2, y, WOOD[2], WOOD[5])
+        px(8 + (i + 1) // 2, y, WOOD[2], WOOD[5])
         px(7, y, WOOD[1], WOOD[5])
-        px(8, y, WOOD[2], WOOD[5])
-    for x in range(5, 11):                                              # brass collar
+    for x in (6, 7, 8):                                                 # brass collar
         px(x, 6, BRASS[2] if x < 8 else BRASS[3], BRASS[5])
-    for x in range(3, 13):                                              # iron head plate
+    for x in range(5, 10):                                              # iron head plate, the camera's size
         px(x, 4, IRON[0], IRON[5])
         px(x, 5, IRON[2], IRON[5])
     # Outline: every empty pixel next to a filled one takes the darkest shade of that neighbour's material.

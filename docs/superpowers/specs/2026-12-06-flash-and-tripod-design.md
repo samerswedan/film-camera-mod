@@ -163,8 +163,8 @@ The user played the first version and asked for these changes, keeping to the ru
 
 - **Tripod look.** The user found the first tripod un-vanilla: thin 1.5 px legs at free angles, wearing textures borrowed from logs and blackstone. It is rebuilt the way vanilla builds its small blocks (brewing stand, lectern, lantern):
   - whole-pixel boxes;
-  - three 2 px legs, evenly spread 120° apart. Each is tilted 22.5° outward, then turned about the upright axis using 26.x's per-element x/y/z rotation; one-axis tilts alone left the feet in a squashed triangle. Their tops end flush with the collar's underside, so none shows through the brass;
-  - a brass collar matching the camera, and a dark iron head with a brass screw where the camera stands;
+  - three thin (1 px) legs, evenly spread 120° apart. Each is tilted 22.5° outward, then turned about the upright axis using 26.x's per-element x/y/z rotation; one-axis tilts alone left the feet in a squashed triangle. Their tops end flush with the collar's underside, so none shows through the brass;
+  - a small brass collar matching the camera, and a dark iron head with a brass screw where the camera stands. The head is 4 × 4 px, the size of the camera's base, so the camera covers it;
   - one small texture of its own (`textures/block/tripod.png`).
   - Like the brewing stand, it now has a flat inventory icon (`textures/item/tripod.png`) instead of the 3D block. All of it comes from `tools/models/tripod_model.py`.
 - **Sound events for the owner's recordings.**
