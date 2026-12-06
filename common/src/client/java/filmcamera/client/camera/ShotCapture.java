@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 import filmcamera.FilmCamera;
 import filmcamera.client.platform.ClientPlatform;
+import filmcamera.client.tripod.TimerTarget;
 import filmcamera.client.tripod.TripodView;
 import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
@@ -39,10 +40,14 @@ public final class ShotCapture {
 	/** The tripod the pending shot is for, if any; read again when its upload starts. */
 	private static Optional<BlockPos> pendingTripod = Optional.empty();
 	private static boolean pendingFlash;
-	/** For client gametests only: given the frame that goes to the screen just after a self-timer shot. */
-	public static java.util.function.Consumer<NativeImage> timerFrameProbeForTests;
-	/** The pending shot is a self-timer's, taken from a tripod while the player may be anywhere near it. */
-	private static boolean pendingTimer;
+	/** A self-timer's shot waiting for the end of the frame: the tripod and how it was aimed, and whether its flash fired. */
+	private record TimerShot(BlockPos pos, float yaw, float pitch, int focalMm, boolean lit) {
+	}
+
+	private static TimerShot pendingTimerShot;
+
+	/** How many frames meant for the screen were drawn from a tripod's self-timer pose. Must stay 0; client gametests check. */
+	public static int tripodFramesShownForTests;
 
 	private ShotCapture() {
 	}
@@ -53,7 +58,7 @@ public final class ShotCapture {
 	}
 
 	public static boolean isCapturing() {
-		return pending || FlashShot.isBusy();
+		return pending || pendingTimerShot != null || FlashShot.isBusy();
 	}
 
 	static void shoot(Minecraft client) {
@@ -86,25 +91,30 @@ public final class ShotCapture {
 
 	/** The server says a self-timer ran out: take one frame from that tripod, once its flash (if any) shows. */
 	private static void timerShot(TripodFirePayload payload) {
-		if (pending || FlashShot.isBusy()) {
+		if (isCapturing()) {
 			return;
 		}
-		FlashShot.awaitLight(payload.lights(), lit -> {
-			TripodView.beginCapture(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm());
-			capture(Optional.of(payload.pos()), lit);
-			pendingTimer = true;
-		});
+		FlashShot.awaitLight(payload.lights(), lit ->
+			pendingTimerShot = new TimerShot(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm(), lit));
 	}
 
 	private static void capture(Optional<BlockPos> tripod, boolean flashed) {
 		pending = true;
 		pendingTripod = tripod;
 		pendingFlash = flashed;
-		pendingTimer = false;
 	}
 
 	/** Called once the world is drawn into the main target, before the HUD is drawn over it. */
 	public static void onWorldRendered(Minecraft client) {
+		if (TripodView.isCapturing()) {
+			tripodFramesShownForTests++;
+		}
+		TimerShot timerShot = pendingTimerShot;
+		if (timerShot != null) {
+			pendingTimerShot = null;
+			takeTimerShot(client, timerShot);
+			return;
+		}
 		if (!pending) {
 			FlashShot.frame(client);
 			return;
@@ -122,39 +132,67 @@ public final class ShotCapture {
 		} catch (RuntimeException e) {
 			FilmCamera.LOGGER.warn("Couldn't capture a shot", e);
 		} finally {
+			// The frame is taken: now the shutter blink (or the flash) and, shortly after, the film advance.
+			CameraInput.STATE.shotTaken(CameraInput.now(), pendingFlash);
+		}
+	}
+
+	/**
+	 * Takes a self-timer's frame, if one is due, inside the normal frame once the player's own view is drawn: the world
+	 * is drawn again from the tripod, into an off-screen frame buffer ({@link TimerTarget}) the player never sees, and
+	 * read back for the photo. Then the camera and the snapshot of what to draw are put back to the player's view for
+	 * the rest of the frame (the HUD, post effects). Like vanilla's panorama screenshots, which draw several views in
+	 * one frame.
+	 */
+	private static void takeTimerShot(Minecraft client, TimerShot shot) {
+		var renderer = client.gameRenderer;
+		TripodView.beginCapture(shot.pos(), shot.yaw(), shot.pitch(), shot.focalMm());
+		try {
+			renderer.update(client.getDeltaTracker());
+			renderer.extract(client.getDeltaTracker(), true);
+			updateGlobalSettings(renderer);
+			var target = TimerTarget.begin(renderer.mainRenderTarget());
+			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
+				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
+			renderer.renderLevel();
+			Optional<BlockPos> tripod = Optional.of(shot.pos());
+			Screenshot.takeScreenshot(target, image -> {
+				try (image) {
+					upload(image, tripod);
+				} catch (RuntimeException e) {
+					FilmCamera.LOGGER.warn("Couldn't process a self-timer shot", e);
+				}
+			});
+		} catch (RuntimeException e) {
+			FilmCamera.LOGGER.warn("Couldn't take a self-timer shot", e);
+		} finally {
+			TimerTarget.end();
 			TripodView.endCapture();
-			if (pendingTimer) {
-				// The player wasn't looking through the camera: no blink, no winding on. And the frame just drawn was
-				// the tripod's view, so draw the player's own over it before it reaches the screen.
-				pendingTimer = false;
-				redrawPlayersView(client);
-			} else {
-				// The frame is taken: now the shutter blink (or the flash) and, shortly after, the film advance.
-				CameraInput.STATE.shotTaken(CameraInput.now(), pendingFlash);
+			try {
+				renderer.update(client.getDeltaTracker());
+				renderer.extract(client.getDeltaTracker(), true);
+				updateGlobalSettings(renderer);
+			} catch (RuntimeException e) {
+				FilmCamera.LOGGER.warn("Couldn't restore the view after a self-timer shot", e);
 			}
 		}
 	}
 
 	/**
-	 * Draws the world again from the player's own eyes, over the self-timer's frame, the way vanilla's panorama
-	 * screenshots draw the world several times in one frame: work out the camera, take a fresh snapshot of what to draw,
-	 * clear the frame and draw it. The screenshot above has already been queued, so it keeps the tripod's view.
+	 * Sets the shaders' global settings from the current snapshot, as GameRenderer.render does at the start of a frame.
+	 * They hold the camera's position, which the world is drawn relative to.
 	 */
-	private static void redrawPlayersView(Minecraft client) {
-		try {
-			var renderer = client.gameRenderer;
-			renderer.update(client.getDeltaTracker());
-			renderer.extract(client.getDeltaTracker(), true);
-			var target = renderer.mainRenderTarget();
-			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
-				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
-			renderer.renderLevel();
-			if (timerFrameProbeForTests != null) {
-				Screenshot.takeScreenshot(target, timerFrameProbeForTests);
-			}
-		} catch (RuntimeException e) {
-			FilmCamera.LOGGER.warn("Couldn't redraw the view after a self-timer shot", e);
-		}
+	private static void updateGlobalSettings(net.minecraft.client.renderer.GameRenderer renderer) {
+		var state = renderer.gameRenderState();
+		((filmcamera.mixin.client.GlobalSettingsAccessor) renderer).filmcamera$globalSettings().update(
+			state.windowRenderState.width,
+			state.windowRenderState.height,
+			state.optionsRenderState.glintStrength,
+			state.shouldRenderLevel ? state.levelRenderState.gameTime : 0L,
+			state.shouldRenderLevel ? state.levelRenderState.worldPartialTicks : 0.0F,
+			state.optionsRenderState.menuBackgroundBlurriness,
+			state.levelRenderState.cameraRenderState.pos,
+			state.optionsRenderState.textureFiltering == net.minecraft.client.TextureFilteringMethod.RGSS);
 	}
 
 	private static void upload(NativeImage frame, Optional<BlockPos> tripod) {

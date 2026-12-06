@@ -214,3 +214,15 @@ The user played the first version and asked for these changes, keeping to the ru
 
 - Five takes of the owner's Brownie's winding knob replace the knob that was built from shutter clicks. They take 0.3 to 0.8 s once trimmed, are levelled to the SLR film advance's peak (-9 dB), and are crushed at 10 bits: at 8 bits, up to 42 % of a take came out silent. `build_sounds.py` now builds only the flash.
 
+## The self-timer frame glitch, fixed properly (2026-12-06)
+
+- **Cause.** `GameRenderer.render` sets the shaders' global settings, including the camera position the world is drawn relative to, once at the start of the frame. The earlier fix drew the self-timer's frame on screen and then redrew the player's view over it. That redraw ran with the global settings still at the tripod, so for one frame the world showed shifted: the glitch the user saw. The test's probe of that frame didn't show it.
+- **Fix.** Nothing from the tripod is drawn on screen any more. After the player's own view is drawn in the normal frame:
+  1. the tripod's pose is set, and the camera and snapshot are recomputed;
+  2. the global settings are set for the tripod (through `GlobalSettingsAccessor`);
+  3. the world is drawn into an off-screen `TimerTarget`. While it is drawn, `GameRenderer.mainRenderTarget()` and the sky's stored target are redirected to it (`TimerTargetMixin`, `TimerSkyMixin`);
+  4. the photo is read back from it;
+  5. the camera, snapshot and global settings are put back for the rest of the frame.
+- **Tried and dropped:** drawing after the frame was presented (hooked on `FrontendGpuSurface.present`; `runTick`'s body is wrapped by another mod, so no injector can reach inside it). The image came out wrong for the same global-settings reason.
+- **Tests.** The client gametests count frames meant for the screen that were drawn from a tripod, which must stay 0, and check the photo is the tripod's view with the player in it, both in singleplayer and on a dedicated server.
+

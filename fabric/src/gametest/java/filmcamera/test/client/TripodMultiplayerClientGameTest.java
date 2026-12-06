@@ -114,10 +114,13 @@ public class TripodMultiplayerClientGameTest implements FabricClientGameTest {
 				double ax = TRIPOD.getX() + 0.5 - Math.sin(Math.toRadians(aim)) * 3;
 				double az = TRIPOD.getZ() + 0.5 + Math.cos(Math.toRadians(aim)) * 3;
 				server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.2f -60 %.2f %.1f 0", ax, az, aim + 180));
+				int shownBefore = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.tripodFramesShownForTests);
 				for (int i = 0; i < 30 && server.computeOnServer(s -> tripod(s).timerRunning()); i++) {
 					ctx.waitTicks(10);
 				}
 				ctx.waitTicks(60);
+				int shown = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.tripodFramesShownForTests) - shownBefore;
+				check(shown == 0, "no frame drawn from the tripod reached the screen: " + shown);
 				List<UUID> frames = server.computeOnServer(TripodMultiplayerClientGameTest::frames);
 				check(frames.size() == 2, "the self-timer's shot reached the dedicated server: " + frames.size());
 				int charges = server.computeOnServer(s -> CameraItem.flash(tripod(s).camera()).orElseThrow().charges());

@@ -161,23 +161,14 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			check(!ctx.computeOnClient(mc -> TripodView.isViewing()), "right-click starts the timer and steps away");
 			check(server.computeOnServer(s -> tripod(s).timerRunning()), "timer running");
-			// Keep the frame that goes to the screen just after the timer's shot: it must be the player's own view, not
-			// the tripod's (from the tripod, the player stands in the middle of the picture).
-			ctx.runOnClient(mc -> filmcamera.client.camera.ShotCapture.timerFrameProbeForTests = image -> {
-				try (image) {
-					java.nio.file.Files.createDirectories(Path.of("screenshots"));
-					image.writeToFile(Path.of("screenshots/flash_tripod_frame_after_timer_shot.png"));
-				} catch (IOException e) {
-					throw new UncheckedIOException(e);
-				}
-			});
+			int shownBefore = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.tripodFramesShownForTests);
 			server.runCommand("tp @a 20.5 -60 -4 0 0");
 			for (int i = 0; i < 26 && server.computeOnServer(s -> tripod(s).timerRunning()); i++) {
 				ctx.waitTicks(10);
 			}
 			ctx.waitTicks(40);
-			ctx.runOnClient(mc -> filmcamera.client.camera.ShotCapture.timerFrameProbeForTests = null);
-			check(Files.exists(Path.of("screenshots/flash_tripod_frame_after_timer_shot.png")), "the frame after the timer's shot was kept");
+			int shown = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.tripodFramesShownForTests) - shownBefore;
+			check(shown == 0, "no frame drawn from the tripod reached the screen: " + shown);
 			List<UUID> frames = server.computeOnServer(FlashAndTripodClientGameTest::frames);
 			check(frames.size() == 2, "the self-timer took a frame: " + frames.size());
 			copyRaw(server, frames.get(1), "screenshots/flash_tripod_raw_self_timer.png");
