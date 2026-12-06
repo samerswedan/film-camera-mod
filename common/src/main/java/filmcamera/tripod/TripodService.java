@@ -21,6 +21,7 @@ import filmcamera.flash.ServerFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.net.ModPayloads.TripodAimPayload;
 import filmcamera.net.ModPayloads.TripodFirePayload;
+import filmcamera.net.ModPayloads.TripodLeavePayload;
 import filmcamera.net.ModPayloads.TripodTimerPayload;
 import filmcamera.net.ModPayloads.TripodViewPayload;
 import filmcamera.platform.Platform;
@@ -43,6 +44,15 @@ public final class TripodService {
 
 	private static final Map<UUID, Permit> PERMITS = new HashMap<>();
 
+	/** A tripod, wherever it is: its dimension and position. */
+	private record TripodKey(ResourceKey<Level> dimension, BlockPos pos) {
+	}
+
+	/** Who is looking through each tripod. One player per tripod, and one tripod per player. */
+	private static final Map<TripodKey, UUID> VIEWERS = new HashMap<>();
+	/** How often, in ticks, viewers who walked off, left or lost the camera are let go of. */
+	private static final int PRUNE_TICKS = 10;
+
 	private TripodService() {
 	}
 
@@ -55,15 +65,70 @@ public final class TripodService {
 				player.sendOverlayMessage(Component.translatable("filmcamera.tripod.timer_started"));
 			}
 		}));
-		Platform.get().onPlayerLeft(left -> PERMITS.remove(left.getUUID()));
+		Platform.get().receive(TripodLeavePayload.TYPE, (payload, player) -> release(player, payload.pos()));
+		Platform.get().onServerTickEnd(server -> {
+			if (server.getTickCount() % PRUNE_TICKS == 0) {
+				VIEWERS.entrySet().removeIf(entry -> !stillViewing(server, entry.getKey(), entry.getValue()));
+			}
+		});
+		Platform.get().onPlayerLeft(left -> {
+			PERMITS.remove(left.getUUID());
+			VIEWERS.values().removeIf(left.getUUID()::equals);
+		});
+		Platform.get().onServerStopping(server -> VIEWERS.clear());
 	}
 
-	/** Lets {@code player} look through the tripod's camera, starting from its aim and lens. */
+	/**
+	 * Lets {@code player} look through the tripod's camera, starting from its aim and lens, unless someone else is
+	 * already looking through it.
+	 */
 	public static void startViewing(ServerPlayer player, TripodBlockEntity tripod) {
 		if (!Platform.get().canSend(player, TripodViewPayload.TYPE)) {
 			return;
 		}
+		if (!tryClaim(player, tripod)) {
+			player.sendOverlayMessage(Component.translatable("filmcamera.tripod.in_use"));
+			return;
+		}
 		Platform.get().send(player, new TripodViewPayload(tripod.getBlockPos(), tripod.yaw(), tripod.pitch(), tripod.focalMm()));
+	}
+
+	/**
+	 * Makes {@code player} the one looking through the tripod, if nobody else is (a viewer who has walked off, left or
+	 * lost the camera doesn't count). A player looks through one tripod at a time.
+	 *
+	 * @return whether the player is now its viewer
+	 */
+	public static boolean tryClaim(ServerPlayer player, TripodBlockEntity tripod) {
+		TripodKey key = new TripodKey(player.level().dimension(), tripod.getBlockPos().immutable());
+		UUID current = VIEWERS.get(key);
+		if (current != null && !current.equals(player.getUUID()) && stillViewing(player.level().getServer(), key, current)) {
+			return false;
+		}
+		VIEWERS.values().removeIf(player.getUUID()::equals);
+		VIEWERS.put(key, player.getUUID());
+		return true;
+	}
+
+	/** {@code player} stopped looking through the tripod at {@code pos}. */
+	public static void release(ServerPlayer player, BlockPos pos) {
+		VIEWERS.remove(new TripodKey(player.level().dimension(), pos), player.getUUID());
+	}
+
+	/** Whether {@code player} is the one looking through the tripod at {@code pos}. */
+	public static boolean isViewer(ServerPlayer player, BlockPos pos) {
+		return player.getUUID().equals(VIEWERS.get(new TripodKey(player.level().dimension(), pos)));
+	}
+
+	/** Whether the viewer is still online, in that dimension, close by, and the tripod still holds a camera. */
+	private static boolean stillViewing(MinecraftServer server, TripodKey key, UUID viewerId) {
+		ServerPlayer viewer = server.getPlayerList().getPlayer(viewerId);
+		if (viewer == null || !viewer.level().dimension().equals(key.dimension())
+			|| !viewer.position().closerThan(Vec3.atCenterOf(key.pos()), VIEW_RANGE)) {
+			return false;
+		}
+		return viewer.level().isLoaded(key.pos()) && viewer.level().getBlockEntity(key.pos()) instanceof TripodBlockEntity tripod
+			&& tripod.hasCamera();
 	}
 
 	/** Where the tripod's lens is: the top of its head, above the block. */
@@ -71,9 +136,15 @@ public final class TripodService {
 		return Vec3.atBottomCenterOf(tripod.getBlockPos()).add(0, TripodBlockEntity.HEAD_HEIGHT, 0);
 	}
 
-	/** The tripod at {@code pos} with a camera, if the player stands close enough to look through it. */
+	/**
+	 * The tripod at {@code pos} with a camera, if the player is the one looking through it and stands close enough: they
+	 * alone may aim it, shoot through it, change its flash or start its timer.
+	 */
 	public static Optional<TripodBlockEntity> nearbyTripod(ServerPlayer player, BlockPos pos) {
 		if (!player.level().isLoaded(pos) || !(player.level().getBlockEntity(pos) instanceof TripodBlockEntity tripod) || !tripod.hasCamera()) {
+			return Optional.empty();
+		}
+		if (!isViewer(player, pos)) {
 			return Optional.empty();
 		}
 		return player.position().closerThan(Vec3.atCenterOf(pos), VIEW_RANGE) ? Optional.of(tripod) : Optional.empty();

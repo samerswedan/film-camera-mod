@@ -47,5 +47,6 @@
   "key.filmcamera.flash_mode": "Flash Mode",
   "filmcamera.subtitle.timer": "Self-timer whirs",
   "filmcamera.subtitle.flash": "Flash goes off",
-  "item.filmcamera.brownie_camera": "Film Camera (Brownie Sounds)"
+  "item.filmcamera.brownie_camera": "Film Camera (Brownie Sounds)",
+  "filmcamera.tripod.in_use": "Someone is already looking through this tripod"
 }

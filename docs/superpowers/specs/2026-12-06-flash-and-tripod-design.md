@@ -198,3 +198,15 @@ The user played the first version and asked for these changes, keeping to the ru
 - **A Brownie winding sound:** the owner prefers the Brownie's shutter, but the film advance is an SLR lever, and their Brownie winds badly. `build_sounds.py` makes a Brownie-style winding knob from the lever clicks of the Brownie shutter takes: two twists of 5 to 7 soft ratchet ticks, 70 to 110 ms apart, with a pause between twists and a faint rub, about 1.4 s. Cameras now carry their own film-advance sound as well as their shutter. The comparison camera (renamed "Film Camera (Brownie Sounds)") uses both Brownie sounds.
 - **Your own body when looking through:** the view from a tripod was always marked "detached", which drew the player's body standing where they were. Now only the self-timer's frame is detached, so the player appears in timer photos but not in their own view through the tripod. The client gametest turns the tripod to face the player and looks through it.
 
+## Multiplayer (2026-12-06)
+
+- **One viewer at a time.** The server keeps the player looking through each tripod (by dimension and position), and a player looks through one tripod at a time.
+  - Anyone else who right-clicks it gets "Someone is already looking through this tripod".
+  - Only the viewer may aim it, shoot through it, change its flash or start its timer.
+  - The viewer is let go when the client sends `TripodLeavePayload` (sneaking away or starting the timer), when they log out, and, checked every 10 ticks, when they move more than 6 blocks away, change dimension, or the tripod loses its camera.
+  - The client sends the timer request before leaving, so the server still counts it as the viewer when the request arrives.
+- **Not changed:** anyone may still take the camera off a tripod or stop its timer, as with vanilla item frames and armor stands. The user chose this.
+- **Tests.**
+  - Server gametests cover a second player being refused, then allowed once the first steps away or walks off.
+  - `TripodMultiplayerClientGameTest` runs a real client on a dedicated server: right-click a camera onto the tripod, right-click to look through, turn to aim (the server's aim follows), shoot, sneak away (the server lets go), then a self-timer shot at night with the flash. The photo shows the player lit by the flash.
+

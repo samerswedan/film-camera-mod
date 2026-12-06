@@ -11,6 +11,7 @@ import filmcamera.block.TripodBlockEntity;
 import filmcamera.client.camera.CameraInput;
 import filmcamera.client.platform.ClientPlatform;
 import filmcamera.net.ModPayloads.TripodAimPayload;
+import filmcamera.net.ModPayloads.TripodLeavePayload;
 import filmcamera.net.ModPayloads.TripodTimerPayload;
 import filmcamera.net.ModPayloads.TripodViewPayload;
 
@@ -124,6 +125,9 @@ public final class TripodView {
 			return;
 		}
 		sendAim(client, true);
+		if (ClientPlatform.get().canSend(TripodLeavePayload.TYPE)) {
+			ClientPlatform.get().sendToServer(new TripodLeavePayload(viewing));
+		}
 		viewing = null;
 		CameraInput.lowerFromTripod(client);
 	}
@@ -137,9 +141,9 @@ public final class TripodView {
 			return false;
 		}
 		if (!useHeldSinceEnter && ClientPlatform.get().canSend(TripodTimerPayload.TYPE)) {
-			BlockPos pos = viewing;
+			// The timer first: the server only takes it from the player looking through, which leaving ends.
+			ClientPlatform.get().sendToServer(new TripodTimerPayload(viewing));
 			leave(client);
-			ClientPlatform.get().sendToServer(new TripodTimerPayload(pos));
 		}
 		return true;
 	}

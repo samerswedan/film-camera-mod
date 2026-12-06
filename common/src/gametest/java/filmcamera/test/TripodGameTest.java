@@ -87,10 +87,46 @@ public class TripodGameTest {
 		ServerPlayer player = playerAt(helper, 1.5, 0);
 		ItemStack held = loadedCamera();
 		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		helper.assertTrue(TripodService.tryClaim(player, tripod), "looking through it");
 
 		UUID id = ServerShotHandler.complete(player, ShotGameTest.pixels(), Optional.of(helper.absolutePos(TRIPOD))).orElseThrow();
 		helper.assertValueEqual(CameraItem.loadedFilm(tripod.camera()).orElseThrow().frames(), List.of(id), "frame on the tripod's roll");
 		helper.assertTrue(CameraItem.loadedFilm(held).orElseThrow().isEmpty(), "the camera in hand is untouched");
+		helper.succeed();
+	}
+
+	/** One player looks through a tripod at a time; the next may once the first steps away. */
+	@ModGameTest
+	public void oneViewerAtATime(GameTestHelper helper) {
+		TripodBlockEntity tripod = tripod(helper);
+		tripod.setCamera(loadedCamera());
+		ServerPlayer alice = playerAt(helper, 1.5, 0);
+		ServerPlayer bob = playerAt(helper, -1.5, 0);
+		BlockPos abs = helper.absolutePos(TRIPOD);
+
+		helper.assertTrue(TripodService.tryClaim(alice, tripod), "Alice looks through it");
+		helper.assertFalse(TripodService.tryClaim(bob, tripod), "Bob has to wait");
+		helper.assertTrue(ServerShotHandler.complete(bob, ShotGameTest.pixels(), Optional.of(abs)).isEmpty(), "Bob can't shoot through it");
+		helper.assertTrue(TripodService.nearbyTripod(bob, abs).isEmpty(), "nor aim it or start its timer");
+		helper.assertTrue(ServerShotHandler.complete(alice, ShotGameTest.pixels(), Optional.of(abs)).isPresent(), "Alice can");
+
+		TripodService.release(alice, abs);
+		helper.assertTrue(TripodService.tryClaim(bob, tripod), "Bob's turn once Alice steps away");
+		helper.assertFalse(TripodService.tryClaim(alice, tripod), "and now Alice waits");
+		helper.succeed();
+	}
+
+	/** A viewer who walks off (or loses the camera) no longer holds the tripod. */
+	@ModGameTest
+	public void viewerWhoWalksOffLetsGo(GameTestHelper helper) {
+		TripodBlockEntity tripod = tripod(helper);
+		tripod.setCamera(loadedCamera());
+		ServerPlayer alice = playerAt(helper, 1.5, 0);
+		ServerPlayer bob = playerAt(helper, -1.5, 0);
+		helper.assertTrue(TripodService.tryClaim(alice, tripod), "Alice looks through it");
+		Vec3 far = Vec3.atBottomCenterOf(helper.absolutePos(TRIPOD)).add(30, 0, 0);
+		alice.snapTo(far.x, far.y, far.z, 0.0F, 0.0F);
+		helper.assertTrue(TripodService.tryClaim(bob, tripod), "Alice walked off, so Bob may");
 		helper.succeed();
 	}
 

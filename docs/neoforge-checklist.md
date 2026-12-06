@@ -1,7 +1,7 @@
 # NeoForge checklist
 
 Play this by hand in the NeoForge dev client before releasing the NeoForge jar. The automated tests already cover the
-server side on NeoForge (the same 69 gametests as Fabric, plus a NeoForge-only one) and that every mixin applies (`:neoforge:runClientAudit`);
+server side on NeoForge (the same server gametests as Fabric, plus a NeoForge-only one) and that every mixin applies (`:neoforge:runClientAudit`);
 this covers what only a person at the screen can see. Fabric's client gametests check the same things on Fabric.
 
 Start the game with `./gradlew :neoforge:runClient` and make a new creative world (cheats on). Press F2 for each

@@ -257,6 +257,17 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Client → server: I stopped looking through this tripod; someone else may now. */
+	public record TripodLeavePayload(BlockPos pos) implements CustomPacketPayload {
+		public static final Type<TripodLeavePayload> TYPE = new Type<>(FilmCamera.id("tripod_leave"));
+		public static final StreamCodec<ByteBuf, TripodLeavePayload> CODEC = BlockPos.STREAM_CODEC.map(TripodLeavePayload::new, TripodLeavePayload::pos);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Server → client: your self-timer ran out. Take one frame from this tripod (once its flash's {@code lights} show). */
 	public record TripodFirePayload(BlockPos pos, float yaw, float pitch, int focalMm, List<BlockPos> lights) implements CustomPacketPayload {
 		public static final Type<TripodFirePayload> TYPE = new Type<>(FilmCamera.id("tripod_fire"));
@@ -293,6 +304,7 @@ public final class ModPayloads {
 		Platform.get().clientbound(TripodViewPayload.TYPE, TripodViewPayload.CODEC);
 		Platform.get().serverbound(TripodAimPayload.TYPE, TripodAimPayload.CODEC);
 		Platform.get().serverbound(TripodTimerPayload.TYPE, TripodTimerPayload.CODEC);
+		Platform.get().serverbound(TripodLeavePayload.TYPE, TripodLeavePayload.CODEC);
 		Platform.get().clientbound(TripodFirePayload.TYPE, TripodFirePayload.CODEC);
 	}
 }
