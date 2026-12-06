@@ -2,8 +2,8 @@
 
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
 its icon's colours, shaped like a Kodak Brownie: a narrow, upright wooden box with brass corners, longest from front
-to back; a small brass lens barrel with the spyglass's teal glass, standing 2 px out of its front (north); a brass
-viewfinder on the back half of the top on the east side, where your eye meets it, with glass at both ends so its eyepiece shows
+to back; a small brass lens barrel with the spyglass's teal glass, standing 2 px out of its front (north); a short brass
+viewfinder (2 px long) at the back of the top on the east side, where your eye meets it, with glass at both ends so its eyepiece shows
 from behind; and a brass winding knob sticking out of the west side near the back. Each visible face gets its own pixels in the 16x16 texture, the same size as the face, so nothing stretches;
 faces pressed against another box are left out. Light comes from the top left. Colours are the icon's (see
 tools/textures/camera_icon.py).
@@ -11,8 +11,7 @@ tools/textures/camera_icon.py).
 The box is 4 wide, 5 tall and 6 long, with the lens (2 x 2, half the front's width) centred on its front. If the boxes move, camera_in_hand.json's translations need shifting so the camera's
 centre stays where the hand holds it. Rerunning this overwrites hand edits to both files.
 
-Also writes camera_shape_flash.json, the same camera with a flash fitted on its west side (the side the icon shows
-it on), whose boxes are painted in their own texture, textures/item/flash_model.png.
+Also writes camera_shape_flash.json, the same camera with a flash mounted on top, whose boxes are painted in their own texture, textures/item/flash_model.png.
 
 Run from this folder: python camera_model.py <assets/filmcamera dir>
 """
@@ -94,7 +93,7 @@ def window(x, y, w, h):
 BOXES = [
     ("body", [6, 0, 5], [10, 5, 11], {f: wood(f) for f in FACES}),
     ("lens", [7, 1.5, 3], [9, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("viewfinder", [8, 5, 8], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
+    ("viewfinder", [8, 5, 9], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
     ("knob", [5, 3, 9], [6, 4, 10], {f: brass(f) for f in FACES if f != "east"}),
 ]
 
@@ -121,17 +120,17 @@ def bulb(face):
     return paint
 
 
-# The flash, fitted on the west side of the front half, the side the icon shows it on: a brass arm out from the box,
-# an upright brass handle, the reflector on top facing forward like the lens, and the bulb standing out of it.
+# The flash, mounted on top of the camera at the front left, clear of the viewfinder: a brass shoe on the box's top,
+# the round reflector standing on the box in front of it, facing forward like the lens (a 4 x 2 bar crossed with a
+# 2 x 4 one, like vanilla's few-box round things), and the bulb standing out of its middle. From behind, as you hold
+# it, the shoe shows where the flash is fixed to the camera.
 FLASH_BOXES = [
-    ("flash_arm", [4, 2, 6], [6, 3, 7], {f: brass(f) for f in ("north", "south", "up", "down")}),
-    ("flash_handle", [3, 1, 6], [4, 5, 7], {f: brass(f) for f in ("north", "south", "west", "down")}),
-    # The reflector is round-ish: a 4 x 2 bar crossed with a 2 x 4 one, like vanilla's few-box round things.
-    ("flash_reflector_wide", [1.5, 6, 4.5], [5.5, 8, 5.5], {**{f: silver(f) for f in ("east", "west")},
-                                                            "north": reflector, "south": reflector_back}),
-    ("flash_reflector_tall", [2.5, 5, 4.5], [4.5, 9, 5.5], {**{f: silver(f) for f in ("up", "down")},
-                                                            "north": reflector, "south": reflector_back}),
-    ("flash_bulb", [3, 6.5, 3.5], [4, 7.5, 4.5], {f: bulb(f) for f in ("north", "east", "west", "up", "down")}),
+    ("flash_shoe", [6, 5, 6], [8, 6, 8], {f: brass(f) for f in ("south", "east", "west", "up")}),
+    ("flash_reflector_wide", [5, 6, 5], [9, 8, 6], {**{f: silver(f) for f in ("east", "west", "up", "down")},
+                                                    "north": reflector, "south": reflector_back}),
+    ("flash_reflector_tall", [6, 5, 5], [8, 9, 6], {**{f: silver(f) for f in ("up",)},
+                                                    "north": reflector, "south": reflector_back}),
+    ("flash_bulb", [6.5, 6.5, 4], [7.5, 7.5, 5], {f: bulb(f) for f in ("north", "east", "west", "up", "down")}),
 ]
 
 
