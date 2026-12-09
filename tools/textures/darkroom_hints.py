@@ -7,7 +7,7 @@ The screen's panel itself ships no texture: DarkroomScreen draws it at runtime f
 cartography table textures; only the film on it is the mod's (darkroom_film.py). Its layout (176 x 206), mirrored in
 DarkroomScreen and DarkroomMenu:
   film slot item at (16, 20), paper slot item at (16, 48)
-  big negative of the chosen frame, 54 x 54 at (60, 17)
+  big negative of the chosen frame, 54 x 54 at (60, 17) in a sunken box at (59..114, 16..71)
   arrow at (118, 37), big result slot frame at (143..168, 32..57), result item at (148, 37)
   film strip: cells of 16 x 18 in a sunken box at (7..168, 76..95), scroll bar track at (8..167, 98..105)
   inventory items from (8, 124)

@@ -96,9 +96,27 @@ def tail(img, film, x0, y0, seed):
     rect(img, x0 + w, y0, x0 + TAIL_W, y0 + CELL_H, film[EDGE_SHADOW])     # the shadow of the cut end
 
 
+def sides(img, film, x0, y0, w, h, seed):
+    """The cut sides of a piece of film, lit on the left and shadowed on the right like a vanilla button, with the
+    two corners where light meets shadow left in the base colour."""
+    rng = random.Random(seed)
+    for y in range(h):
+        left, right = film[EDGE_LIGHT], film[EDGE_SHADOW]
+        if rng.random() < 0.2:
+            left = film[LIGHT]
+        if rng.random() < 0.2:
+            right = film[SHADOW_LINE]
+        img.putpixel((x0, y0 + y), left + (255,))
+        img.putpixel((x0 + w - 1, y0 + y), right + (255,))
+    img.putpixel((x0 + w - 1, y0), film[BASE] + (255,))
+    img.putpixel((x0, y0 + h - 1), film[BASE] + (255,))
+
+
 def big(img, film, x0, y0, seed):
     grain(img, film, x0, y0, BIG, BIG, seed)
     edges(img, film, x0, y0, BIG, BIG, seed + 1)
+    sides(img, film, x0, y0, BIG, BIG, seed + 2)
+    rect(img, x0 + 2, y0 + 8, x0 + 3, y0 + 46, film[SHADOW_LINE])          # shadow line left of the picture
     for hx in range(2, BIG - 3, 6):
         rect(img, x0 + hx, y0 + 2, x0 + hx + 3, y0 + 5, HOLE)
         rect(img, x0 + hx, y0 + 5, x0 + hx + 3, y0 + 6, film[HOLE_RIM])

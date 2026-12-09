@@ -194,6 +194,7 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		piece(graphics, CARTOGRAPHY, x + 118, y + 37, 38, 34, 22, 15);  // arrow to the result
 		piece(graphics, STONECUTTER, x + 143, y + 32, 138, 28, 26, 26); // big result slot
 		sunken(graphics, x + STRIP_BOX_X, y + STRIP_BOX_Y, STRIP_W + 2, STRIP_H + 2);
+		sunken(graphics, x + NEGATIVE_X - 1, y + NEGATIVE_Y - 1, NEGATIVE_W + 2, NEGATIVE_H + 2); // the big negative's
 	}
 
 	/**
