@@ -70,7 +70,7 @@ public class DarkroomMenu extends AbstractContainerMenu {
 			}
 			// Its hint is the outline of the game's own paper, which the darkroom screen draws.
 		});
-		addSlot(new Slot(result, 0, 137, 69) {
+		addSlot(new Slot(result, 0, 148, 37) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return false;
@@ -90,7 +90,7 @@ public class DarkroomMenu extends AbstractContainerMenu {
 			}
 		});
 		addDataSlots(data);
-		addStandardInventorySlots(inventory, 8, 108);
+		addStandardInventorySlots(inventory, 8, 116);
 		refreshResult();
 	}
 

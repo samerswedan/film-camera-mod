@@ -13,6 +13,14 @@
       {
         "name": "filmcamera:camera/shutter3",
         "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/shutter4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/shutter5",
+        "volume": 0.6
       }
     ]
   },
@@ -29,6 +37,14 @@
       },
       {
         "name": "filmcamera:camera/advance3",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/advance4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/advance5",
         "volume": 0.6
       }
     ]
@@ -75,52 +91,19 @@
       }
     ]
   },
-  "camera.shutter_brownie": {
-    "subtitle": "filmcamera.subtitle.shutter",
+  "camera.no_film": {
+    "subtitle": "filmcamera.subtitle.no_film",
     "sounds": [
       {
-        "name": "filmcamera:camera/brownie_shutter1",
+        "name": "filmcamera:camera/no_film1",
         "volume": 0.6
       },
       {
-        "name": "filmcamera:camera/brownie_shutter2",
+        "name": "filmcamera:camera/no_film2",
         "volume": 0.6
       },
       {
-        "name": "filmcamera:camera/brownie_shutter3",
-        "volume": 0.6
-      },
-      {
-        "name": "filmcamera:camera/brownie_shutter4",
-        "volume": 0.6
-      },
-      {
-        "name": "filmcamera:camera/brownie_shutter5",
-        "volume": 0.6
-      }
-    ]
-  },
-  "camera.advance_brownie": {
-    "subtitle": "filmcamera.subtitle.advance",
-    "sounds": [
-      {
-        "name": "filmcamera:camera/brownie_wind1",
-        "volume": 0.6
-      },
-      {
-        "name": "filmcamera:camera/brownie_wind2",
-        "volume": 0.6
-      },
-      {
-        "name": "filmcamera:camera/brownie_wind3",
-        "volume": 0.6
-      },
-      {
-        "name": "filmcamera:camera/brownie_wind4",
-        "volume": 0.6
-      },
-      {
-        "name": "filmcamera:camera/brownie_wind5",
+        "name": "filmcamera:camera/no_film3",
         "volume": 0.6
       }
     ]

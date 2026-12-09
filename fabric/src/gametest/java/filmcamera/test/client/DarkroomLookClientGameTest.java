@@ -79,7 +79,7 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(60);
 			ctx.takeScreenshot("task10_darkroom");
 
-			// A full 16-frame roll fills more than the sheet's 12 cells: scrolled to the bottom, the last frame shows.
+			// A full 16-frame roll is longer than the strip's 10 frames: scrolled to the end, the last frame shows.
 			sp.getServer().runOnServer(server -> {
 				PhotoStore store = ServerPhotos.get(server);
 				List<UUID> frames = new ArrayList<>();
@@ -101,8 +101,8 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(20);
 			ctx.runOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).scrollTo(1));
 			int first = ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).firstShownFrame());
-			if (first != 4) {
-				throw new AssertionError("Check failed: a 16-frame roll scrolled to the bottom shows frames 5-16, but starts at " + (first + 1));
+			if (first != 6) {
+				throw new AssertionError("Check failed: a 16-frame roll scrolled to the end shows frames 7-16, but starts at " + (first + 1));
 			}
 			ctx.waitTicks(20);
 			ctx.takeScreenshot("darkroom_scrolled");

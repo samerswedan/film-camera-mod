@@ -65,7 +65,7 @@ Black & white film needs the black & white bath, and colour film needs the colou
 
 ### 4. Print
 
-Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll appears as strips of negative film, four frames to a strip (scroll for more than 12 frames). Click a frame: it is ringed in red grease pencil, and its print shows on the right and waits in the result slot. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
+Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll runs along the bottom of the screen as one strip of negative film, ten frames at a time: scroll the mouse wheel or drag the strip to see the rest. Click a frame: it is ringed in red grease pencil, and its print shows above the strip and waits in the result slot. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
 
 ### 5. Show them off
 
@@ -139,7 +139,7 @@ The other items use flat 16×16 textures in `assets/filmcamera/textures/item/` (
 
 ## Camera sounds
 
-The shutter and the film advance are recordings of a real camera, three takes of each in `common/src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-3.ogg`, `advance1-3.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. The shutters are levelled to about -18 dB and the advances to about -22 dB. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
+The shutter and the film advance are recordings of a real Kodak Brownie: its shutter and its winding knob, five takes of each in `common/src/main/resources/assets/filmcamera/sounds/camera/` (`shutter1-5.ogg`, `advance1-5.ogg`). The game picks one at random each time. The takes were cleaned up before going in (hum below 300 Hz filtered out, noise reduced, trimmed tight), then given a vanilla-style tone: everything above 6.5 kHz rolled off, +5 dB of body around 700 Hz, and light saturation. `sounds.json` plays them at volume 0.6, which puts the shutter about level with vanilla's click.
 
 To replace them:
 
@@ -156,7 +156,7 @@ You hear your own shutter as you click and the advance about a third of a second
 python tools/sounds/minecraftify.py raw_take.wav common/src/main/resources/assets/filmcamera/sounds/camera/shutter1.ogg
 ```
 
-Then `tools/sounds/bitcrush.py` rounds each sample to 8 bits (10 for quiet sounds such as the flash and the winding knob, which 8 bits would chop into silence), for vanilla's lo-fi grain. That matches the shutter and advance takes, which were crushed when they were made. The uncrushed takes are kept in `tools/sounds/clean/`; crush from those, never from a file already crushed:
+Then `tools/sounds/bitcrush.py` rounds each sample to 8 bits (10 for quiet sounds such as the flash and the winding knob, which 8 bits would chop into silence), for vanilla's lo-fi grain. The uncrushed takes are kept in `tools/sounds/clean/`; crush from those, never from a file already crushed:
 
 ```
 python tools/sounds/bitcrush.py tools/sounds/clean/flash1.ogg common/src/main/resources/assets/filmcamera/sounds/camera/flash1.ogg
@@ -164,7 +164,14 @@ python tools/sounds/bitcrush.py tools/sounds/clean/flash1.ogg common/src/main/re
 
 The flash (an old flashbulb's pop and fizz) couldn't be recorded, so `tools/sounds/build_sounds.py` builds it from a piece of a recording: the trigger click of an electronic flash.
 
-A second shutter, recorded from a Kodak Brownie, is in the game as `filmcamera:camera.shutter_brownie` (`brownie_shutter1-5.ogg`), to compare with the current one. Play each with `/playsound filmcamera:camera.shutter player @s` and `/playsound filmcamera:camera.shutter_brownie player @s`, or shoot with the **Film Camera (Brownie Sounds)** from the creative tab: it is the camera with the Brownie's shutter and winding knob (`brownie_wind1-5.ogg`, recorded from the same Brownie), there only for comparing (it has no recipe). To use the Brownie's for the camera, point `camera.shutter` in `sounds.json` at the `brownie_shutter` files.
+`tools/sounds/timer_and_no_film.py` makes two more, from the clean takes, already crushed:
+
+- **The self-timer** (`timer1-3.ogg`) is a recording of a real camera's mechanical self-timer, made to sit with vanilla's sounds: pitched down a fourth (still exactly 10.7 s long, because the shot comes as the whirr ends), its hiss rolled off above 5 kHz, its ratchet made punchier, and crushed to 7 bits at 22 kHz.
+- **No film** (`no_film1-3.ogg`), heard when you shoot with no film in or a full roll: a dry fire. It is the catch of the Brownie's shutter lever, pitched down and dulled, then a hollow knock of the box as the lever hits its stop, with no shutter snap.
+
+```
+python tools/sounds/timer_and_no_film.py tools/sounds/clean common/src/main/resources/assets/filmcamera/sounds/camera
+```
 
 ## Credits
 

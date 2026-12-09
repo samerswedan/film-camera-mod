@@ -41,14 +41,14 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 - A **flash** that runs on glowstone dust and really lights up the scene, for caves and night shots (off, auto or on)
 - A **tripod** to look through from a fixed spot, with a **self-timer** so you can be in the photo
 - **Developing** in a cauldron of water with sulfur, or sulfur and cinnabar for colour, from the sulfur caves added in 26.2
-- A **darkroom table** that shows the roll as a contact sheet of negatives: pick a frame and print it on paper, as many times as you like
+- A **darkroom table** that shows the roll as a strip of negative film: pick a frame and print it on paper, as many times as you like
 - Prints you can hold like a map, view full-screen, hang in **item frames** and **glow item frames**, or keep in a **photo album** with captions
 - Albums go on **lecterns** for others to page through, and in **chiseled bookshelves**
 - Prints develop in from blank paper the first time you look at them
 - Shutter and film-advance sounds recorded from a real camera
 - Works on **multiplayer servers**: photos are stored on the server and everyone sees the same ones
 
-<!-- Image: the darkroom table screen with a contact sheet -->
+<!-- Image: the darkroom table screen with its film strip -->
 
 ### Getting started
 
@@ -80,7 +80,7 @@ Sulfur and cinnabar come from the sulfur caves added in 26.2. They only generate
 
 **4. Print**
 
-Put the developed roll and some paper in a darkroom table. Click a frame on the contact sheet and take the print from the result slot. Each print uses one paper; shift-click prints until the paper runs out.
+Put the developed roll and some paper in a darkroom table. Click a frame on the film strip and take the print from the result slot. Each print uses one paper; shift-click prints until the paper runs out.
 
 <!-- Image: a wall of framed photos -->
 
@@ -112,7 +112,7 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 > - Flash that runs on glowstone dust and lights the scene, with off, auto and on
 > - Tripod to look through, with a clockwork self-timer
 > - Developing in sulfur, or sulfur and cinnabar, baths made from water cauldrons
-> - Darkroom table with a contact sheet of negatives for printing
+> - Darkroom table with a strip of negatives for printing
 > - Prints that can be held, viewed full-screen, framed, or kept in photo albums with captions
 > - Albums on lecterns and in chiseled bookshelves
 > - Multiplayer: photos stored on the server and shared with every player
@@ -124,7 +124,7 @@ In the order to show them. Take them in a world with good light and something wo
 
 1. The camera raised, looking through the viewfinder
 2. A player holding the camera up, seen in third person
-3. The darkroom table screen with a roll on the contact sheet and a frame selected
+3. The darkroom table screen with a roll on the film strip and a frame selected
 4. A wall of framed photos, some colour and some black & white
 5. A print held in both hands
 6. An open photo album with two captioned photos

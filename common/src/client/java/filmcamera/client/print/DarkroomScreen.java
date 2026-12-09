@@ -24,26 +24,32 @@ import filmcamera.print.DarkroomMenu;
 import filmcamera.registry.ModComponents;
 
 /**
- * Darkroom table, laid out like vanilla's stonecutter and cartography table: film and paper on the left, the roll as
- * strips of negative film to pick a frame from, and the chosen frame as a print above the result slot. The panel is
- * drawn piece by piece from vanilla's own stonecutter and cartography table textures, so the mod ships none of them.
+ * Darkroom table, built from pieces of vanilla's stonecutter and cartography table: film and paper on the left, the
+ * chosen frame as a print in the middle with the arrow to the result slot, and along the bottom the roll itself, one
+ * long strip of negative film that scrolls sideways (mouse wheel, or drag it) to pick a frame from. The mod ships none
+ * of the panel's textures.
  */
 public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	private static final Identifier STONECUTTER = Identifier.withDefaultNamespace("textures/gui/container/stonecutter.png");
 	private static final Identifier CARTOGRAPHY = Identifier.withDefaultNamespace("textures/gui/container/cartography_table.png");
 	/** Where the inventory part of the stonecutter's panel starts, in this screen and in the stonecutter's texture. */
-	private static final int INVENTORY_TOP = 94;
+	private static final int INVENTORY_TOP = 102;
 	private static final int STONECUTTER_INVENTORY_TOP = 70;
-	private static final Identifier SCROLLER = Identifier.withDefaultNamespace("container/stonecutter/scroller");
-	private static final Identifier SCROLLER_DISABLED = Identifier.withDefaultNamespace("container/stonecutter/scroller_disabled");
 
-	private static final int COLUMNS = 4;
-	private static final int ROWS = 3;
-	private static final int CELLS = COLUMNS * ROWS;
 	private static final int CELL_W = 16;
-	private static final int CELL_H = 18;
-	private static final int SHEET_X = 40;
-	private static final int SHEET_Y = 14;
+	/** The sunken slot the strip runs along, and the strip inside it: ten frames show at once. */
+	private static final int STRIP_BOX_X = 7;
+	private static final int STRIP_BOX_Y = 76;
+	private static final int STRIP_X = 8;
+	private static final int STRIP_Y = 77;
+	private static final int STRIP_W = 160;
+	private static final int STRIP_H = 18;
+	/** The stonecutter's sunken recipe area: its shadowed and lit edges and its fill. */
+	private static final int SUNKEN_DARK = 0xFF373737;
+	private static final int SUNKEN_LIGHT = 0xFFFFFFFF;
+	private static final int SUNKEN_FILL = 0xFF51493A;
+	/** How far the mouse moves on the strip before a press is a drag rather than a click. */
+	private static final int DRAG_SLOP = 2;
 	/** A frame's image inside its cell: 14 x 11, between the perforation rows. */
 	private static final int FRAME_W = 14;
 	private static final int FRAME_H = 11;
@@ -61,24 +67,22 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	/** The red grease pencil a chosen frame is marked with, and the pale ring of the frame under the mouse. */
 	private static final int GREASE_PENCIL = 0xFFD8282A;
 	private static final int HOVER_RING = 0xFFF2EFE6;
-	private static final int SCROLLER_X = 107;
-	private static final int SCROLLER_Y = 15;
-	private static final int SCROLLER_W = 12;
-	private static final int SCROLLER_H = 15;
-	private static final int TRACK_H = 54;
-	private static final int PREVIEW_X = 125;
-	private static final int PREVIEW_Y = 17;
-	private static final int PREVIEW = 40;
+	private static final int PREVIEW_X = 64;
+	private static final int PREVIEW_Y = 21;
+	private static final int PREVIEW = 46;
 	/** Colour negatives have the orange mask of real colour film. */
 	private static final int COLOR_NEGATIVE_TINT = 0xFFFFB070;
 
-	private float scrollOffs;
-	private boolean scrolling;
-	private int startIndex;
+	/** How far the strip is scrolled, in pixels from its first frame. */
+	private int scrollPx;
+	private boolean pressedOnStrip;
+	private boolean dragging;
+	private double pressX;
+	private int pressScroll;
 	private List<UUID> shownFrames = List.of();
 
 	public DarkroomScreen(DarkroomMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title, 176, 190);
+		super(menu, inventory, title, 176, 198);
 		inventoryLabelY = imageHeight - 94;
 		titleLabelY--;
 	}
@@ -110,7 +114,7 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	@Override
 	protected void containerTick() {
 		super.containerTick();
-		// A different roll starts the sheet from the top, as the stonecutter does with a new input.
+		// A different roll starts the strip at its first frame, as the stonecutter starts a new input at the top.
 		List<UUID> frames = frames();
 		if (!frames.equals(shownFrames)) {
 			shownFrames = List.copyOf(frames);
@@ -124,19 +128,16 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		int x = leftPos;
 		int y = topPos;
 		drawPanel(graphics, x, y);
-		int travel = TRACK_H - SCROLLER_H;
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, isScrollBarActive() ? SCROLLER : SCROLLER_DISABLED,
-			x + SCROLLER_X, y + SCROLLER_Y + (int) (travel * scrollOffs), SCROLLER_W, SCROLLER_H);
 
 		List<UUID> frames = frames();
 		int selected = menu.selectedFrame();
 		boolean color = isColor();
-		for (int index = startIndex; index < startIndex + CELLS && index < frames.size(); index++) {
-			int cx = cellX(index);
-			int cy = cellY(index);
-			boolean hovered = mouseX >= cx && mouseY >= cy && mouseX < cx + CELL_W && mouseY < cy + CELL_H;
-			drawFrame(graphics, cx, cy, frames.get(index), index + 1, color, index == selected, hovered);
+		int hovered = dragging ? -1 : frameAt(mouseX, mouseY);
+		graphics.enableScissor(x + STRIP_X, y + STRIP_Y, x + STRIP_X + STRIP_W, y + STRIP_Y + STRIP_H);
+		for (int index = scrollPx / CELL_W; index < frames.size() && frameX(index) < x + STRIP_X + STRIP_W; index++) {
+			drawFrame(graphics, frameX(index), y + STRIP_Y, frames.get(index), index + 1, color, index == selected, index == hovered);
 		}
+		graphics.disableScissor();
 		if (selected >= 0 && selected < frames.size()) {
 			PrintPaper.draw(graphics, frames.get(selected), x + PREVIEW_X, y + PREVIEW_Y, PREVIEW);
 		}
@@ -144,8 +145,8 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 
 	/**
 	 * The stonecutter's panel made taller: its top edge, its plain middle row repeated, and its inventory half; then
-	 * the film and paper slots, the sunken contact sheet and scroller track, the cartography table's arrow and the
-	 * stonecutter's big result slot.
+	 * the film and paper slots, the cartography table's arrow and the stonecutter's big result slot, and the sunken
+	 * slot the film strip runs along, drawn in the colours of the stonecutter's recipe area.
 	 */
 	private void drawPanel(GuiGraphicsExtractor graphics, int x, int y) {
 		piece(graphics, STONECUTTER, x, y, 0, 0, imageWidth, 14);
@@ -155,10 +156,17 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		piece(graphics, STONECUTTER, x, y + INVENTORY_TOP, 0, STONECUTTER_INVENTORY_TOP, imageWidth, imageHeight - INVENTORY_TOP);
 		piece(graphics, STONECUTTER, x + 15, y + 19, 7, 83, 18, 18);    // film slot
 		piece(graphics, STONECUTTER, x + 15, y + 47, 7, 83, 18, 18);    // paper slot
-		piece(graphics, STONECUTTER, x + 39, y + 14, 51, 14, 66, 56);   // contact sheet
-		piece(graphics, STONECUTTER, x + 106, y + 14, 118, 14, 14, 56); // scroller track
-		piece(graphics, CARTOGRAPHY, x + 107, y + 71, 38, 34, 22, 15);  // arrow to the result
-		piece(graphics, STONECUTTER, x + 132, y + 64, 138, 28, 26, 26); // big result slot
+		piece(graphics, CARTOGRAPHY, x + 118, y + 37, 38, 34, 22, 15);  // arrow to the result
+		piece(graphics, STONECUTTER, x + 143, y + 32, 138, 28, 26, 26); // big result slot
+		int bx = x + STRIP_BOX_X;
+		int by = y + STRIP_BOX_Y;
+		int bw = STRIP_W + 2;
+		int bh = STRIP_H + 2;
+		graphics.fill(bx, by, bx + bw - 1, by + 1, SUNKEN_DARK);
+		graphics.fill(bx, by, bx + 1, by + bh - 1, SUNKEN_DARK);
+		graphics.fill(bx + 1, by + bh - 1, bx + bw, by + bh, SUNKEN_LIGHT);
+		graphics.fill(bx + bw - 1, by + 1, bx + bw, by + bh, SUNKEN_LIGHT);
+		graphics.fill(bx + 1, by + 1, bx + bw - 1, by + bh - 1, SUNKEN_FILL);
 	}
 
 	/**
@@ -209,39 +217,46 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, 256, 256);
 	}
 
-	private int cellX(int index) {
-		return leftPos + SHEET_X + (index - startIndex) % COLUMNS * CELL_W;
+	private int frameX(int index) {
+		return leftPos + STRIP_X + index * CELL_W - scrollPx;
 	}
 
-	private int cellY(int index) {
-		return topPos + SHEET_Y + 1 + (index - startIndex) / COLUMNS * CELL_H;
+	private boolean onStrip(double mouseX, double mouseY) {
+		double dx = mouseX - (leftPos + STRIP_X);
+		double dy = mouseY - (topPos + STRIP_Y);
+		return dx >= 0 && dx < STRIP_W && dy >= 0 && dy < STRIP_H;
+	}
+
+	/** The frame under the mouse, or -1. */
+	private int frameAt(double mouseX, double mouseY) {
+		if (!onStrip(mouseX, mouseY)) {
+			return -1;
+		}
+		int index = (int) Math.floor((mouseX - (leftPos + STRIP_X) + scrollPx) / CELL_W);
+		return index >= 0 && index < frames().size() ? index : -1;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		int frames = frames().size();
-		for (int index = startIndex; index < startIndex + CELLS && index < frames; index++) {
-			double dx = event.x() - cellX(index);
-			double dy = event.y() - cellY(index);
-			if (dx >= 0 && dy >= 0 && dx < CELL_W && dy < CELL_H && menu.clickMenuButton(minecraft.player, index)) {
-				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
-				minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
-				return true;
-			}
-		}
-		double sx = event.x() - (leftPos + SCROLLER_X);
-		double sy = event.y() - (topPos + SCROLLER_Y);
-		if (sx >= 0 && sx < SCROLLER_W && sy >= 0 && sy < TRACK_H) {
-			scrolling = true;
+		if (event.button() == 0 && onStrip(event.x(), event.y())) {
+			pressedOnStrip = true;
+			dragging = false;
+			pressX = event.x();
+			pressScroll = scrollPx;
+			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (scrolling && isScrollBarActive()) {
-			float top = topPos + SCROLLER_Y;
-			scrollTo(((float) event.y() - top - SCROLLER_H / 2.0F) / (TRACK_H - SCROLLER_H));
+		if (pressedOnStrip) {
+			if (Math.abs(event.x() - pressX) > DRAG_SLOP) {
+				dragging = true;
+			}
+			if (dragging) {
+				setScroll(pressScroll - (int) Math.round(event.x() - pressX));
+			}
 			return true;
 		}
 		return super.mouseDragged(event, dx, dy);
@@ -249,7 +264,17 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		scrolling = false;
+		if (pressedOnStrip) {
+			pressedOnStrip = false;
+			boolean wasDrag = dragging;
+			dragging = false;
+			int index = frameAt(event.x(), event.y());
+			if (!wasDrag && index >= 0 && menu.clickMenuButton(minecraft.player, index)) {
+				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
+				minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
+			}
+			return true;
+		}
 		return super.mouseReleased(event);
 	}
 
@@ -258,28 +283,31 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		if (super.mouseScrolled(x, y, scrollX, scrollY)) {
 			return true;
 		}
-		if (isScrollBarActive()) {
-			scrollTo(scrollOffs - (float) scrollY / offscreenRows());
+		// A frame a notch, snapping to whole frames.
+		double notches = scrollY != 0 ? scrollY : -scrollX;
+		if (notches != 0) {
+			int steps = Math.max(1, (int) Math.abs(Math.round(notches)));
+			int frame = Math.round(scrollPx / (float) CELL_W) - (int) Math.signum(notches) * steps;
+			setScroll(frame * CELL_W);
 		}
 		return true;
 	}
 
-	/** Scrolls the sheet: 0 shows the first rows, 1 the last. Public for the screenshot test. */
+	private int maxScroll() {
+		return Math.max(0, frames().size() * CELL_W - STRIP_W);
+	}
+
+	private void setScroll(int px) {
+		scrollPx = Mth.clamp(px, 0, maxScroll());
+	}
+
+	/** Scrolls the strip: 0 shows the first frames, 1 the last. Public for the screenshot test. */
 	public void scrollTo(float offs) {
-		scrollOffs = isScrollBarActive() ? Mth.clamp(offs, 0.0F, 1.0F) : 0.0F;
-		startIndex = (int) (scrollOffs * offscreenRows() + 0.5) * COLUMNS;
+		setScroll(Math.round(Mth.clamp(offs, 0.0F, 1.0F) * maxScroll()));
 	}
 
-	/** The first frame shown on the sheet. Public for the screenshot test. */
+	/** The first frame shown whole on the strip. Public for the screenshot test. */
 	public int firstShownFrame() {
-		return startIndex;
-	}
-
-	private boolean isScrollBarActive() {
-		return frames().size() > CELLS;
-	}
-
-	private int offscreenRows() {
-		return Math.max(1, (frames().size() + COLUMNS - 1) / COLUMNS - ROWS);
+		return (scrollPx + CELL_W - 1) / CELL_W;
 	}
 }

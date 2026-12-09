@@ -8,13 +8,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import filmcamera.registry.ModSounds;
 import filmcamera.FilmCamera;
 import filmcamera.client.platform.ClientPlatform;
 import filmcamera.client.tripod.TimerTarget;
@@ -70,7 +69,7 @@ public final class ShotCapture {
 		Optional<FilmRollContents> film = CameraItem.loadedFilm(camera);
 		if (film.isEmpty() || film.get().isFull()) {
 			client.gui.hud.setOverlayMessage(Component.translatable(film.isEmpty() ? "filmcamera.camera.no_film" : "filmcamera.camera.roll_full"), false);
-			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 0.4F));
+			CameraInput.playLocal(client, ModSounds.NO_FILM);
 			return;
 		}
 		if (!CameraInput.STATE.tryShoot(System.currentTimeMillis())) {

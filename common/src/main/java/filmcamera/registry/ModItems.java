@@ -26,7 +26,6 @@ public final class ModItems {
 
 	public static Item CAMERA;
 	/** For now, to compare in game: the camera with a Kodak Brownie's shutter and winding knob. */
-	public static Item BROWNIE_CAMERA;
 	public static Item BW_FILM_ROLL;
 	public static Item COLOR_FILM_ROLL;
 	public static Item EXPOSED_BW_FILM_ROLL;
@@ -41,8 +40,6 @@ public final class ModItems {
 
 	public static void register(Registrar registrar) {
 		CAMERA = item(registrar, "camera", CameraItem::new, new Item.Properties().stacksTo(1));
-		BROWNIE_CAMERA = item(registrar, "brownie_camera", p -> new CameraItem(p, () -> ModSounds.SHUTTER_BROWNIE, () -> ModSounds.ADVANCE_BROWNIE),
-			new Item.Properties().stacksTo(1));
 		BW_FILM_ROLL = roll(registrar, "bw_film_roll", FilmType.BLACK_AND_WHITE, Stage.FRESH, 16);
 		COLOR_FILM_ROLL = roll(registrar, "color_film_roll", FilmType.COLOR, Stage.FRESH, 16);
 		EXPOSED_BW_FILM_ROLL = roll(registrar, "exposed_bw_film_roll", FilmType.BLACK_AND_WHITE, Stage.EXPOSED, 1);
@@ -60,7 +57,7 @@ public final class ModItems {
 
 	/** The items in the Tools & Utilities creative tab, in order. */
 	public static List<ItemLike> toolsTab() {
-		return List.of(CAMERA, BROWNIE_CAMERA, FLASH, TRIPOD, BW_FILM_ROLL, COLOR_FILM_ROLL, ALBUM, DARKROOM_TABLE);
+		return List.of(CAMERA, FLASH, TRIPOD, BW_FILM_ROLL, COLOR_FILM_ROLL, ALBUM, DARKROOM_TABLE);
 	}
 
 	public static Item freshRoll(FilmType type) {
