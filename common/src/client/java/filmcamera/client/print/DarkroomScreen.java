@@ -90,8 +90,11 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	private static final int NEGATIVE_H = 54;
 	private static final int BIG_FRAME_W = 48;
 	private static final int BIG_FRAME_H = 38;
-	/** Colour negatives have the orange mask of real colour film. */
-	private static final int COLOR_NEGATIVE_TINT = 0xFFFFB070;
+	/**
+	 * Colour negatives have the orange mask of real colour film, kept light so the frame's colours still read and the
+	 * player can tell similar shots apart.
+	 */
+	private static final int COLOR_NEGATIVE_TINT = 0xFFFFD4A8;
 
 	/** How far the strip is scrolled, in pixels from its first frame. */
 	private int scrollPx;
