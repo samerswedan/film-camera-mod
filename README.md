@@ -65,7 +65,7 @@ Black & white film needs the black & white bath, and colour film needs the colou
 
 ### 4. Print
 
-Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll runs along the bottom of the screen as one strip of negative film, ten frames at a time: scroll the mouse wheel, drag the strip or use the scroll bar under it to see the rest. Click a frame: it is framed like the hotbar's selected slot, shows large as a negative above the strip, and its print waits in the result slot. The picture itself only shows once you hold the print, as it develops in. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
+Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll runs along the bottom of the screen as one strip of negative film, ten frames at a time: scroll the mouse wheel, drag the strip or use the scroll bar under it to see the rest; the end of the roll shows where the film is cut. Click a frame: it presses into the strip like the stonecutter's chosen recipe, shows large as a negative above the strip, and its print waits in the result slot. The picture itself only shows once you hold the print, as it develops in. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
 
 ### 5. Show them off
 

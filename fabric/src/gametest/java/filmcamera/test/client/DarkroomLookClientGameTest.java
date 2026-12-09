@@ -118,8 +118,8 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(20);
 			ctx.runOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).scrollTo(1));
 			int first = ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).firstShownFrame());
-			if (first != 6) {
-				throw new AssertionError("Check failed: a 16-frame roll scrolled to the end shows frames 7-16, but starts at " + (first + 1));
+			if (first != 7) {
+				throw new AssertionError("Check failed: a 16-frame roll scrolled to the end shows frames 8-16 and the tail, but starts at " + (first + 1));
 			}
 
 			// Real clicks, through the screen's own mouse handlers as a player's clicks arrive: the scroll bar scrolls, and
@@ -132,7 +132,7 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			check(sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().get(0).containerMenu instanceof DarkroomMenu m
 				? m.selectedFrame() : -1) == 3, "the server knows frame 4 was picked");
 			ctx.runOnClient(mc -> click((DarkroomScreen) mc.gui.screen(), ((DarkroomScreen) mc.gui.screen()).trackPoint(1)));
-			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).firstShownFrame()) == 6, "clicking the end of the scroll bar shows frames 7-16");
+			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).firstShownFrame()) == 7, "clicking the end of the scroll bar shows frames 8-16");
 			ctx.runOnClient(mc -> click((DarkroomScreen) mc.gui.screen(), ((DarkroomScreen) mc.gui.screen()).frameCentre(14)));
 			ctx.waitTicks(10);
 			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).getMenu().selectedFrame()) == 14, "clicking frame 15 picks it");
