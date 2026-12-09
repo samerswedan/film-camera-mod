@@ -55,4 +55,20 @@ class PaperMountTest {
 		assertEquals(PHOTO, out[m * n + m]);
 		assertEquals(PAPER_A, out[0]);
 	}
+
+	@Test
+	void transparentPhotoPixelsStayTransparentWhenMounted() {
+		// A found print's tear runs through its photo: those pixels must stay see-through on the frame, not paper.
+		int[] photo = new int[32 * 32];
+		Arrays.fill(photo, PHOTO);
+		photo[0] = 0x00000000;
+		int[] paper = new int[16];
+		Arrays.fill(paper, PAPER_A);
+		int[] mounted = PaperMount.mount(photo, 32, paper, 4);
+		int m = PaperMount.margin(32);
+		assertEquals(2, m);
+		assertEquals(0x00000000, mounted[m * PaperMount.size(32) + m]);
+		assertEquals(PHOTO, mounted[m * PaperMount.size(32) + m + 1]);
+		assertEquals(PAPER_A, mounted[0]);
+	}
 }

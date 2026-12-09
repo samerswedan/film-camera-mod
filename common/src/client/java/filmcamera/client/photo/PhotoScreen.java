@@ -10,6 +10,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
+import org.jspecify.annotations.Nullable;
+
+import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
@@ -17,10 +20,12 @@ import filmcamera.registry.ModItems;
 public class PhotoScreen extends Screen {
 	/** The picture to show, read every frame: a held print may still be developing in. Null once the print is gone. */
 	private final Supplier<Identifier> photo;
+	/** The id of the photo shown, read alongside {@link #photo}; it picks the paper. */
+	private final Supplier<@Nullable UUID> id;
 
 	/** A developed print of the photo. */
 	public PhotoScreen(UUID photoId) {
-		this(() -> PhotoTextures.get(photoId));
+		this(() -> PhotoTextures.get(photoId), () -> photoId);
 	}
 
 	/** The print in a player's hand, as it looks right now; the screen closes if the print leaves the hand. */
@@ -28,12 +33,16 @@ public class PhotoScreen extends Screen {
 		return new PhotoScreen(() -> {
 			ItemStack stack = print.get();
 			return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO) ? PrintLook.photo(stack) : null;
+		}, () -> {
+			PhotoData photo = print.get().get(ModComponents.PHOTO);
+			return photo == null ? null : photo.id();
 		});
 	}
 
-	private PhotoScreen(Supplier<Identifier> photo) {
+	private PhotoScreen(Supplier<Identifier> photo, Supplier<@Nullable UUID> id) {
 		super(Component.translatable("item.filmcamera.photo"));
 		this.photo = photo;
+		this.id = id;
 	}
 
 	@Override
@@ -44,8 +53,10 @@ public class PhotoScreen extends Screen {
 			onClose();
 			return;
 		}
+		UUID shown = id.get();
+		Identifier paper = shown == null ? PhotoTextures.PRINT_PAPER : FoundPrints.paper(shown);
 		int size = Math.max(32, Math.min(width, height) - 48);
-		PrintPaper.draw(graphics, picture, (width - size) / 2, (height - size) / 2, size);
+		PrintPaper.draw(graphics, picture, paper, (width - size) / 2, (height - size) / 2, size);
 	}
 
 	@Override

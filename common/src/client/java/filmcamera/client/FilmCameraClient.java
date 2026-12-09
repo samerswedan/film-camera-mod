@@ -12,6 +12,7 @@ import filmcamera.client.camera.CameraInput;
 import filmcamera.client.camera.RemoteCameraPoses;
 import filmcamera.client.camera.ViewfinderOverlay;
 import filmcamera.client.photo.BlackAndWhitePhoto;
+import filmcamera.client.photo.FoundPhoto;
 import filmcamera.client.photo.PhotoScreen;
 import filmcamera.client.photo.PhotoTextures;
 import filmcamera.client.platform.ClientPlatform;
@@ -46,6 +47,7 @@ public final class FilmCameraClient {
 		platform.tint(() -> ModBlocks.COLOR_DEVELOPER_CAULDRON, COLOR_DEVELOPER_TINT);
 		// A print's icon shows its film: colour, or black and white.
 		platform.itemModelCondition(BlackAndWhitePhoto.ID, BlackAndWhitePhoto.MAP_CODEC);
+		platform.itemModelCondition(FoundPhoto.ID, FoundPhoto.MAP_CODEC);
 
 		// Using a printed photo opens it full-screen. Client-only: nothing to do on the server.
 		platform.onUseItem((player, level, hand) -> {
