@@ -26,7 +26,8 @@ Two sets of found photos, one mystery:
 ## What a player experiences
 
 - **Finding them:**
-  - Ancient photos are dug up by brushing suspicious gravel at trail ruins, rarely (owner's choice: about as likely as
+  - Ancient photos are dug up by brushing suspicious gravel at trail ruins and suspicious sand at desert pyramids,
+    rarely (owner's choice: about as likely as
     one particular rare sherd, since a brushed block gives one item and a photo takes the place of a vanilla find),
     and found in ancient city chests.
   - Explorer's photos are found where a traveller leaves things: abandoned mineshaft and shipwreck chests and
@@ -118,7 +119,8 @@ All of A to C ship pre-made pictures, so they are equally realistic; realism com
 - **Loot:** chests get an extra pool; archaeology gets an entry in vanilla's existing pool, so the platform hook
   needs both on each loader. Loot tables in `data/filmcamera/loot_table/found/` make found prints (a print with its `PhotoData` set);
   a new platform hook adds them to vanilla tables on load (Fabric's loot table modify event; NeoForge's equivalent):
-  - ancient: `archaeology/trail_ruins_rare` (an entry in its pool, weighted like one rare sherd), `chests/ancient_city`;
+  - ancient: `archaeology/trail_ruins_rare` and `archaeology/desert_pyramid` (an entry in each pool, weighted like one
+    of its rarer finds), `chests/ancient_city`;
   - explorer's early: `chests/abandoned_mineshaft`, `chests/shipwreck_supply`, `chests/ruined_portal`;
   - explorer's last: `chests/ancient_city`.
   Chances are low (the builder picks them, around one chest in ten for chests); which photo drops is random within
