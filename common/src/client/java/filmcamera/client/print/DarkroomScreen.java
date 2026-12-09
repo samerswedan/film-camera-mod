@@ -19,7 +19,6 @@ import net.minecraft.world.inventory.Slot;
 
 import filmcamera.FilmCamera;
 import filmcamera.client.photo.PhotoTextures;
-import filmcamera.client.photo.PrintPaper;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.print.DarkroomMenu;
@@ -27,7 +26,8 @@ import filmcamera.registry.ModComponents;
 
 /**
  * Darkroom table, built from pieces of vanilla's stonecutter and cartography table: film and paper on the left, the
- * chosen frame as a print in the middle with the arrow to the result slot, and along the bottom the roll itself, one
+ * chosen frame as a big negative in the middle with the arrow to the result slot (the picture itself shows only once
+ * the print is in your hand and develops in), and along the bottom the roll itself, one
  * long strip of negative film that scrolls sideways (mouse wheel, drag the strip, or the scroll bar under it) to pick a
  * frame from. The mod ships none of the panel's textures.
  */
@@ -74,12 +74,18 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	private static final int BW_BASE = 0xFFB4B1A6;
 	private static final int BW_EDGE = 0xFF99968C;
 	private static final int BW_EDGE_PRINT = 0xFF56544E;
-	/** The red grease pencil a chosen frame is marked with, and the pale ring of the frame under the mouse. */
-	private static final int GREASE_PENCIL = 0xFFD8282A;
-	private static final int HOVER_RING = 0xFFF2EFE6;
-	private static final int PREVIEW_X = 64;
-	private static final int PREVIEW_Y = 21;
-	private static final int PREVIEW = 46;
+	/** The chosen frame's border, like the hotbar's selected slot: black outside, white inside. */
+	private static final int SELECTION_OUTER = 0xFF000000;
+	private static final int SELECTION_INNER = 0xFFFFFFFF;
+	/** The frame under the mouse is lightened the way an inventory slot is (vanilla's slot highlight). */
+	private static final int HOVER_HIGHLIGHT = 0x60FFFFFF;
+	/** The chosen frame, big: a piece of the film 54 x 54 with its 48 x 38 image. */
+	private static final int NEGATIVE_X = 60;
+	private static final int NEGATIVE_Y = 17;
+	private static final int NEGATIVE_W = 54;
+	private static final int NEGATIVE_H = 54;
+	private static final int BIG_FRAME_W = 48;
+	private static final int BIG_FRAME_H = 38;
 	/** Colour negatives have the orange mask of real colour film. */
 	private static final int COLOR_NEGATIVE_TINT = 0xFFFFB070;
 
@@ -147,12 +153,19 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		int hovered = dragging ? -1 : frameAt(mouseX, mouseY);
 		graphics.enableScissor(x + STRIP_X, y + STRIP_Y, x + STRIP_X + STRIP_W, y + STRIP_Y + STRIP_H);
 		for (int index = scrollPx / CELL_W; index < frames.size() && frameX(index) < x + STRIP_X + STRIP_W; index++) {
-			drawFrame(graphics, frameX(index), y + STRIP_Y, frames.get(index), index + 1, color, index == selected, index == hovered);
+			drawFrame(graphics, frameX(index), y + STRIP_Y, frames.get(index), index + 1, color, index == hovered);
+		}
+		// Over the frames, since it runs a pixel onto each neighbour, as the hotbar's selection does.
+		if (selected >= 0 && selected < frames.size()) {
+			int sx = frameX(selected);
+			int sy = y + STRIP_Y;
+			graphics.outline(sx - 1, sy + 1, CELL_W + 2, FRAME_H + 4, SELECTION_OUTER);
+			graphics.outline(sx, sy + 2, CELL_W, FRAME_H + 2, SELECTION_INNER);
 		}
 		graphics.disableScissor();
 		drawScrollBar(graphics, x, y);
 		if (selected >= 0 && selected < frames.size()) {
-			PrintPaper.draw(graphics, frames.get(selected), x + PREVIEW_X, y + PREVIEW_Y, PREVIEW);
+			drawBigNegative(graphics, x + NEGATIVE_X, y + NEGATIVE_Y, frames.get(selected), color);
 		}
 	}
 
@@ -177,12 +190,10 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	/**
 	 * One frame of the roll as a piece of a real negative strip, 16 x 18: the film base (the rebate) with a row of
 	 * perforations along the top and bottom, the frame's negative image in the middle, and edge printing under it.
-	 * Consecutive frames line up into strips of four, cut where a row ends, with a dark gap between the strips. The
-	 * chosen frame is ringed in red grease pencil, as on a real contact sheet; the frame under the mouse gets a pale
-	 * ring.
+	 * Consecutive frames line up into one strip. The frame under the mouse is lightened like a hovered inventory slot.
 	 */
 	private static void drawFrame(GuiGraphicsExtractor graphics, int x, int y, UUID frame, int number, boolean color,
-		boolean selected, boolean hovered) {
+		boolean hovered) {
 		int base = color ? COLOR_BASE : BW_BASE;
 		int edge = color ? COLOR_EDGE : BW_EDGE;
 		int print = color ? COLOR_EDGE_PRINT : BW_EDGE_PRINT;
@@ -203,11 +214,30 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		for (int dot = 0; dot < 1 + number % 2; dot++) {
 			graphics.fill(x + 6 + dot * 2, y + 16, x + 7 + dot * 2, y + 17, print);
 		}
-		if (selected) {
-			graphics.outline(x, y + 2, CELL_W, FRAME_H + 2, GREASE_PENCIL);
-		} else if (hovered) {
-			graphics.outline(x, y + 2, CELL_W, FRAME_H + 2, HOVER_RING);
+		if (hovered) {
+			graphics.fill(x + 1, y + FRAME_TOP, x + 1 + FRAME_W, y + FRAME_TOP + FRAME_H, HOVER_HIGHLIGHT);
 		}
+	}
+
+	/**
+	 * The chosen frame as a big piece of the same film, as you would look at a negative over a light: the film base
+	 * with a row of perforations above and below, and the frame's negative image between them.
+	 */
+	private static void drawBigNegative(GuiGraphicsExtractor graphics, int x, int y, UUID frame, boolean color) {
+		int base = color ? COLOR_BASE : BW_BASE;
+		int edge = color ? COLOR_EDGE : BW_EDGE;
+		graphics.fill(x, y, x + NEGATIVE_W, y + NEGATIVE_H, base);
+		graphics.fill(x, y, x + NEGATIVE_W, y + 1, edge);
+		graphics.fill(x, y + NEGATIVE_H - 1, x + NEGATIVE_W, y + NEGATIVE_H, edge);
+		for (int hx = x + 2; hx + 3 <= x + NEGATIVE_W - 1; hx += 6) {   // perforations: 3 x 2, every 6 px
+			graphics.fill(hx, y + 3, hx + 3, y + 5, SUNKEN_FILL);
+			graphics.fill(hx, y + NEGATIVE_H - 5, hx + 3, y + NEGATIVE_H - 3, SUNKEN_FILL);
+		}
+		int ix = x + (NEGATIVE_W - BIG_FRAME_W) / 2;
+		int iy = y + (NEGATIVE_H - BIG_FRAME_H) / 2;
+		int sourceH = 256 * BIG_FRAME_H / BIG_FRAME_W;
+		graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.negative(frame), ix, iy, 0, (256 - sourceH) / 2.0F,
+			BIG_FRAME_W, BIG_FRAME_H, 256, sourceH, 256, 256, color ? COLOR_NEGATIVE_TINT : 0xFFFFFFFF);
 	}
 
 	/** A row of film base with a perforation every 4 px; the sheet's dark background shows through the holes. */

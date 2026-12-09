@@ -65,7 +65,7 @@ Black & white film needs the black & white bath, and colour film needs the colou
 
 ### 4. Print
 
-Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll runs along the bottom of the screen as one strip of negative film, ten frames at a time: scroll the mouse wheel or drag the strip to see the rest. Click a frame: it is ringed in red grease pencil, and its print shows above the strip and waits in the result slot. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
+Right-click a **Darkroom Table**. It works like the cartography table. Put the developed film in the top-left slot and paper in the slot below it. The roll runs along the bottom of the screen as one strip of negative film, ten frames at a time: scroll the mouse wheel, drag the strip or use the scroll bar under it to see the rest. Click a frame: it is framed like the hotbar's selected slot, shows large as a negative above the strip, and its print waits in the result slot. The picture itself only shows once you hold the print, as it develops in. Take the print to print it: each one uses one paper, and shift-clicking prints until the paper runs out. Every frame can be printed as many times as you like.
 
 ### 5. Show them off
 
@@ -167,7 +167,7 @@ The flash (an old flashbulb's pop and fizz) couldn't be recorded, so `tools/soun
 `tools/sounds/timer_and_no_film.py` makes two more, from the clean takes, already crushed:
 
 - **The self-timer** (`timer1-3.ogg`) is a recording of a real camera's mechanical self-timer, made to sit with vanilla's sounds: pitched down a fourth (still exactly 10.7 s long, because the shot comes as the whirr ends), its hiss rolled off above 5 kHz, its ratchet made punchier, and crushed to 7 bits at 22 kHz.
-- **No film** (`no_film1-3.ogg`), heard when you shoot with no film in or a full roll: a dry fire. It is the catch of the Brownie's shutter lever, pitched down and dulled, then a hollow knock of the box as the lever hits its stop, with no shutter snap.
+- **No film** (`no_film1-3.ogg`), heard when you shoot with no film in or a full roll: a dry fire, made only from the Brownie's shutter takes. It is the click of the shutter lever's catch, then a softer click as the lever springs back, with no shutter snap.
 
 ```
 python tools/sounds/timer_and_no_film.py tools/sounds/clean common/src/main/resources/assets/filmcamera/sounds/camera

@@ -4,9 +4,10 @@
                (its length kept at exactly 10.7 s, since the shot is timed to the whirr's end), its hiss above 5 kHz
                rolled off and some body added around 1.2 kHz, its ratchet made punchier (each tick of the escapement
                stands out from the buzz between them), then held at 22 kHz and rounded to 7 bits for vanilla's grit.
-  no_film1-3   the camera with no film (or a full roll): a dry fire. The catch of the Brownie's shutter lever, the
-               first click of its shutter takes, pitched down and dulled, then the mechanism hitting its stop: a short
-               hollow knock of the wooden box. No shutter snap, so it can't be mistaken for a shot.
+  no_film1-3   the camera with no film (or a full roll): a dry fire, made only from the Brownie's shutter takes, so it
+               sounds like the same camera. The catch of the shutter lever (the first click of a take, before the
+               shutter snaps) 6 dB above its recorded loudness, still softer than a shot, then a softer, slightly higher click as the lever springs
+               back. No shutter snap, so it can't be mistaken for a shot.
 
 python timer_and_no_film.py <tools/sounds/clean dir> <assets/filmcamera/sounds/camera dir>
 
@@ -91,39 +92,25 @@ def timer(src):
 
 
 def lever_catch(shutter):
-    """The first click of a shutter take: the lever's catch, before the shutter snaps open."""
+    """The first click of a shutter take, at its recorded loudness: the lever's catch, before the shutter snaps open."""
     w = RATE // 500                                                   # 2 ms windows
     env = np.array([db(rms(shutter[i:i + w])) for i in range(0, len(shutter) - w, w)])
     onset = int(np.argmax(env > np.max(env) - 14))                    # the catch is the first loud moment
     s = max(0, onset - 1) * w
     click = shutter[s:s + int(0.03 * RATE)].copy()
     click *= np.exp(-np.arange(len(click)) / (0.008 * RATE))
-    return click / np.max(np.abs(click))
+    return click
 
 
-def knock(r):
-    """A short hollow knock of a small wooden box: two damped body modes and a soft burst of noise."""
-    n = int(0.12 * RATE)
-    t = np.arange(n) / RATE
-    f1, f2 = r.uniform(190, 230), r.uniform(430, 500)
-    body = np.sin(2 * np.pi * f1 * t) * np.exp(-t / 0.028) + 0.5 * np.sin(2 * np.pi * f2 * t) * np.exp(-t / 0.016)
-    noise = r.standard_normal(n) * np.exp(-t / 0.004) * 0.4
-    k = body + noise
-    k[:int(0.001 * RATE)] *= np.linspace(0, 1, int(0.001 * RATE))
-    return k / np.max(np.abs(k))
-
-
-def no_film(shutter, target_rms, r):
-    catch = ffilter(lever_catch(shutter), "rubberband=pitch=0.7,lowpass=f=2800:poles=2,highpass=f=200")
-    gap = int(r.uniform(0.035, 0.05) * RATE)                          # the lever travels, then hits its stop
-    k = knock(r)
-    out = np.zeros(gap + len(k) + int(0.02 * RATE))
-    out[:len(catch)] += catch * 0.7
-    out[gap:gap + len(k)] += k
-    out = ffilter(out, "equalizer=f=700:t=q:w=1.0:g=4,lowpass=f=6000:poles=2")
-    out = np.tanh(out / np.max(np.abs(out)) * 2.0) / 2.0
-    out = out * (target_rms / rms(out))
-    return crush(fade(out, fade_out=0.015), 8, RATE)
+def no_film(shutter, r):
+    """The lever's catch at its recorded loudness, then a softer, slightly higher click as the lever springs back."""
+    catch = lever_catch(shutter) * 2.0                                # +6 dB: alone, without the snap, it was lost
+    back = np.interp(np.arange(0, len(catch), 1.08), np.arange(len(catch)), catch) * r.uniform(0.35, 0.5)
+    gap = int(r.uniform(0.06, 0.085) * RATE)
+    out = np.zeros(gap + len(back) + int(0.01 * RATE))
+    out[:len(catch)] += catch
+    out[gap:gap + len(back)] += back
+    return crush(fade(out, fade_out=0.01), 8, RATE)
 
 
 def main():
@@ -133,11 +120,9 @@ def main():
     for i in (1, 2, 3):
         write(os.path.join(out, f"timer{i}.ogg"), timer(os.path.join(clean, f"timer{i}.ogg")))
     r = np.random.default_rng(1953)
-    # A little quieter than a shot, the way vanilla's "nothing happened" clicks are.
-    target = 10 ** (-26 / 20)
     for i, take in enumerate((1, 3, 5)):
         shutter = read(os.path.join(clean, f"shutter{take}.ogg"))
-        write(os.path.join(out, f"no_film{i + 1}.ogg"), no_film(shutter, target, r))
+        write(os.path.join(out, f"no_film{i + 1}.ogg"), no_film(shutter, r))
     print("wrote timer1-3 and no_film1-3")
 
 
