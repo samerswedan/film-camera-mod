@@ -69,18 +69,14 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	/** How much of the square photo's height the frame shows, keeping the frame's shape. */
 	private static final int FRAME_SOURCE_H = 256 * FRAME_H / FRAME_W;
 	/**
-	 * Colour negative film: the orange base, its shadow line, edge printing, the lit top edge, the shadowed bottom
-	 * edge, and the far wall of each perforation.
+	 * The film itself, drawn by tools/textures/darkroom_film.py: for colour film (top) and black & white (below it),
+	 * a frame's cell at u 0, the roll's cut tail at u 16, and the big negative at u 24.
 	 */
-	private static final int[] COLOR_FILM = {0xFFC77A43, 0xFFAE6534, 0xFF7A3E1A, 0xFFD6925C, 0xFF965428, 0xFFA05C2E};
-	/** Black & white film: a clear, slightly fogged grey base, in the same order. */
-	private static final int[] BW_FILM = {0xFFB4B1A6, 0xFF99968C, 0xFF56544E, 0xFFC8C5BB, 0xFF85837A, 0xFF9F9C92};
-	private static final int BASE = 0;
-	private static final int EDGE = 1;
-	private static final int PRINT = 2;
-	private static final int EDGE_LIGHT = 3;
-	private static final int EDGE_SHADOW = 4;
-	private static final int HOLE_RIM = 5;
+	private static final Identifier FILM = Identifier.fromNamespaceAndPath(FilmCamera.MOD_ID, "textures/gui/darkroom_film.png");
+	private static final int FILM_TEXTURE_SIZE = 128;
+	/** The edge printing's colour on each film, for the second dot odd frames get. */
+	private static final int COLOR_PRINT = 0xFF7A3E1A;
+	private static final int BW_PRINT = 0xFF56544E;
 	/** The chosen frame is pressed into the strip, in the colours of the stonecutter's chosen recipe. */
 	private static final int PRESSED_DARK = 0xFF211D17;
 	private static final int PRESSED_LIGHT = 0xFF6B614C;
@@ -160,12 +156,11 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 		boolean color = isColor();
 		int hovered = dragging ? -1 : frameAt(mouseX, mouseY);
 		graphics.enableScissor(x + STRIP_X, y + STRIP_Y, x + STRIP_X + STRIP_W, y + STRIP_Y + STRIP_H);
-		int[] film = color ? COLOR_FILM : BW_FILM;
 		for (int index = scrollPx / CELL_W; index < frames.size() && frameX(index) < x + STRIP_X + STRIP_W; index++) {
-			drawFrame(graphics, frameX(index), y + STRIP_Y, frames.get(index), index + 1, color, film);
+			drawFrame(graphics, frameX(index), y + STRIP_Y, frames.get(index), index + 1, color);
 		}
 		if (!frames.isEmpty()) {
-			drawTail(graphics, frameX(frames.size()), y + STRIP_Y, film);
+			film(graphics, frameX(frames.size()), y + STRIP_Y, CELL_W, color ? 0 : STRIP_H, TAIL_W, STRIP_H);
 		}
 		if (selected >= 0 && selected < frames.size()) {
 			drawPressed(graphics, frameX(selected) + 1, y + STRIP_Y + FRAME_TOP, frames.get(selected), color);
@@ -202,39 +197,21 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	}
 
 	/**
-	 * One frame of the roll as a piece of a real negative strip, 16 x 18, lit from above like the rest of the GUI: a
-	 * light top edge, square perforations whose far wall catches the light, a shadow line over the frame's negative
-	 * image, edge printing under it, a second row of perforations and a shadowed bottom edge. Consecutive frames line
-	 * up into one strip.
+	 * One frame of the roll as a piece of a real negative strip, 16 x 18: the film's cell (grainy base lit from above,
+	 * square perforations, a shadow line over the picture and edge printing under it) with the frame's negative
+	 * picture in it. Consecutive frames line up into one strip.
 	 */
-	private static void drawFrame(GuiGraphicsExtractor graphics, int x, int y, UUID frame, int number, boolean color,
-		int[] film) {
-		graphics.fill(x, y, x + CELL_W, y + STRIP_H, film[BASE]);
-		graphics.fill(x, y, x + CELL_W, y + 1, film[EDGE_LIGHT]);
-		perforations(graphics, x, y + 1);
-		for (int dx = 1; dx < CELL_W; dx += 4) {
-			graphics.fill(x + dx, y + 3, x + dx + 2, y + 4, film[HOLE_RIM]);
-		}
-		graphics.fill(x + 1, y + 4, x + CELL_W - 1, y + 5, film[EDGE]);
+	private static void drawFrame(GuiGraphicsExtractor graphics, int x, int y, UUID frame, int number, boolean color) {
+		film(graphics, x, y, 0, color ? 0 : STRIP_H, CELL_W, STRIP_H);
 		image(graphics, x + 1, y + FRAME_TOP, frame, color);
-		// Edge printing: a dash and a dot or two for the frame number, too small to read, as on real film.
-		graphics.fill(x + 2, y + 14, x + 5, y + 15, film[PRINT]);
-		for (int dot = 0; dot < 1 + number % 2; dot++) {
-			graphics.fill(x + 7 + dot * 2, y + 14, x + 8 + dot * 2, y + 15, film[PRINT]);
+		// Edge printing: the cell's dash and dot, and a second dot on odd frames, too small to read, as on real film.
+		if (number % 2 == 1) {
+			graphics.fill(x + 9, y + 14, x + 10, y + 15, color ? COLOR_PRINT : BW_PRINT);
 		}
-		perforations(graphics, x, y + 15);
-		graphics.fill(x, y + STRIP_H - 1, x + CELL_W, y + STRIP_H, film[EDGE_SHADOW]);
 	}
 
-	/** The end of the roll: a little unexposed film with a perforation top and bottom, cut square. */
-	private static void drawTail(GuiGraphicsExtractor graphics, int x, int y, int[] film) {
-		int w = TAIL_W - 1;
-		graphics.fill(x, y, x + w, y + STRIP_H, film[BASE]);
-		graphics.fill(x, y, x + w, y + 1, film[EDGE_LIGHT]);
-		graphics.fill(x, y + STRIP_H - 1, x + w, y + STRIP_H, film[EDGE_SHADOW]);
-		graphics.fill(x + 1, y + 1, x + 3, y + 3, SUNKEN_FILL);
-		graphics.fill(x + 1, y + 15, x + 3, y + 17, SUNKEN_FILL);
-		graphics.fill(x + w, y, x + TAIL_W, y + STRIP_H, film[EDGE_SHADOW]);
+	private static void film(GuiGraphicsExtractor graphics, int x, int y, int u, int v, int width, int height) {
+		graphics.blit(RenderPipelines.GUI_TEXTURED, FILM, x, y, u, v, width, height, FILM_TEXTURE_SIZE, FILM_TEXTURE_SIZE);
 	}
 
 	/**
@@ -261,15 +238,7 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 	 * with a row of perforations above and below, and the frame's negative image between them.
 	 */
 	private static void drawBigNegative(GuiGraphicsExtractor graphics, int x, int y, UUID frame, boolean color) {
-		int[] film = color ? COLOR_FILM : BW_FILM;
-		graphics.fill(x, y, x + NEGATIVE_W, y + NEGATIVE_H, film[BASE]);
-		graphics.fill(x, y, x + NEGATIVE_W, y + 1, film[EDGE_LIGHT]);
-		graphics.fill(x, y + NEGATIVE_H - 1, x + NEGATIVE_W, y + NEGATIVE_H, film[EDGE_SHADOW]);
-		for (int hx = x + 2; hx + 3 <= x + NEGATIVE_W - 1; hx += 6) {   // perforations: 3 x 3, every 6 px
-			graphics.fill(hx, y + 2, hx + 3, y + 5, SUNKEN_FILL);
-			graphics.fill(hx, y + 5, hx + 3, y + 6, film[HOLE_RIM]);
-			graphics.fill(hx, y + NEGATIVE_H - 6, hx + 3, y + NEGATIVE_H - 3, SUNKEN_FILL);
-		}
+		film(graphics, x, y, 24, color ? 0 : NEGATIVE_H, NEGATIVE_W, NEGATIVE_H);
 		int ix = x + (NEGATIVE_W - BIG_FRAME_W) / 2;
 		int iy = y + (NEGATIVE_H - BIG_FRAME_H) / 2;
 		int sourceH = 256 * BIG_FRAME_H / BIG_FRAME_W;
@@ -277,12 +246,6 @@ public class DarkroomScreen extends AbstractContainerScreen<DarkroomMenu> {
 			BIG_FRAME_W, BIG_FRAME_H, 256, sourceH, 256, 256, color ? COLOR_NEGATIVE_TINT : 0xFFFFFFFF);
 	}
 
-	/** Two rows of square 2 x 2 perforations every 4 px; the sheet's dark background shows through the holes. */
-	private static void perforations(GuiGraphicsExtractor graphics, int x, int y) {
-		for (int dx = 1; dx < CELL_W; dx += 4) {
-			graphics.fill(x + dx, y, x + dx + 2, y + 2, SUNKEN_FILL);
-		}
-	}
 
 	/** A sunken box in the colours of the stonecutter's recipe area. */
 	private static void sunken(GuiGraphicsExtractor graphics, int bx, int by, int bw, int bh) {

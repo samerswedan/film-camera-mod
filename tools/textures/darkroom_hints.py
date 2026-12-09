@@ -4,12 +4,13 @@ slot, traced from the mod's own developed film strip (film_items.py). Nothing is
 The paper slot's hint ships no texture: PaperSlotHint traces the game's own paper texture when the screen opens.
 
 The screen's panel itself ships no texture: DarkroomScreen draws it at runtime from vanilla's stonecutter and
-cartography table textures. Its layout (176 x 190), mirrored in DarkroomScreen and DarkroomMenu:
+cartography table textures; only the film on it is the mod's (darkroom_film.py). Its layout (176 x 206), mirrored in
+DarkroomScreen and DarkroomMenu:
   film slot item at (16, 20), paper slot item at (16, 48)
-  contact sheet: 4 x 3 cells of 16 x 18 inside the brown area at (39..104, 14..69), scroller track at (106..119, 14..69)
-  print preview: photo 40 px at (125, 17) on its paper
-  arrow at (107, 71), big result slot frame at (132..157, 64..89), result item at (137, 69)
-  inventory label at y 96, inventory items from (8, 108)
+  big negative of the chosen frame, 54 x 54 at (60, 17)
+  arrow at (118, 37), big result slot frame at (143..168, 32..57), result item at (148, 37)
+  film strip: cells of 16 x 18 in a sunken box at (7..168, 76..95), scroll bar track at (8..167, 98..105)
+  inventory items from (8, 124)
 
 Run from this folder: python darkroom_hints.py <assets/filmcamera/textures dir>
 """
