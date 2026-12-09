@@ -50,7 +50,7 @@ Place a **Tripod** and right-click it holding a camera to set the camera on it. 
 - **Right-click the tripod** to look through its camera. One player looks through a tripod at a time; anyone else trying is told it's in use until that player steps away. The mouse aims it, and scrolling, left-click and the flash key work as with a camera in hand. You can't walk while you look through. **Sneak** to step away; the camera stays aimed where you left it.
 - **Self-timer:** while looking through, **right-click** to start the self-timer and step away. The tripod whirs like a real clockwork self-timer for about 11 seconds, and the shutter goes as the whirr runs out, so you can be in the photo. Nobody winds the film on: you do that the next time you shoot. Right-click the tripod again to stop the timer. Stay within 48 blocks: your game takes the picture from the tripod's point of view.
 
-Hold a print in your hand to look at it like a map: with both hands if your other hand is empty. The first time you look at a new print, it develops in from blank paper.
+Hold a print in your hand to look at it like a map: with both hands if your other hand is empty. A new print from the darkroom, reprints too, is blank paper until someone holds it. The first time anyone does, it develops in over a few seconds, and anyone nearby sees the same fade. Once a print has developed it stays developed, wherever it goes. Prints still developing stack only with each other, and a print hung in an item frame before anyone has held it stays blank.
 
 ### 3. Develop
 

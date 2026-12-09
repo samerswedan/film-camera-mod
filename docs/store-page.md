@@ -44,7 +44,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 - A **darkroom table** that shows the roll as a strip of negative film: pick a frame and print it on paper, as many times as you like
 - Prints you can hold like a map, view full-screen, hang in **item frames** and **glow item frames**, or keep in a **photo album** with captions
 - Albums go on **lecterns** for others to page through, and in **chiseled bookshelves**
-- Prints develop in from blank paper the first time you look at them
+- Every new print develops in from blank paper the first time someone holds it
 - Shutter and film-advance sounds recorded from a real camera
 - Works on **multiplayer servers**: photos are stored on the server and everyone sees the same ones
 
