@@ -5,8 +5,7 @@ darkest wood the way vanilla item icons are, and lit from the top left.
 The details, each drawn pixel by pixel in the grid below:
 - the front: L-shaped brass corner brackets, and a round lens set into it: a brass ring lit at its top left and shaded
   at its bottom right, around the spyglass's teal glass with a white glint and a dark middle where the aperture is;
-- the top: a small brass viewfinder at the front left with its glass window facing you, and a carrying strap (in the dark
-  wood shades, like old leather) across the back, held by two brass rivets;
+- the top: a small brass viewfinder at the front left with its glass window facing you;
 - the right side: a brass winding knob that stands out past the box's edge.
 Colours are sampled from vanilla's planks, gold and spyglass; every pixel is drawn here. Also draws camera_flash.png,
 the same camera with a flash fitted.
@@ -38,10 +37,10 @@ SHADES = {
 
 ICON = """
 ................
-.........ffff...
-.....QYYQfccdf..
-....QGGHReffeff.
-....Q13QRGaaHcf.
+................
+.....QYYQ.......
+....QGGHRffffff.
+....Q13QRaabacf.
 ...fQQQQeaaacdf.
 ..GHffffffRHcdf.
 ..HabbcbbbbRcdf.
@@ -74,7 +73,7 @@ def camera():
 def camera_with_flash(cx=10.5, cy=2.6, r=2.2):
     """The camera with a flash fitted, as on the 3D model: the flash's round reflector, seen face on like the lens, with
     its bulb in the middle, stands on the front edge of the top, toward the right (the model's west side, as this view
-    shows it). It covers the back of the carrying strap; a brass shoe shows beside it."""
+    shows it). A brass shoe shows beside it."""
     im = camera()
 
     def px(x, y, h):

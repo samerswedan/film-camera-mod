@@ -95,13 +95,6 @@ def window(x, y, w, h):
     return GLASS[1] if x == 0 else GLASS[3]
 
 
-def strap(face):
-    """The carrying strap, in the darkest wood shades, like old leather."""
-    def paint(x, y, w, h):
-        return [WOOD[3], WOOD[4], WOOD[4], WOOD[5], WOOD[5], WOOD[5]][min(5, tone(face) + (1 if face != "up" else 0))]
-    return paint
-
-
 def back(x, y, w, h):
     """The back of the box: wood with brass corners, and the little window you read the frame number through, as on a
     Brownie's back, under a brass bezel."""
@@ -120,11 +113,6 @@ BOXES = [
     ("lens", [7, 1.5, 3], [9, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
     ("viewfinder", [8, 5, 10], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
     ("knob", [5, 3, 9], [6, 4, 10], {f: brass(f) for f in FACES if f != "east"}),
-    # A carrying strap along the top on the west side, behind where the flash's shoe goes: two brass lugs and a strap
-    # between them, like old leather.
-    ("strap_front_lug", [6, 5, 7], [7, 6, 8], {f: brass(f) for f in ("north", "south", "east", "west")}),
-    ("strap_back_lug", [6, 5, 9], [7, 6, 10], {f: brass(f) for f in ("north", "south", "east", "west")}),
-    ("strap", [6, 6, 7], [7, 7, 10], {f: strap(f) for f in FACES}),
     # The shutter lever: a brass nub on the east side by the front.
     ("shutter_lever", [10, 3, 6], [11, 4, 7], {f: brass(f) for f in FACES if f != "west"}),
 ]
