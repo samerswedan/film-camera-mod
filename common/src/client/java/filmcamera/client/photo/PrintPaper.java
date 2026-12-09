@@ -27,11 +27,16 @@ public final class PrintPaper {
 		return Math.round(size * HELD_MARGIN / (float) HELD_SIZE);
 	}
 
-	/** Draws the print with its photo's top-left corner at (x, y). */
+	/** Draws a developed print of the photo with its top-left corner at (x, y). */
 	public static void draw(GuiGraphicsExtractor graphics, UUID photoId, int x, int y, int size) {
+		draw(graphics, PhotoTextures.get(photoId), x, y, size);
+	}
+
+	/** Draws a print showing {@code photo} (as {@link PrintLook} gives it) with the photo's top-left corner at (x, y). */
+	public static void draw(GuiGraphicsExtractor graphics, Identifier photo, int x, int y, int size) {
 		int margin = margin(size);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, PAPER, x - margin, y - margin, 0, 0, size + 2 * margin, size + 2 * margin,
 			PAPER_TEXTURE_SIZE, PAPER_TEXTURE_SIZE, PAPER_TEXTURE_SIZE, PAPER_TEXTURE_SIZE);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, PhotoTextures.get(photoId), x, y, 0, 0, size, size, 256, 256, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, photo, x, y, 0, 0, size, size, 256, 256, 256, 256);
 	}
 }

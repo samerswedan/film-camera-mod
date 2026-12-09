@@ -1,21 +1,14 @@
 package filmcamera.photo;
 
 /**
- * A fresh print "develops in" the first time you look at it: it starts as blank paper and the image comes
- * up over a few seconds, shadows first and highlights last, like a print in the developer tray.
+ * How a print looks part way through developing in: it starts as blank paper and the image comes up, shadows first
+ * and highlights last, like a print in the developer tray. When and how long is {@link PrintDevelopment}'s.
  */
 public final class PrintFade {
-	public static final long FADE_MILLIS = 4000;
-
 	/** How far into its share of the fade the brightest pixel starts (darkest starts at 0). */
 	private static final double HIGHLIGHT_DELAY = 0.4;
 
 	private PrintFade() {
-	}
-
-	/** 0 at {@code start}, rising linearly to 1 after {@link #FADE_MILLIS}. */
-	public static double progress(long start, long now) {
-		return Math.clamp((now - start) / (double) FADE_MILLIS, 0.0, 1.0);
 	}
 
 	/**

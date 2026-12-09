@@ -5,9 +5,12 @@ import java.util.UUID;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -24,7 +27,7 @@ import filmcamera.film.FilmType;
 import filmcamera.photo.PhotoData;
 import filmcamera.photo.PhotoStore;
 import filmcamera.photo.ServerPhotos;
-import filmcamera.photo.PrintFade;
+import filmcamera.photo.PrintDevelopment;
 import filmcamera.print.DarkroomMenu;
 import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModComponents;
@@ -123,23 +126,36 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			check(!ctx.computeOnClient(mc -> CameraInput.STATE.raised), "lowered again");
 
-			// --- A print, held like a map ---
+			// --- A fresh print, held like a map, develops in; a finished copy of it framed on the wall stays whole ---
 			server.runOnServer(s -> {
 				PhotoStore store = ServerPhotos.get(s);
 				store.saveRaw(photoId, PhotoViewClientGameTest.testCard());
 				store.develop(photoId, FilmLook.BLACK_AND_WHITE);
+				ItemStack framed = new ItemStack(ModItems.PHOTO);
+				framed.set(ModComponents.PHOTO, new PhotoData(photoId, FilmType.BLACK_AND_WHITE));
+				ItemFrame frame = new ItemFrame(s.overworld(), new BlockPos(0, -59, -7), Direction.SOUTH);
+				frame.setItem(framed, false);
+				s.overworld().addFreshEntity(frame);
+			});
+			ctx.waitTicks(20);
+			server.runOnServer(s -> {
 				ItemStack print = new ItemStack(ModItems.PHOTO);
 				print.set(ModComponents.PHOTO, new PhotoData(photoId, FilmType.BLACK_AND_WHITE));
+				print.set(ModComponents.UNDEVELOPED, Unit.INSTANCE);
 				hand(s, print);
 			});
 			ctx.runOnClient(mc -> mc.player.setXRot(40));
-			ctx.waitTicks(20);
+			ctx.waitTicks(3);
 			ctx.takeScreenshot("v11_held_print_developing");
-			sleep(PrintFade.FADE_MILLIS * 2 / 5);
-			ctx.waitTicks(2);
+			ctx.waitTicks(PrintDevelopment.DEVELOP_TICKS / 2 - 3);
 			ctx.takeScreenshot("v11_held_print_halfway");
-			sleep(PrintFade.FADE_MILLIS);
-			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> mc.player.setXRot(0));
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("print_develops_alone");
+			ctx.runOnClient(mc -> mc.player.setXRot(40));
+			ctx.waitTicks(PrintDevelopment.DEVELOP_TICKS / 2 + 5);
+			check(server.computeOnServer(s -> !player(s).getMainHandItem().has(ModComponents.DEVELOPING)
+				&& !player(s).getMainHandItem().has(ModComponents.UNDEVELOPED)), "the held print has developed");
 			ctx.takeScreenshot("v11_held_print_two_hands");
 			server.runOnServer(s -> player(s).setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH)));
 			ctx.runOnClient(mc -> mc.player.setXRot(0));
@@ -236,13 +252,6 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void sleep(long millis) {
-		try {
-			Thread.sleep(millis);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-		}
-	}
 
 	private static void check(boolean ok, String what) {
 		if (!ok) {

@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.maps.MapId;
 
-import filmcamera.client.photo.PhotoTextures;
+import filmcamera.client.photo.PrintLook;
 import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 
@@ -27,7 +27,7 @@ public final class PhotoFrameRenderer {
 			return;
 		}
 		state.mapId = PHOTO_MAP_ID;
-		state.mapRenderState.texture = PhotoTextures.onPaper(photo.id());
+		state.mapRenderState.texture = PrintLook.onPaper(stack);
 		state.mapRenderState.decorations.clear();
 		if (!state.isInvisible) {
 			blockModelResolver.updateForItemFrame(state.frameModel, state.isGlowFrame, true);

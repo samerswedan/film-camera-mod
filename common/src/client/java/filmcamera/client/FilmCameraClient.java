@@ -57,7 +57,7 @@ public final class FilmCameraClient {
 			if (photo == null) {
 				return InteractionResult.PASS;
 			}
-			Minecraft.getInstance().gui.setScreen(new PhotoScreen(photo.id()));
+			Minecraft.getInstance().gui.setScreen(PhotoScreen.held(() -> player.getItemInHand(hand)));
 			return InteractionResult.SUCCESS;
 		});
 

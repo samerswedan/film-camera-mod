@@ -36,11 +36,4 @@ class PrintFadeTest {
 		assertEquals(PAPER, PrintFade.blend(0xFF102030, PAPER, -1.0));
 		assertEquals(0xFF102030, PrintFade.blend(0xFF102030, PAPER, 2.0));
 	}
-
-	@Test
-	void progressRunsOverTheFadeTime() {
-		assertEquals(0.0, PrintFade.progress(1000, 1000), 1e-9);
-		assertEquals(0.5, PrintFade.progress(1000, 1000 + PrintFade.FADE_MILLIS / 2), 1e-9);
-		assertEquals(1.0, PrintFade.progress(1000, 1000 + PrintFade.FADE_MILLIS * 3), 1e-9);
-	}
 }
