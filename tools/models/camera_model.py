@@ -48,20 +48,26 @@ def tone(face):
 
 
 def wood(face, corners=True):
+    """Planks lit from the top left: two boards with a dark seam between them on the sides, boards running front to back
+    on top, sparse grain flecks, and small brass caps on the box's corners (the lit ones a shade lighter)."""
     def paint(x, y, w, h):
         if corners and (x in (0, w - 1)) and (y in (0, h - 1)):
-            return BRASS[2] if (x, y) == (0, 0) else BRASS[4]          # brass corner caps
+            return BRASS[3] if (x, y) == (0, 0) and face in ("up", "north", "west") else BRASS[4]
         if face == "down":
             return WOOD[4]
         if face == "up":
-            return WOOD[1] if (x + 3 * y) % 6 < 2 else WOOD[0]        # lit top, with the planks' grain
+            if x == w // 2:
+                return WOOD[2]                                        # the seam between the top's two boards
+            return WOOD[1] if (5 * y + 3 * x) % 7 == 0 else WOOD[0]
         shade = 1 + tone(face) // 2
         if y == 0:
             shade -= 1                                                # top edge catches the light
         elif y == h - 1:
             shade += 1                                                # bottom edge in shadow
-        if h > 2 and 0 < y < h - 1 and (x + 3 * y) % 6 < 2:
-            shade += 1                                                # grain: short streaks along the planks
+        elif y == 2 and h >= 5:
+            shade += 2                                                # the seam between two boards
+        elif (5 * x + 3 * y) % 7 == 0:
+            shade += 1                                                # a fleck of grain
         return WOOD[max(0, min(5, shade))]
     return paint
 
@@ -89,12 +95,38 @@ def window(x, y, w, h):
     return GLASS[1] if x == 0 else GLASS[3]
 
 
+def strap(face):
+    """The carrying strap, in the darkest wood shades, like old leather."""
+    def paint(x, y, w, h):
+        return [WOOD[3], WOOD[4], WOOD[4], WOOD[5], WOOD[5], WOOD[5]][min(5, tone(face) + (1 if face != "up" else 0))]
+    return paint
+
+
+def back(x, y, w, h):
+    """The back of the box: wood with brass corners, and the little window you read the frame number through, as on a
+    Brownie's back, under a brass bezel."""
+    if (x, y) in ((1, 2), (2, 2)):
+        return BRASS[3]
+    if (x, y) == (1, 3):
+        return GLASS[3]
+    if (x, y) == (2, 3):
+        return GLASS[4]
+    return wood("south")(x, y, w, h)
+
+
 # --- The boxes: name, from, to, and a painter per visible face. Faces not listed touch another box and are left out.
 BOXES = [
-    ("body", [6, 0, 5], [10, 5, 11], {f: wood(f) for f in FACES}),
+    ("body", [6, 0, 5], [10, 5, 11], {**{f: wood(f) for f in FACES if f != "south"}, "south": back}),
     ("lens", [7, 1.5, 3], [9, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
     ("viewfinder", [8, 5, 10], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
     ("knob", [5, 3, 9], [6, 4, 10], {f: brass(f) for f in FACES if f != "east"}),
+    # A carrying strap along the top on the west side, behind where the flash's shoe goes: two brass lugs and a strap
+    # between them, like old leather.
+    ("strap_front_lug", [6, 5, 7], [7, 6, 8], {f: brass(f) for f in ("north", "south", "east", "west")}),
+    ("strap_back_lug", [6, 5, 9], [7, 6, 10], {f: brass(f) for f in ("north", "south", "east", "west")}),
+    ("strap", [6, 6, 7], [7, 7, 10], {f: strap(f) for f in FACES}),
+    # The shutter lever: a brass nub on the east side by the front.
+    ("shutter_lever", [10, 3, 6], [11, 4, 7], {f: brass(f) for f in FACES if f != "west"}),
 ]
 
 

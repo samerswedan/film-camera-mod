@@ -106,6 +106,28 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			}
 			ctx.waitTicks(20);
 			ctx.takeScreenshot("darkroom_scrolled");
+
+			// A black & white roll: its strips are the grey base of black & white film, not the orange of colour film.
+			sp.getServer().runOnServer(server -> {
+				PhotoStore store = ServerPhotos.get(server);
+				List<UUID> frames = new ArrayList<>();
+				for (int i = 0; i < 7; i++) {
+					UUID id = UUID.randomUUID();
+					store.saveRaw(id, card(i % 5));
+					store.develop(id, FilmLook.BLACK_AND_WHITE);
+					frames.add(id);
+				}
+				ItemStack film = new ItemStack(ModItems.DEVELOPED_BW_FILM);
+				film.set(ModComponents.FILM_ROLL, new FilmRollContents(FilmType.BLACK_AND_WHITE, frames, 16));
+				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+				if (player.containerMenu instanceof DarkroomMenu menu) {
+					((DarkroomTableBlockEntity) server.overworld().getBlockEntity(new BlockPos(0, -60, -3))).setItem(DarkroomMenu.FILM_SLOT, film);
+					menu.broadcastChanges();
+					menu.clickMenuButton(player, 5);
+				}
+			});
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("darkroom_bw");
 			ctx.setScreen(() -> null);
 		}
 	}
