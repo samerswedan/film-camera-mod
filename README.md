@@ -22,8 +22,10 @@ A server and its players all use the same loader.
 | Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
 | Photo Album | Book + leather (shapeless) |
+| Flash | Glass pane at top centre; iron ingot, redstone lamp, iron ingot in the middle; iron ingot at bottom centre |
+| Tripod | Iron ingot at top centre; three sticks in the middle row; one stick in each bottom corner |
 
-Load film by picking up a roll and clicking it onto the camera in your inventory. Right-click the camera in your inventory with an empty cursor to take the roll out.
+Load film by picking up a roll and clicking it onto the camera in your inventory. Fit a flash the same way, and it shows on the camera. Right-click the camera in your inventory with an empty cursor to take the roll out; with no roll in, the same click takes the flash off.
 
 ### 2. Shoot
 
@@ -32,6 +34,21 @@ Load film by picking up a roll and clicking it onto the camera in your inventory
 - **Left-click** to take a photo.
 
 There is no preview. You find out what you got when you develop the roll.
+
+### Flash
+
+A flash runs on **glowstone dust**: click dust onto the flash (or onto a camera with a flash on it) in your inventory. Each dust is 4 flashes, and a flash holds 32. A new flash is empty.
+
+Press **G** (*Flash Mode* in Controls) while holding the camera to switch the flash between **Off**, **Auto** and **On**. Auto fires only in the dark, where the light is below 8: caves, unlit rooms and at night. The viewfinder shows the mode and the flashes left next to the focal length.
+
+When the flash fires, light floods out along the lens's line of sight for a moment, up to 32 blocks, and whatever the camera points at is lit at full strength. Everyone nearby sees it. The photo is taken once the light is up, a fraction of a second after the click. The flash needs a free block (air or water) at the camera or just in front of the lens. If there isn't one, it doesn't fire and uses no glowstone.
+
+### Tripod
+
+Place a **Tripod** and right-click it holding a camera to set the camera on it. Sneak and right-click with an empty hand to take the camera back. Breaking the tripod drops the camera.
+
+- **Right-click the tripod** to look through its camera. One player looks through a tripod at a time; anyone else trying is told it's in use until that player steps away. The mouse aims it, and scrolling, left-click and the flash key work as with a camera in hand. You can't walk while you look through. **Sneak** to step away; the camera stays aimed where you left it.
+- **Self-timer:** while looking through, **right-click** to start the self-timer and step away. The tripod whirs like a real clockwork self-timer for about 11 seconds, and the shutter goes as the whirr runs out, so you can be in the photo. Nobody winds the film on: you do that the next time you shoot. Right-click the tripod again to stop the timer. Stay within 48 blocks: your game takes the picture from the tripod's point of view.
 
 Hold a print in your hand to look at it like a map: with both hands if your other hand is empty. The first time you look at a new print, it develops in from blank paper.
 
@@ -132,6 +149,22 @@ To replace them:
 4. Rebuild with `./gradlew build`.
 
 You hear your own shutter as you click and the advance about a third of a second later. Players near you hear both too.
+
+`tools/sounds/minecraftify.py` does that processing for a new recording (it needs Python with NumPy, and ffmpeg):
+
+```
+python tools/sounds/minecraftify.py raw_take.wav common/src/main/resources/assets/filmcamera/sounds/camera/shutter1.ogg
+```
+
+Then `tools/sounds/bitcrush.py` rounds each sample to 8 bits (10 for quiet sounds such as the flash and the winding knob, which 8 bits would chop into silence), for vanilla's lo-fi grain. That matches the shutter and advance takes, which were crushed when they were made. The uncrushed takes are kept in `tools/sounds/clean/`; crush from those, never from a file already crushed:
+
+```
+python tools/sounds/bitcrush.py tools/sounds/clean/flash1.ogg common/src/main/resources/assets/filmcamera/sounds/camera/flash1.ogg
+```
+
+The flash (an old flashbulb's pop and fizz) couldn't be recorded, so `tools/sounds/build_sounds.py` builds it from a piece of a recording: the trigger click of an electronic flash.
+
+A second shutter, recorded from a Kodak Brownie, is in the game as `filmcamera:camera.shutter_brownie` (`brownie_shutter1-5.ogg`), to compare with the current one. Play each with `/playsound filmcamera:camera.shutter player @s` and `/playsound filmcamera:camera.shutter_brownie player @s`, or shoot with the **Film Camera (Brownie Sounds)** from the creative tab: it is the camera with the Brownie's shutter and winding knob (`brownie_wind1-5.ogg`, recorded from the same Brownie), there only for comparing (it has no recipe). To use the Brownie's for the camera, point `camera.shutter` in `sounds.json` at the `brownie_shutter` files.
 
 ## Credits
 

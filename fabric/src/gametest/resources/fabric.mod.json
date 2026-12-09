@@ -19,7 +19,9 @@
       "filmcamera.test.client.PlaytestFixesClientGameTest",
       "filmcamera.test.client.PhotoIconsClientGameTest",
       "filmcamera.test.client.LensClientGameTest",
-      "filmcamera.test.client.LeavingWorldClientGameTest"
+      "filmcamera.test.client.LeavingWorldClientGameTest",
+      "filmcamera.test.client.FlashAndTripodClientGameTest",
+      "filmcamera.test.client.TripodMultiplayerClientGameTest"
     ]
   }
 }

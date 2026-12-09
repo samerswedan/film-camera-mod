@@ -2,17 +2,127 @@
   "camera.shutter": {
     "subtitle": "filmcamera.subtitle.shutter",
     "sounds": [
-      {"name": "filmcamera:camera/shutter1", "volume": 0.6},
-      {"name": "filmcamera:camera/shutter2", "volume": 0.6},
-      {"name": "filmcamera:camera/shutter3", "volume": 0.6}
+      {
+        "name": "filmcamera:camera/shutter1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/shutter2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/shutter3",
+        "volume": 0.6
+      }
     ]
   },
   "camera.advance": {
     "subtitle": "filmcamera.subtitle.advance",
     "sounds": [
-      {"name": "filmcamera:camera/advance1", "volume": 0.6},
-      {"name": "filmcamera:camera/advance2", "volume": 0.6},
-      {"name": "filmcamera:camera/advance3", "volume": 0.6}
+      {
+        "name": "filmcamera:camera/advance1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/advance2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/advance3",
+        "volume": 0.6
+      }
+    ]
+  },
+  "camera.timer": {
+    "subtitle": "filmcamera.subtitle.timer",
+    "sounds": [
+      {
+        "name": "filmcamera:camera/timer1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/timer2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/timer3",
+        "volume": 0.6
+      }
+    ]
+  },
+  "camera.flash": {
+    "subtitle": "filmcamera.subtitle.flash",
+    "sounds": [
+      {
+        "name": "filmcamera:camera/flash1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash3",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/flash5",
+        "volume": 0.6
+      }
+    ]
+  },
+  "camera.shutter_brownie": {
+    "subtitle": "filmcamera.subtitle.shutter",
+    "sounds": [
+      {
+        "name": "filmcamera:camera/brownie_shutter1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter3",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_shutter5",
+        "volume": 0.6
+      }
+    ]
+  },
+  "camera.advance_brownie": {
+    "subtitle": "filmcamera.subtitle.advance",
+    "sounds": [
+      {
+        "name": "filmcamera:camera/brownie_wind1",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind2",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind3",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind4",
+        "volume": 0.6
+      },
+      {
+        "name": "filmcamera:camera/brownie_wind5",
+        "volume": 0.6
+      }
     ]
   }
 }

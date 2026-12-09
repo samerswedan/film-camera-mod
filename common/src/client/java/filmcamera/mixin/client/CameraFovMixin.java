@@ -10,7 +10,9 @@ import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 
+import filmcamera.camera.CameraState;
 import filmcamera.client.camera.CameraInput;
+import filmcamera.client.tripod.TripodView;
 
 /**
  * Looking through the camera, the lens sets the field of view, whatever the player's FOV setting; it glides in as the
@@ -21,6 +23,12 @@ abstract class CameraFovMixin {
 	@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
 	private void filmcamera$lens(float partialTicks, CallbackInfoReturnable<Float> cir) {
 		if (((Camera) (Object) this).isPanoramicMode()) {
+			return;
+		}
+		if (TripodView.isCapturing()) {
+			// A self-timer's frame: the tripod's lens, whatever the player is doing.
+			Window window = Minecraft.getInstance().getWindow();
+			cir.setReturnValue((float) CameraState.lensFov(TripodView.captureFocalMm(), window.getWidth(), window.getHeight()));
 			return;
 		}
 		long now = CameraInput.now();

@@ -16,6 +16,8 @@ public final class CameraState {
 	public static final long RAISE_MILLIS = 250;
 	/** The shutter blink: fully black for the first third, then fading. */
 	public static final long BLINK_MILLIS = 120;
+	/** With the flash, the screen goes white instead, and fades a little slower. */
+	public static final long FLASH_BLINK_MILLIS = 220;
 	/** The film advance starts this long after the shot and lasts {@link #ADVANCE_MILLIS}. */
 	public static final long ADVANCE_DELAY_MILLIS = 350;
 	public static final long ADVANCE_MILLIS = 450;
@@ -32,6 +34,7 @@ public final class CameraState {
 	private long raiseChangedAt = Long.MIN_VALUE / 2;
 	private double progressAtChange;
 	private long shotAt = Long.MIN_VALUE / 2;
+	private boolean flashed;
 	private boolean advancePending;
 
 	public void raise(long nowMillis) {
@@ -77,6 +80,27 @@ public final class CameraState {
 		stop = Math.clamp((long) stop + notches, 0, FOCAL_STOPS_MM.length - 1);
 	}
 
+	/** Sets the lens to the stop nearest {@code mm}: a tripod hands over the lens it was left at. */
+	public void setFocalLengthMm(int mm) {
+		stop = nearestStopIndex(mm);
+		scrollLeftover = 0;
+	}
+
+	/** The lens stop nearest {@code mm}, in millimetres. */
+	public static int nearestStopMm(int mm) {
+		return FOCAL_STOPS_MM[nearestStopIndex(mm)];
+	}
+
+	private static int nearestStopIndex(int mm) {
+		int best = 0;
+		for (int i = 1; i < FOCAL_STOPS_MM.length; i++) {
+			if (Math.abs(FOCAL_STOPS_MM[i] - mm) < Math.abs(FOCAL_STOPS_MM[best] - mm)) {
+				best = i;
+			}
+		}
+		return best;
+	}
+
 	/** Back to the widest stop, for a new world. The lens otherwise keeps its setting, raised or lowered. */
 	public void resetLens() {
 		stop = 0;
@@ -95,11 +119,17 @@ public final class CameraState {
 	 * taller than wide, the vertical FOV is widened so the square still gets the lens's angle.
 	 */
 	public double viewFov(double gameFov, int width, int height, long nowMillis) {
-		double lens = angleOfViewDegrees(focalLengthMm());
+		double lens = lensFov(focalLengthMm(), width, height);
+		return gameFov + (lens - gameFov) * raiseProgress(nowMillis);
+	}
+
+	/** The vertical field of view that gives the viewfinder square a {@code focalMm} lens's angle in this window. */
+	public static double lensFov(int focalMm, int width, int height) {
+		double lens = angleOfViewDegrees(focalMm);
 		if (height > width && width > 0) {
 			lens = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(lens) / 2) * height / width));
 		}
-		return gameFov + (lens - gameFov) * raiseProgress(nowMillis);
+		return lens;
 	}
 
 	/** Returns true and starts the cooldown if a shot is allowed now. */
@@ -113,18 +143,30 @@ public final class CameraState {
 
 	/** The frame was captured: start the shutter blink and schedule the film advance. */
 	public void shotTaken(long nowMillis) {
+		shotTaken(nowMillis, false);
+	}
+
+	/** As {@link #shotTaken(long)}; {@code withFlash} makes the blink white. */
+	public void shotTaken(long nowMillis, boolean withFlash) {
 		shotAt = nowMillis;
+		flashed = withFlash;
 		advancePending = true;
 	}
 
-	/** Opacity of the black shutter blink. */
+	/** Whether the last shot's blink is the flash's white rather than the shutter's black. */
+	public boolean blinkIsFlash() {
+		return flashed;
+	}
+
+	/** Opacity of the shutter blink (or the flash). */
 	public double blinkAlpha(long nowMillis) {
 		long t = nowMillis - shotAt;
-		if (t < 0 || t >= BLINK_MILLIS) {
+		long length = flashed ? FLASH_BLINK_MILLIS : BLINK_MILLIS;
+		if (t < 0 || t >= length) {
 			return 0.0;
 		}
-		long black = BLINK_MILLIS / 3;
-		return t < black ? 1.0 : 1.0 - (double) (t - black) / (BLINK_MILLIS - black);
+		long full = length / 3;
+		return t < full ? 1.0 : 1.0 - (double) (t - full) / (length - full);
 	}
 
 	/** True exactly once per shot, when the film advance starts (time to play its sound). */

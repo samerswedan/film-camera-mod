@@ -11,14 +11,14 @@ package filmcamera.camera;
  */
 public final class RaisePose {
 	/** The hold's tilt and turn, in degrees, as the game applies them to the right hand. The left hand's turn is mirrored. */
-	public static final double HELD_PITCH = 10.0;
-	public static final double HELD_YAW = 30.0;
+	public static final double HELD_PITCH = 0.0;
+	public static final double HELD_YAW = 20.0;
 
 	/** Where the game rests a held item, for the right hand (FirstPersonHandsAndItemsRenderer.applyItemArmTransform). */
 	private static final double[] REST = {0.56, -0.52, -0.72};
 	/** The camera's centre relative to the item's origin as held, in model pixels: translation + rotation(centre - 8). */
-	private static final double[] CENTRE_RIGHT = {1.221, 2.860, -1.312};
-	private static final double[] CENTRE_LEFT = {-1.989, 2.860, -1.602};
+	private static final double[] CENTRE_RIGHT = {-1.202, 2.8, -4.499};
+	private static final double[] CENTRE_LEFT = {0.262, 2.8, -4.841};
 	/** The viewfinder's eyepiece (the middle of its back face) relative to the camera's centre, in model pixels. */
 	private static final double[] EYEPIECE = {1.5, 2.5, 4.0};
 	/** How far the camera comes in toward your face. */

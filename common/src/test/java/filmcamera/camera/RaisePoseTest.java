@@ -25,12 +25,25 @@ class RaisePoseTest {
 	private static final double[] REST = {0.56, -0.52, -0.72};
 
 	@Test
-	void heldTurnedSoItsLengthShows() {
-		// Straight on, the camera's 6 px of length point away from you and it looks flat.
+	void heldLevelAndTurnedSoItsLengthShows() {
+		// Straight on, the camera's 6 px of length point away from you and it looks flat; tipped, it looks odd in the hand.
 		for (boolean right : new boolean[] {true, false}) {
 			double[] rotation = applied(right)[1];
-			assertTrue(Math.abs(rotation[1]) >= 25, "turned at least 25 degrees, was " + rotation[1]);
-			assertTrue(rotation[0] > 0, "tilted to show its top, was " + rotation[0]);
+			assertTrue(Math.abs(rotation[1]) >= 15, "turned at least 15 degrees, was " + rotation[1]);
+			assertEquals(0, rotation[0], 1e-9, "held level");
+			assertEquals(0, rotation[2], 1e-9, "not rolled");
+		}
+	}
+
+	/** The camera with a flash is held exactly as the camera without one, so the raise fits both. */
+	@Test
+	void flashModelIsHeldTheSame() throws IOException {
+		try (InputStream plain = RaisePoseTest.class.getResourceAsStream("/assets/filmcamera/models/item/camera_in_hand.json");
+			InputStream flash = RaisePoseTest.class.getResourceAsStream("/assets/filmcamera/models/item/camera_in_hand_flash.json")) {
+			assertNotNull(flash, "camera_in_hand_flash.json exists");
+			JsonObject a = JsonParser.parseReader(new InputStreamReader(plain, StandardCharsets.UTF_8)).getAsJsonObject();
+			JsonObject b = JsonParser.parseReader(new InputStreamReader(flash, StandardCharsets.UTF_8)).getAsJsonObject();
+			assertEquals(a.get("display"), b.get("display"), "same display transforms");
 		}
 	}
 

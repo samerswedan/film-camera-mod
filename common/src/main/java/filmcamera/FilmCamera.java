@@ -8,12 +8,14 @@ import net.minecraft.resources.Identifier;
 import filmcamera.album.AlbumService;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
+import filmcamera.flash.ServerFlash;
 import filmcamera.net.ModPayloads;
 import filmcamera.net.PhotoServing;
 import filmcamera.platform.Platform;
 import filmcamera.pose.CameraPoseSync;
 import filmcamera.registry.ModItems;
 import filmcamera.shot.ServerShotHandler;
+import filmcamera.tripod.TripodService;
 
 /** The mod's shared start-up, run by each loader's entrypoint once the loader has registered {@code ModContent}. */
 public final class FilmCamera {
@@ -48,6 +50,8 @@ public final class FilmCamera {
 		PhotoServing.register();
 		AlbumService.register();
 		CameraPoseSync.register();
+		ServerFlash.register();
+		TripodService.register();
 		LOGGER.info("Film Camera loaded");
 	}
 }

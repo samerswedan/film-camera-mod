@@ -9,9 +9,12 @@ import java.util.function.UnaryOperator;
 
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -19,14 +22,18 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -62,6 +69,8 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 	private static final List<Consumer<RegisterColorHandlersEvent.BlockTintSources>> TINTS = new ArrayList<>();
 	private static final List<Consumer<RegisterMenuScreensEvent>> SCREENS = new ArrayList<>();
 	private static final List<Consumer<RegisterConditionalItemModelPropertyEvent>> MODEL_CONDITIONS = new ArrayList<>();
+	private static final List<KeyMapping> KEY_MAPPINGS = new ArrayList<>();
+	private static final List<Consumer<EntityRenderersEvent.RegisterRenderers>> RENDERERS = new ArrayList<>();
 
 	/** The attack key's state, for {@link #onAttackKey}. */
 	private static boolean attackDownLastTick;
@@ -71,6 +80,8 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 		modBus.addListener(RegisterGuiLayersEvent.class, event -> HUD_WRAPS.forEach(wrap -> wrap.accept(event)));
 		modBus.addListener(RegisterColorHandlersEvent.BlockTintSources.class, event -> TINTS.forEach(tint -> tint.accept(event)));
 		modBus.addListener(RegisterMenuScreensEvent.class, event -> SCREENS.forEach(screen -> screen.accept(event)));
+		modBus.addListener(RegisterKeyMappingsEvent.class, event -> KEY_MAPPINGS.forEach(event::register));
+		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> RENDERERS.forEach(renderer -> renderer.accept(event)));
 		modBus.addListener(RegisterConditionalItemModelPropertyEvent.class,
 			event -> MODEL_CONDITIONS.forEach(condition -> condition.accept(event)));
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
@@ -159,5 +170,17 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 	public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<MenuType<M>> type,
 		ScreenFactory<M, S> factory) {
 		SCREENS.add(event -> event.register(type.get(), factory::create));
+	}
+
+	@Override
+	public KeyMapping keyMapping(KeyMapping mapping) {
+		KEY_MAPPINGS.add(mapping);
+		return mapping;
+	}
+
+	@Override
+	public <E extends BlockEntity, S extends BlockEntityRenderState> void blockEntityRenderer(Supplier<BlockEntityType<E>> type,
+		BlockEntityRendererProvider<E, S> provider) {
+		RENDERERS.add(event -> event.registerBlockEntityRenderer(type.get(), provider));
 	}
 }

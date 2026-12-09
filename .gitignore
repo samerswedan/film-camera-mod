@@ -42,3 +42,6 @@ replay_*.log
 
 # superpowers scratch
 .superpowers/
+
+# Python bytecode from the tools scripts
+__pycache__/

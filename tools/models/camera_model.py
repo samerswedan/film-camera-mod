@@ -2,14 +2,16 @@
 
 The model is the inventory icon's wooden box camera in plain boxes, the way vanilla's spyglass_in_hand is a few boxes in
 its icon's colours, shaped like a Kodak Brownie: a narrow, upright wooden box with brass corners, longest from front
-to back; a small brass lens barrel with the spyglass's teal glass, standing 2 px out of its front (north); a brass
-viewfinder on the back half of the top on the east side, where your eye meets it, with glass at both ends so its eyepiece shows
+to back; a small brass lens barrel with the spyglass's teal glass, standing 2 px out of its front (north); a short brass
+viewfinder (1 px long) at the back of the top on the east side, where your eye meets it, with glass at both ends so its eyepiece shows
 from behind; and a brass winding knob sticking out of the west side near the back. Each visible face gets its own pixels in the 16x16 texture, the same size as the face, so nothing stretches;
 faces pressed against another box are left out. Light comes from the top left. Colours are the icon's (see
 tools/textures/camera_icon.py).
 
 The box is 4 wide, 5 tall and 6 long, with the lens (2 x 2, half the front's width) centred on its front. If the boxes move, camera_in_hand.json's translations need shifting so the camera's
 centre stays where the hand holds it. Rerunning this overwrites hand edits to both files.
+
+Also writes camera_shape_flash.json, the same camera with a flash mounted on top, whose boxes are painted in their own texture, textures/item/flash_model.png.
 
 Run from this folder: python camera_model.py <assets/filmcamera dir>
 """
@@ -22,6 +24,9 @@ from PIL import Image
 WOOD = ["b08a52", "a07a46", "886539", "70522e", "553a1f", "3a2411"]
 BRASS = ["fffde0", "fdf55f", "fad64a", "e9b115", "b26411", "752802"]
 GLASS = ["ffffff", "a8e6e6", "68bdbd", "339090", "1e6566"]
+# The flash (see tools/textures/flash_item.py): a polished reflector and a clear bulb.
+SILVER = ["ffffff", "e4e4e4", "c6c6c6", "a0a0a0", "727272", "3e3e3e"]
+BULB = ["ffffff", "eef8ff", "cfe6f2", "9fc4d6"]
 
 FACES = ("north", "south", "east", "west", "up", "down")
 
@@ -88,8 +93,44 @@ def window(x, y, w, h):
 BOXES = [
     ("body", [6, 0, 5], [10, 5, 11], {f: wood(f) for f in FACES}),
     ("lens", [7, 1.5, 3], [9, 3.5, 5], {**{f: brass(f) for f in ("east", "west", "up", "down")}, "north": lens_glass}),
-    ("viewfinder", [8, 5, 8], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
+    ("viewfinder", [8, 5, 10], [10, 6, 11], {**{f: brass(f) for f in ("east", "west", "up")}, "north": window, "south": window}),
     ("knob", [5, 3, 9], [6, 4, 10], {f: brass(f) for f in FACES if f != "east"}),
+]
+
+
+def silver(face):
+    def paint(x, y, w, h):
+        return [SILVER[1], SILVER[2], SILVER[3], SILVER[4]][tone(face)]
+    return paint
+
+
+def reflector(x, y, w, h):
+    """The reflector's front: polished, bright toward the top left."""
+    return SILVER[0] if x + y < (w + h) / 2 - 1 else SILVER[1]
+
+
+def reflector_back(x, y, w, h):
+    """The reflector's back: the outside of the bowl, catching the light at its top left."""
+    return SILVER[2] if x + y < (w + h) / 2 - 1 else SILVER[3]
+
+
+def bulb(face):
+    def paint(x, y, w, h):
+        return [BULB[0], BULB[1], BULB[2], BULB[3]][tone(face)]
+    return paint
+
+
+# The flash, mounted on top of the camera at the front left, clear of the viewfinder: a brass shoe fixed to the box's
+# top at its front edge, and standing on it the round reflector, facing forward like the lens (a 4 x 2 bar crossed
+# with a 2 x 4 one, like vanilla's few-box round things), with the bulb out of its middle. The shoe runs back behind
+# the reflector, so from any side there is brass between the camera and the flash.
+FLASH_BOXES = [
+    ("flash_shoe", [6, 5, 5], [8, 6, 7], {f: brass(f) for f in ("north", "south", "east", "west", "up")}),
+    ("flash_reflector_wide", [5, 7, 5], [9, 9, 6], {**{f: silver(f) for f in ("east", "west", "up", "down")},
+                                                    "north": reflector, "south": reflector_back}),
+    ("flash_reflector_tall", [6, 6, 5], [8, 10, 6], {**{f: silver(f) for f in ("up", "east", "west")},
+                                                     "north": reflector, "south": reflector_back}),
+    ("flash_bulb", [6.5, 7.5, 4], [7.5, 8.5, 5], {f: bulb(f) for f in ("north", "east", "west", "up", "down")}),
 ]
 
 
@@ -113,24 +154,25 @@ def pack(sizes):
     return spots
 
 
-def build():
+def build(boxes=None, texture_ref="#0"):
+    boxes = BOXES if boxes is None else boxes
     faces = []                                                        # (box index, face, w, h, painter)
-    for b, (_, frm, to, painters) in enumerate(BOXES):
+    for b, (_, frm, to, painters) in enumerate(boxes):
         for face, painter in painters.items():
             w, h = face_size(face, frm, to)
-            assert w == int(w) and h == int(h), f"{BOXES[b][0]} {face} is not a whole number of pixels"
+            assert w == int(w) and h == int(h), f"{boxes[b][0]} {face} is not a whole number of pixels"
             faces.append((b, face, int(w), int(h), painter))
     spots = pack([(w, h) for _, _, w, h, _ in faces])
 
     texture = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    elements = [{"name": name, "from": frm, "to": to, "faces": {}} for name, frm, to, _ in BOXES]
+    elements = [{"name": name, "from": frm, "to": to, "faces": {}} for name, frm, to, _ in boxes]
     for i, (b, face, w, h, painter) in enumerate(faces):
         u, v = spots[i]
         for y in range(h):
             for x in range(w):
                 hexc = painter(x, y, w, h)
                 texture.putpixel((u + x, v + y), tuple(int(hexc[k:k + 2], 16) for k in (0, 2, 4)) + (255,))
-        elements[b]["faces"][face] = {"uv": [u, v, u + w, v + h], "texture": "#0"}
+        elements[b]["faces"][face] = {"uv": [u, v, u + w, v + h], "texture": texture_ref}
     model = {
         "credit": "Generated by tools/models/camera_model.py",
         "textures": {"0": "filmcamera:item/camera_model", "particle": "filmcamera:item/camera_model"},
@@ -139,14 +181,26 @@ def build():
     return model, texture
 
 
+def write(path, model):
+    with open(path, "w", newline="\n") as f:
+        json.dump(model, f, indent="\t")
+        f.write("\n")
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     model, texture = build()
-    with open(os.path.join(sys.argv[1], "models", "item", "camera_shape.json"), "w", newline="\n") as f:
-        json.dump(model, f, indent="\t")
-        f.write("\n")
+    write(os.path.join(sys.argv[1], "models", "item", "camera_shape.json"), model)
     texture.save(os.path.join(sys.argv[1], "textures", "item", "camera_model.png"))
+    # The same camera with a flash fitted: the camera's boxes, plus the flash's in their own texture.
+    flash, flash_texture = build(FLASH_BOXES, "#1")
+    with_flash = dict(model)
+    with_flash["credit"] = model["credit"]
+    with_flash["textures"] = {**model["textures"], "1": "filmcamera:item/flash_model"}
+    with_flash["elements"] = model["elements"] + flash["elements"]
+    write(os.path.join(sys.argv[1], "models", "item", "camera_shape_flash.json"), with_flash)
+    flash_texture.save(os.path.join(sys.argv[1], "textures", "item", "flash_model.png"))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,11 @@
 package filmcamera.net;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,13 +22,18 @@ public final class ModPayloads {
 	private ModPayloads() {
 	}
 
-	/** Client → server: a shot upload is starting. */
-	public record ShotBeginPayload(UUID shotId, int totalChunks, int totalBytes) implements CustomPacketPayload {
+	private static final StreamCodec<ByteBuf, Optional<BlockPos>> OPTIONAL_POS = ByteBufCodecs.optional(BlockPos.STREAM_CODEC);
+	/** A flash's lights: one at the camera and a few along the line of sight. */
+	private static final StreamCodec<ByteBuf, List<BlockPos>> LIGHTS = BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(16));
+
+	/** Client → server: a shot upload is starting, for the camera in hand or (if {@code tripod} is set) on that tripod. */
+	public record ShotBeginPayload(UUID shotId, int totalChunks, int totalBytes, Optional<BlockPos> tripod) implements CustomPacketPayload {
 		public static final Type<ShotBeginPayload> TYPE = new Type<>(FilmCamera.id("shot_begin"));
 		public static final StreamCodec<ByteBuf, ShotBeginPayload> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, ShotBeginPayload::shotId,
 			ByteBufCodecs.VAR_INT, ShotBeginPayload::totalChunks,
 			ByteBufCodecs.VAR_INT, ShotBeginPayload::totalBytes,
+			OPTIONAL_POS, ShotBeginPayload::tripod,
 			ShotBeginPayload::new
 		);
 
@@ -171,6 +179,113 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Client → server: fire the flash of the camera in hand (or on that tripod) for the shot about to be taken. */
+	public record FlashPayload(Optional<BlockPos> tripod) implements CustomPacketPayload {
+		public static final Type<FlashPayload> TYPE = new Type<>(FilmCamera.id("flash"));
+		public static final StreamCodec<ByteBuf, FlashPayload> CODEC = OPTIONAL_POS.map(FlashPayload::new, FlashPayload::tripod);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: the flash's lights are at {@code lights}, or none if it didn't fire. Take the shot once they show. */
+	public record FlashLitPayload(List<BlockPos> lights) implements CustomPacketPayload {
+		public static final Type<FlashLitPayload> TYPE = new Type<>(FilmCamera.id("flash_lit"));
+		public static final StreamCodec<ByteBuf, FlashLitPayload> CODEC = LIGHTS.map(FlashLitPayload::new, FlashLitPayload::lights);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: move the flash of the camera in hand (or on that tripod) to its next mode. */
+	public record FlashModePayload(Optional<BlockPos> tripod) implements CustomPacketPayload {
+		public static final Type<FlashModePayload> TYPE = new Type<>(FilmCamera.id("flash_mode"));
+		public static final StreamCodec<ByteBuf, FlashModePayload> CODEC = OPTIONAL_POS.map(FlashModePayload::new, FlashModePayload::tripod);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: look through the camera on this tripod, starting from its aim and lens. */
+	public record TripodViewPayload(BlockPos pos, float yaw, float pitch, int focalMm) implements CustomPacketPayload {
+		public static final Type<TripodViewPayload> TYPE = new Type<>(FilmCamera.id("tripod_view"));
+		public static final StreamCodec<ByteBuf, TripodViewPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, TripodViewPayload::pos,
+			ByteBufCodecs.FLOAT, TripodViewPayload::yaw,
+			ByteBufCodecs.FLOAT, TripodViewPayload::pitch,
+			ByteBufCodecs.VAR_INT, TripodViewPayload::focalMm,
+			TripodViewPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: the tripod I'm looking through now aims here, with this lens. */
+	public record TripodAimPayload(BlockPos pos, float yaw, float pitch, int focalMm) implements CustomPacketPayload {
+		public static final Type<TripodAimPayload> TYPE = new Type<>(FilmCamera.id("tripod_aim"));
+		public static final StreamCodec<ByteBuf, TripodAimPayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, TripodAimPayload::pos,
+			ByteBufCodecs.FLOAT, TripodAimPayload::yaw,
+			ByteBufCodecs.FLOAT, TripodAimPayload::pitch,
+			ByteBufCodecs.VAR_INT, TripodAimPayload::focalMm,
+			TripodAimPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: start this tripod's self-timer. */
+	public record TripodTimerPayload(BlockPos pos) implements CustomPacketPayload {
+		public static final Type<TripodTimerPayload> TYPE = new Type<>(FilmCamera.id("tripod_timer"));
+		public static final StreamCodec<ByteBuf, TripodTimerPayload> CODEC = BlockPos.STREAM_CODEC.map(TripodTimerPayload::new, TripodTimerPayload::pos);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: I stopped looking through this tripod; someone else may now. */
+	public record TripodLeavePayload(BlockPos pos) implements CustomPacketPayload {
+		public static final Type<TripodLeavePayload> TYPE = new Type<>(FilmCamera.id("tripod_leave"));
+		public static final StreamCodec<ByteBuf, TripodLeavePayload> CODEC = BlockPos.STREAM_CODEC.map(TripodLeavePayload::new, TripodLeavePayload::pos);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server → client: your self-timer ran out. Take one frame from this tripod (once its flash's {@code lights} show). */
+	public record TripodFirePayload(BlockPos pos, float yaw, float pitch, int focalMm, List<BlockPos> lights) implements CustomPacketPayload {
+		public static final Type<TripodFirePayload> TYPE = new Type<>(FilmCamera.id("tripod_fire"));
+		public static final StreamCodec<ByteBuf, TripodFirePayload> CODEC = StreamCodec.composite(
+			BlockPos.STREAM_CODEC, TripodFirePayload::pos,
+			ByteBufCodecs.FLOAT, TripodFirePayload::yaw,
+			ByteBufCodecs.FLOAT, TripodFirePayload::pitch,
+			ByteBufCodecs.VAR_INT, TripodFirePayload::focalMm,
+			LIGHTS, TripodFirePayload::lights,
+			TripodFirePayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		Platform.get().serverbound(CameraRaisedPayload.TYPE, CameraRaisedPayload.CODEC);
 		Platform.get().clientbound(CameraPosePayload.TYPE, CameraPosePayload.CODEC);
@@ -183,5 +298,13 @@ public final class ModPayloads {
 		Platform.get().serverbound(PhotoRequestPayload.TYPE, PhotoRequestPayload.CODEC);
 		Platform.get().clientbound(PhotoChunkPayload.TYPE, PhotoChunkPayload.CODEC);
 		Platform.get().clientbound(PhotoMissingPayload.TYPE, PhotoMissingPayload.CODEC);
+		Platform.get().serverbound(FlashPayload.TYPE, FlashPayload.CODEC);
+		Platform.get().clientbound(FlashLitPayload.TYPE, FlashLitPayload.CODEC);
+		Platform.get().serverbound(FlashModePayload.TYPE, FlashModePayload.CODEC);
+		Platform.get().clientbound(TripodViewPayload.TYPE, TripodViewPayload.CODEC);
+		Platform.get().serverbound(TripodAimPayload.TYPE, TripodAimPayload.CODEC);
+		Platform.get().serverbound(TripodTimerPayload.TYPE, TripodTimerPayload.CODEC);
+		Platform.get().serverbound(TripodLeavePayload.TYPE, TripodLeavePayload.CODEC);
+		Platform.get().clientbound(TripodFirePayload.TYPE, TripodFirePayload.CODEC);
 	}
 }

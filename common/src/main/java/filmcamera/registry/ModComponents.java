@@ -11,6 +11,7 @@ import filmcamera.FilmCamera;
 import filmcamera.platform.Registrar;
 import filmcamera.album.AlbumContents;
 import filmcamera.film.FilmRollContents;
+import filmcamera.flash.AttachedFlash;
 import filmcamera.photo.PhotoData;
 
 public final class ModComponents {
@@ -29,11 +30,19 @@ public final class ModComponents {
 	/** The photos in an album. */
 	public static DataComponentType<AlbumContents> ALBUM;
 
+	/** The flash fitted to a camera. Absent when there is none. */
+	public static DataComponentType<AttachedFlash> FLASH;
+
+	/** A loose flash unit's charge. */
+	public static DataComponentType<Integer> FLASH_CHARGE;
+
 	public static void register(Registrar registrar) {
 		LOADED_FILM = component(registrar, "loaded_film", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
 		FILM_ROLL = component(registrar, "film_roll", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
 		PHOTO = component(registrar, "photo", b -> b.persistent(ModCodecs.PHOTO).networkSynchronized(ModCodecs.PHOTO_STREAM));
 		ALBUM = component(registrar, "album", b -> b.persistent(ModCodecs.ALBUM).networkSynchronized(ModCodecs.ALBUM_STREAM));
+		FLASH = component(registrar, "flash", b -> b.persistent(ModCodecs.ATTACHED_FLASH).networkSynchronized(ModCodecs.ATTACHED_FLASH_STREAM));
+		FLASH_CHARGE = component(registrar, "flash_charge", b -> b.persistent(ModCodecs.FLASH_CHARGE).networkSynchronized(ModCodecs.FLASH_CHARGE_STREAM));
 	}
 
 	private static <T> DataComponentType<T> component(Registrar registrar, String name, UnaryOperator<DataComponentType.Builder<T>> builder) {

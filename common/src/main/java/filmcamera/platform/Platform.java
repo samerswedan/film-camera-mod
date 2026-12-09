@@ -46,6 +46,9 @@ public interface Platform {
 
 	void send(ServerPlayer player, CustomPacketPayload payload);
 
+	/** Whether {@code player}'s game accepts this payload (it agreed the channel when it joined). */
+	boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type);
+
 	/** Sends {@code payload} to every player whose client is tracking (can see) {@code entity}, not the entity itself. */
 	void sendToTracking(Entity entity, CustomPacketPayload payload);
 

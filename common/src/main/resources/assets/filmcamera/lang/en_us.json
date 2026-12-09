@@ -31,5 +31,22 @@
   "tag.item.filmcamera.developer_sulfur": "Developer Sulfur",
   "tag.item.filmcamera.developer_cinnabar": "Developer Cinnabar",
   "filmcamera.subtitle.shutter": "Camera shutter clicks",
-  "filmcamera.subtitle.advance": "Film winds on"
+  "filmcamera.subtitle.advance": "Film winds on",
+  "item.filmcamera.flash": "Flash",
+  "block.filmcamera.tripod": "Tripod",
+  "filmcamera.tooltip.flash_charge": "Charge: %s / %s",
+  "filmcamera.tooltip.camera_flash": "Flash: %s, %s / %s",
+  "filmcamera.flash_mode.off": "Off",
+  "filmcamera.flash_mode.auto": "Auto",
+  "filmcamera.flash_mode.on": "On",
+  "filmcamera.flash.mode_set": "Flash: %s",
+  "filmcamera.flash.none": "No flash on this camera",
+  "filmcamera.tripod.timer_started": "Self-timer started",
+  "filmcamera.tripod.timer_cancelled": "Self-timer stopped",
+  "filmcamera.tripod.too_far": "You were too far from the tripod",
+  "key.filmcamera.flash_mode": "Flash Mode",
+  "filmcamera.subtitle.timer": "Self-timer whirs",
+  "filmcamera.subtitle.flash": "Flash goes off",
+  "item.filmcamera.brownie_camera": "Film Camera (Brownie Sounds)",
+  "filmcamera.tripod.in_use": "Someone is already looking through this tripod"
 }

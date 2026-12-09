@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 
 import filmcamera.camera.CameraState;
 import filmcamera.film.FilmRollContents;
+import filmcamera.flash.AttachedFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.client.platform.ClientPlatform;
 import filmcamera.client.platform.HudLayer;
@@ -42,7 +43,7 @@ public final class ViewfinderOverlay {
 			}
 			double blink = CameraInput.STATE.blinkAlpha(CameraInput.now());
 			if (blink > 0) {
-				graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), argb(blink, 0x000000));
+				graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), argb(blink, CameraInput.STATE.blinkIsFlash() ? 0xFFFFFF : 0x000000));
 			}
 		});
 		for (HudLayer layer : HIDDEN_WHILE_LOOKING) {
@@ -107,13 +108,23 @@ public final class ViewfinderOverlay {
 			return;
 		}
 
-		FilmRollContents film = client.player == null ? null : CameraItem.loadedFilm(client.player.getMainHandItem()).orElse(null);
+		net.minecraft.world.item.ItemStack camera = CameraInput.activeCamera(client);
+		FilmRollContents film = CameraItem.loadedFilm(camera).orElse(null);
 		String shots = film == null ? "--" : film.shotsLeft() + " / " + film.capacity();
 		// Along the top edge, inside the corners.
 		int textY = y0 + inset + 5;
 		graphics.text(client.font, shots, x1 - inset - 4 - client.font.width(shots), textY, line, true);
 		// The lens's focal length, opposite the shots counter.
-		graphics.text(client.font, CameraInput.STATE.focalLengthMm() + "mm", x0 + inset + 4, textY, line, true);
+		String focal = CameraInput.STATE.focalLengthMm() + "mm";
+		graphics.text(client.font, focal, x0 + inset + 4, textY, line, true);
+		// The flash, if one is fitted: its mode and charge, after the focal length.
+		AttachedFlash flash = CameraItem.flash(camera).orElse(null);
+		if (flash != null) {
+			String mode = net.minecraft.client.resources.language.I18n.get("filmcamera.flash_mode." + flash.mode().serializedName());
+			String text = "\u26A1" + mode + " " + flash.charges();
+			int colour = flash.charges() == 0 ? argb(fade * 0.88, 0xFF6060) : line;
+			graphics.text(client.font, text, x0 + inset + 4 + client.font.width(focal) + 8, textY, colour, true);
+		}
 
 	}
 
