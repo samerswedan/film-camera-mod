@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,6 +45,19 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			}
 		}
 		return px;
+	}
+
+	/** A left-click and release at {x, y}, handed to the screen the way the game hands it a player's click. */
+	private static void click(DarkroomScreen screen, int[] at) {
+		MouseButtonEvent event = new MouseButtonEvent(at[0] + 0.5, at[1] + 0.5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+		screen.mouseClicked(event, false);
+		screen.mouseReleased(event);
+	}
+
+	private static void check(boolean ok, String what) {
+		if (!ok) {
+			throw new AssertionError("Check failed: " + what);
+		}
 	}
 
 	@Override
@@ -104,6 +121,21 @@ public class DarkroomLookClientGameTest implements FabricClientGameTest {
 			if (first != 6) {
 				throw new AssertionError("Check failed: a 16-frame roll scrolled to the end shows frames 7-16, but starts at " + (first + 1));
 			}
+
+			// Real clicks, through the screen's own mouse handlers as a player's clicks arrive: the scroll bar scrolls, and
+			// clicking a frame picks it, on the client and on the server.
+			ctx.runOnClient(mc -> click((DarkroomScreen) mc.gui.screen(), ((DarkroomScreen) mc.gui.screen()).trackPoint(0)));
+			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).firstShownFrame()) == 0, "clicking the start of the scroll bar shows frame 1");
+			ctx.runOnClient(mc -> click((DarkroomScreen) mc.gui.screen(), ((DarkroomScreen) mc.gui.screen()).frameCentre(3)));
+			ctx.waitTicks(10);
+			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).getMenu().selectedFrame()) == 3, "clicking frame 4 picks it");
+			check(sp.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().get(0).containerMenu instanceof DarkroomMenu m
+				? m.selectedFrame() : -1) == 3, "the server knows frame 4 was picked");
+			ctx.runOnClient(mc -> click((DarkroomScreen) mc.gui.screen(), ((DarkroomScreen) mc.gui.screen()).trackPoint(1)));
+			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).firstShownFrame()) == 6, "clicking the end of the scroll bar shows frames 7-16");
+			ctx.runOnClient(mc -> click((DarkroomScreen) mc.gui.screen(), ((DarkroomScreen) mc.gui.screen()).frameCentre(14)));
+			ctx.waitTicks(10);
+			check(ctx.computeOnClient(mc -> ((DarkroomScreen) mc.gui.screen()).getMenu().selectedFrame()) == 14, "clicking frame 15 picks it");
 			ctx.waitTicks(20);
 			ctx.takeScreenshot("darkroom_scrolled");
 

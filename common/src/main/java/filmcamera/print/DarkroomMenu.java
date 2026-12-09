@@ -90,7 +90,7 @@ public class DarkroomMenu extends AbstractContainerMenu {
 			}
 		});
 		addDataSlots(data);
-		addStandardInventorySlots(inventory, 8, 116);
+		addStandardInventorySlots(inventory, 8, 124);
 		refreshResult();
 	}
 
