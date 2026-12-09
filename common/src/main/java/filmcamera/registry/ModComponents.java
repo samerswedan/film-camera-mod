@@ -2,7 +2,11 @@ package filmcamera.registry;
 
 import java.util.function.UnaryOperator;
 
+import com.mojang.serialization.Codec;
+
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.util.Unit;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -36,6 +40,12 @@ public final class ModComponents {
 	/** A loose flash unit's charge. */
 	public static DataComponentType<Integer> FLASH_CHARGE;
 
+	/** A print fresh from the darkroom that nobody has held yet: blank paper until it is. */
+	public static DataComponentType<Unit> UNDEVELOPED;
+
+	/** A print developing in: the game tick it was first held. Removed once it has developed. */
+	public static DataComponentType<Long> DEVELOPING;
+
 	public static void register(Registrar registrar) {
 		LOADED_FILM = component(registrar, "loaded_film", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
 		FILM_ROLL = component(registrar, "film_roll", b -> b.persistent(ModCodecs.FILM_ROLL).networkSynchronized(ModCodecs.FILM_ROLL_STREAM));
@@ -43,6 +53,8 @@ public final class ModComponents {
 		ALBUM = component(registrar, "album", b -> b.persistent(ModCodecs.ALBUM).networkSynchronized(ModCodecs.ALBUM_STREAM));
 		FLASH = component(registrar, "flash", b -> b.persistent(ModCodecs.ATTACHED_FLASH).networkSynchronized(ModCodecs.ATTACHED_FLASH_STREAM));
 		FLASH_CHARGE = component(registrar, "flash_charge", b -> b.persistent(ModCodecs.FLASH_CHARGE).networkSynchronized(ModCodecs.FLASH_CHARGE_STREAM));
+		UNDEVELOPED = component(registrar, "undeveloped", b -> b.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
+		DEVELOPING = component(registrar, "developing", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
 	}
 
 	private static <T> DataComponentType<T> component(Registrar registrar, String name, UnaryOperator<DataComponentType.Builder<T>> builder) {

@@ -15,6 +15,7 @@ import filmcamera.platform.Platform;
 import filmcamera.pose.CameraPoseSync;
 import filmcamera.registry.ModItems;
 import filmcamera.shot.ServerShotHandler;
+import filmcamera.print.PrintDeveloping;
 import filmcamera.tripod.TripodService;
 
 /** The mod's shared start-up, run by each loader's entrypoint once the loader has registered {@code ModContent}. */
@@ -52,6 +53,7 @@ public final class FilmCamera {
 		CameraPoseSync.register();
 		ServerFlash.register();
 		TripodService.register();
+		PrintDeveloping.register();
 		LOGGER.info("Film Camera loaded");
 	}
 }

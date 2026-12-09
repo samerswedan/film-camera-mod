@@ -1,5 +1,6 @@
 package filmcamera.print;
 
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 
 import filmcamera.film.FilmRollContents;
@@ -24,6 +25,7 @@ public final class PrintService {
 		}
 		ItemStack photo = new ItemStack(ModItems.PHOTO);
 		photo.set(ModComponents.PHOTO, new PhotoData(film.frames().get(frameIndex), film.type()));
+		photo.set(ModComponents.UNDEVELOPED, Unit.INSTANCE);   // it develops in when someone first holds it
 		return photo;
 	}
 

@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
@@ -16,6 +17,7 @@ import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.photo.PhotoData;
 import filmcamera.print.DarkroomMenu;
+import filmcamera.print.PrintDeveloping;
 import filmcamera.print.PrintService;
 import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModComponents;
@@ -268,6 +270,97 @@ public class PrintGameTest {
 			}
 		}
 		helper.assertValueEqual(inMain, 5, "and back to the main inventory");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void printIsUndeveloped(GameTestHelper helper) {
+		ItemStack print = PrintService.print(developedColor(), 1);
+		helper.assertTrue(print.has(ModComponents.UNDEVELOPED), "a new print is undeveloped");
+		helper.assertFalse(print.has(ModComponents.DEVELOPING), "and not developing yet");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void heldPrintStartsDeveloping(GameTestHelper helper) {
+		startsDevelopingIn(helper, InteractionHand.MAIN_HAND);
+	}
+
+	@ModGameTest
+	public void offHandStartsItToo(GameTestHelper helper) {
+		startsDevelopingIn(helper, InteractionHand.OFF_HAND);
+	}
+
+	private static void startsDevelopingIn(GameTestHelper helper, InteractionHand hand) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		long before = helper.getLevel().getGameTime();
+		player.setItemInHand(hand, PrintService.print(developedColor(), 1));
+		helper.runAfterDelay(2, () -> {
+			ItemStack held = player.getItemInHand(hand);
+			helper.assertFalse(held.has(ModComponents.UNDEVELOPED), "no longer undeveloped once held");
+			Long since = held.get(ModComponents.DEVELOPING);
+			helper.assertTrue(since != null && since >= before && since <= helper.getLevel().getGameTime(),
+				"developing since the tick it was held, got " + since);
+			helper.succeed();
+		});
+	}
+
+	@ModGameTest
+	public void developedPrintIsPlainAndStacks(GameTestHelper helper) {
+		ItemStack print = PrintService.print(developedColor(), 1);
+		PrintDeveloping.apply(print, 100, true);
+		helper.assertValueEqual(print.get(ModComponents.DEVELOPING), 100L, "started at tick 100");
+		PrintDeveloping.apply(print, 179, true);
+		helper.assertTrue(print.has(ModComponents.DEVELOPING), "still developing at tick 179");
+		PrintDeveloping.apply(print, 180, true);
+		helper.assertFalse(print.has(ModComponents.DEVELOPING), "plain after 80 ticks");
+		ItemStack plain = PrintService.print(developedColor(), 1);
+		plain.remove(ModComponents.UNDEVELOPED);
+		helper.assertTrue(ItemStack.isSameItemSameComponents(print, plain), "stacks with other finished prints of the frame");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void movingAPrintKeepsItsStart(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		long start = helper.getLevel().getGameTime() - 10;
+		ItemStack print = PrintService.print(developedColor(), 1);
+		print.remove(ModComponents.UNDEVELOPED);
+		print.set(ModComponents.DEVELOPING, start);
+		player.setItemInHand(InteractionHand.OFF_HAND, print);
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual(player.getItemInHand(InteractionHand.OFF_HAND).get(ModComponents.DEVELOPING), start,
+				"moved to the other hand mid-fade, it keeps its start");
+			helper.succeed();
+		});
+	}
+
+	@ModGameTest
+	public void staleDevelopingIsClearedInTheInventory(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack print = PrintService.print(developedColor(), 1);
+		print.remove(ModComponents.UNDEVELOPED);
+		print.set(ModComponents.DEVELOPING, helper.getLevel().getGameTime() - 1000);
+		player.getInventory().setItem(20, print);
+		print.inventoryTick(helper.getLevel(), player, null);
+		helper.assertFalse(print.has(ModComponents.DEVELOPING), "a print whose fade ended unheld is plain in the inventory");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void shiftClickedPrintsStackUndeveloped(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		DarkroomMenu menu = open(helper, player, developedColor(), 3);
+		menu.clicked(DarkroomMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
+		int stacks = 0;
+		for (ItemStack stack : player.getInventory()) {
+			if (stack.is(ModItems.PHOTO)) {
+				stacks++;
+				helper.assertValueEqual(stack.getCount(), 3, "all three prints in one stack");
+				helper.assertTrue(stack.has(ModComponents.UNDEVELOPED), "still undeveloped");
+			}
+		}
+		helper.assertValueEqual(stacks, 1, "stacks of prints");
 		helper.succeed();
 	}
 

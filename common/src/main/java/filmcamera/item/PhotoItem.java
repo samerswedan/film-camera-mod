@@ -2,20 +2,32 @@ package filmcamera.item;
 
 import java.util.function.Consumer;
 
+import org.jspecify.annotations.Nullable;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 import filmcamera.photo.PhotoData;
+import filmcamera.print.PrintDeveloping;
 import filmcamera.registry.ModComponents;
 
 /** A printed photo. Viewing it full-screen is added in the client layer. */
 public class PhotoItem extends Item {
 	public PhotoItem(Item.Properties properties) {
 		super(properties);
+	}
+
+	/** A print whose fade is over becomes an ordinary print, wherever it is in the inventory. */
+	@Override
+	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
+		PrintDeveloping.apply(stack, level.getGameTime(), false);
 	}
 
 	@Override
