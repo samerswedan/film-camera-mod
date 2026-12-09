@@ -16,6 +16,7 @@
     "ItemFrameRendererMixin",
     "MouseScrollMixin",
     "NoReequipMixin",
+    "PrintSwapMixin",
     "RaiseHandMixin",
     "TimerSkyMixin",
     "TimerTargetMixin",

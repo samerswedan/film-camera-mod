@@ -35,6 +35,13 @@ class PrintDevelopmentTest {
 	}
 
 	@Test
+	void aStartAheadOfTheWorldsTimeCountsAsDeveloped() {
+		// Carried into a world whose clock is behind (creative saved hotbars, /give): don't leave it blank for days.
+		assertEquals(Step.FINISH, PrintDevelopment.step(false, 1000L, true, 500));
+		assertEquals(1.0, PrintDevelopment.progress(false, 1000L, 500), 1e-9);
+	}
+
+	@Test
 	void undevelopedWinsOverDeveloping() {
 		assertEquals(0.0, PrintDevelopment.progress(true, 1000L, 5000), 1e-9);
 	}

@@ -29,7 +29,8 @@ public final class PrintDevelopment {
 		if (undeveloped) {
 			return held ? Step.START : Step.NONE;
 		}
-		if (developingSince != null && gameTime - developingSince >= DEVELOP_TICKS) {
+		// A start ahead of the world's clock (carried in from another world) counts as over, not as days of blank.
+		if (developingSince != null && (gameTime - developingSince >= DEVELOP_TICKS || gameTime < developingSince)) {
 			return Step.FINISH;
 		}
 		return Step.NONE;
@@ -40,7 +41,7 @@ public final class PrintDevelopment {
 		if (undeveloped) {
 			return 0.0;
 		}
-		if (developingSince == null) {
+		if (developingSince == null || gameTime < developingSince) {
 			return 1.0;
 		}
 		return Math.clamp((gameTime - developingSince) / DEVELOP_TICKS, 0.0, 1.0);

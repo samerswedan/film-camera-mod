@@ -40,6 +40,8 @@ public final class ModComponents {
 	/** A loose flash unit's charge. */
 	public static DataComponentType<Integer> FLASH_CHARGE;
 
+	// Both marks come and go on a print in hand; PrintSwapMixin keeps that from dropping the hand.
+
 	/** A print fresh from the darkroom that nobody has held yet: blank paper until it is. */
 	public static DataComponentType<Unit> UNDEVELOPED;
 

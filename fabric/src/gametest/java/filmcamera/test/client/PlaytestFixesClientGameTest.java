@@ -153,7 +153,13 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(2);
 			ctx.takeScreenshot("print_develops_alone");
 			ctx.runOnClient(mc -> mc.player.setXRot(40));
-			ctx.waitTicks(PrintDevelopment.DEVELOP_TICKS / 2 + 5);
+			// Through the end of the fade the print stays up: its marks changing must not replay the swap animation.
+			float lowest = 1.0F;
+			for (int tick = 0; tick < PrintDevelopment.DEVELOP_TICKS / 2 + 5; tick++) {
+				ctx.waitTicks(1);
+				lowest = Math.min(lowest, ctx.computeOnClient(PlaytestFixesClientGameTest::mainHandHeight));
+			}
+			check(lowest > 0.99F, "the print doesn't dip out of the hand when it finishes developing (lowest " + lowest + ")");
 			check(server.computeOnServer(s -> !player(s).getMainHandItem().has(ModComponents.DEVELOPING)
 				&& !player(s).getMainHandItem().has(ModComponents.UNDEVELOPED)), "the held print has developed");
 			ctx.takeScreenshot("v11_held_print_two_hands");
