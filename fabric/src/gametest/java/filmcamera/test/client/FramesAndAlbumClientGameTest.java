@@ -60,6 +60,9 @@ public class FramesAndAlbumClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		UUID sky = UUID.randomUUID();
 		UUID mono = UUID.randomUUID();
 		UUID pink = UUID.randomUUID();

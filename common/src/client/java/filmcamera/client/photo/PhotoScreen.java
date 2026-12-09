@@ -1,17 +1,22 @@
 package filmcamera.client.photo;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
 import org.jspecify.annotations.Nullable;
 
+import filmcamera.found.FoundPhotos;
 import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
@@ -19,6 +24,10 @@ import filmcamera.registry.ModItems;
 /** Shows one photo large and centred, as the same worn print you hold. Esc or right-click (the use button) closes. */
 public class PhotoScreen extends Screen {
 	/** The picture to show, read every frame: a held print may still be developing in. Null once the print is gone. */
+	/** The grey of a found photo's note, written under the picture. */
+	private static final int NOTE = 0xFFA0A0A0;
+	private static final int NOTE_LINE = 10;
+
 	private final Supplier<Identifier> photo;
 	/** The id of the photo shown, read alongside {@link #photo}; it picks the paper. */
 	private final Supplier<@Nullable UUID> id;
@@ -55,8 +64,21 @@ public class PhotoScreen extends Screen {
 		}
 		UUID shown = id.get();
 		Identifier paper = shown == null ? PhotoTextures.PRINT_PAPER : FoundPrints.paper(shown);
-		int size = Math.max(32, Math.min(width, height) - 48);
-		PrintPaper.draw(graphics, picture, paper, (width - size) / 2, (height - size) / 2, size);
+		Optional<Component> note = shown == null ? Optional.empty() : FoundPhotos.note(shown);
+		// A note takes up to two lines under the print, so the print gives up that much room and moves up.
+		int noteRoom = note.isPresent() ? 2 * NOTE_LINE + 4 : 0;
+		int size = Math.max(32, Math.min(width, height - noteRoom) - 48);
+		int x = (width - size) / 2;
+		int y = (height - noteRoom - size) / 2;
+		PrintPaper.draw(graphics, picture, paper, x, y, size);
+		note.ifPresent(text -> {
+			int margin = PrintPaper.margin(size);
+			List<FormattedCharSequence> lines = font.split(text.copy().withStyle(ChatFormatting.ITALIC), size + 2 * margin);
+			for (int i = 0; i < Math.min(2, lines.size()); i++) {
+				FormattedCharSequence line = lines.get(i);
+				graphics.text(font, line, (width - font.width(line)) / 2, y + size + margin + 6 + i * NOTE_LINE, NOTE, false);
+			}
+		});
 	}
 
 	@Override

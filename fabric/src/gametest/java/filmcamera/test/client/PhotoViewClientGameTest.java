@@ -41,6 +41,9 @@ public class PhotoViewClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		UUID color = UUID.randomUUID();
 		UUID bw = UUID.randomUUID();
 		UUID undeveloped = UUID.randomUUID();

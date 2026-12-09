@@ -48,5 +48,7 @@
   "filmcamera.subtitle.timer": "Self-timer whirs",
   "filmcamera.subtitle.flash": "Flash goes off",
   "filmcamera.subtitle.no_film": "Camera clicks empty",
-  "filmcamera.tripod.in_use": "Someone is already looking through this tripod"
+  "filmcamera.tripod.in_use": "Someone is already looking through this tripod",
+  "filmcamera.found.explorer_1.note": "Found the first plate wedged under a rail cart. A city I've never seen.",
+  "filmcamera.found.explorer_5.note": "Third night below. The lanterns we left keep going out."
 }

@@ -11,7 +11,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.locale.Language;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemStack;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -59,7 +62,11 @@ public class FoundPrintsClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		FoundPhotos.Photo ancient = FoundPhotos.byId(FoundPhotos.id("ancient_1")).orElseThrow();
+		FoundPhotos.Photo explorer = FoundPhotos.byId(FoundPhotos.id("explorer_1")).orElseThrow();
 		UUID own = UUID.randomUUID();
 		try (TestSingleplayerContext sp = ctx.worldBuilder()
 			.adjustSettings(s -> s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE))
@@ -104,6 +111,24 @@ public class FoundPrintsClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("found_screen");
 			ctx.setScreen(() -> null);
 
+			// The explorer's notes: in the tooltip, and under the picture on the photo screen.
+			ctx.runOnClient(mc -> {
+				check(FoundPhotos.note(explorer.id()).map(c -> c.getString())
+					.equals(Optional.of(Language.getInstance().getOrDefault(explorer.noteKey()))), "explorer_1 has its note");
+				check(FoundPhotos.note(ancient.id()).isEmpty(), "an ancient photo has no note");
+				check(FoundPhotos.note(own).isEmpty(), "a player's photo has no note");
+				String note = FoundPhotos.note(explorer.id()).orElseThrow().getString();
+				Item.TooltipContext context = Item.TooltipContext.of(mc.level);
+				check(FoundPhotos.print(explorer).getTooltipLines(context, mc.player, TooltipFlag.NORMAL).stream()
+					.anyMatch(line -> line.getString().equals(note)), "the note is in the tooltip");
+				check(print(own, FilmType.COLOR).getTooltipLines(context, mc.player, TooltipFlag.NORMAL).stream()
+					.noneMatch(line -> line.getString().equals(note)), "a player's print has no note");
+			});
+			ctx.setScreen(() -> new PhotoScreen(explorer.id()));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("found_note_screen");
+			ctx.setScreen(() -> null);
+
 			// In an item frame, beside a player's print.
 			sp.getServer().runOnServer(server -> {
 				ServerLevel level = server.overworld();
@@ -126,8 +151,8 @@ public class FoundPrintsClientGameTest implements FabricClientGameTest {
 			sp.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
 				ItemStack album = new ItemStack(ModItems.ALBUM);
-				album.set(ModComponents.ALBUM, new AlbumContents(List.of(new AlbumEntry(ancient.data(), ""),
-					new AlbumEntry(missing.orElse(ancient).data(), ""))));
+				album.set(ModComponents.ALBUM, new AlbumContents(List.of(new AlbumEntry(explorer.data(), ""),
+					new AlbumEntry(ancient.data(), ""))));
 				player.getInventory().setItem(0, album);
 			});
 			ctx.waitTicks(5);
@@ -135,6 +160,17 @@ public class FoundPrintsClientGameTest implements FabricClientGameTest {
 			ctx.waitFor(mc -> mc.gui.screen() instanceof AlbumScreen, 40);
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("found_album");
+			// Over the left page's photo: the note shows as a tooltip, and the caption stays empty.
+			double[] cursor = ctx.computeOnClient(mc -> {
+				double scale = mc.getWindow().getGuiScale();
+				int guiWidth = mc.getWindow().getGuiScaledWidth();
+				return new double[] {((guiWidth - 300) / 2 + 78) * scale, (2 + 22 + 48) * scale};
+			});
+			ctx.getInput().setCursorPos(cursor[0], cursor[1]);
+			ctx.waitTicks(5);
+			ctx.takeScreenshot("found_note_album");
+			check(ctx.computeOnClient(mc -> mc.player.getMainHandItem().get(ModComponents.ALBUM).entries().getFirst().caption().isEmpty()),
+				"the note is not put into the caption");
 			ctx.setScreen(() -> null);
 
 			ctx.runOnClient(mc -> {

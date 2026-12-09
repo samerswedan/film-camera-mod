@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import filmcamera.film.FilmType;
@@ -73,6 +75,14 @@ public final class FoundPhotos {
 
 	public static UUID id(String name) {
 		return UUID.nameUUIDFromBytes(("filmcamera:found/" + name).getBytes(StandardCharsets.UTF_8));
+	}
+
+	/**
+	 * The line written on the back of this found photo, in the game's language; empty for a photo that has none (its
+	 * key is missing from the language file) and for any photo that isn't found.
+	 */
+	public static Optional<Component> note(UUID id) {
+		return byId(id).map(Photo::noteKey).filter(key -> Language.getInstance().has(key)).map(Component::translatable);
 	}
 
 	/** A print of the photo, already old: it carries no develop marks, so it never fades in. */

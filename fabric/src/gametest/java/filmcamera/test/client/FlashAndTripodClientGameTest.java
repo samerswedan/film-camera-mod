@@ -47,6 +47,9 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		try (TestSingleplayerContext sp = ctx.worldBuilder()
 			.adjustSettings(s -> s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE))
 			.create()) {

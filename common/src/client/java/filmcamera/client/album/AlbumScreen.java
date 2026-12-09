@@ -21,6 +21,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 
 
+import filmcamera.found.FoundPhotos;
 import filmcamera.FilmCamera;
 import filmcamera.album.AlbumContents;
 import filmcamera.album.AlbumEntry;
@@ -280,6 +281,9 @@ public class AlbumScreen extends Screen {
 			int px = centre - PHOTO / 2;
 			int py = top + PHOTO_Y;
 			PrintPaper.draw(graphics, entry.photo().id(), px, py, PHOTO);
+			if (mouseX >= px && mouseX < px + PHOTO && mouseY >= py && mouseY < py + PHOTO) {
+				FoundPhotos.note(entry.photo().id()).ifPresent(note -> graphics.setTooltipForNextFrame(font, note, mouseX, mouseY));
+			}
 			int margin = PrintPaper.margin(PHOTO);
 			photoCorners(graphics, px - margin - 1, py - margin - 1, px + PHOTO + margin + 1, py + PHOTO + margin + 1);
 

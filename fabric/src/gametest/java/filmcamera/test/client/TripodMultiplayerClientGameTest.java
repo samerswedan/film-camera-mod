@@ -46,6 +46,9 @@ public class TripodMultiplayerClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		Properties properties = new Properties();
 		properties.setProperty("gamemode", "creative");
 		properties.setProperty("difficulty", "peaceful");

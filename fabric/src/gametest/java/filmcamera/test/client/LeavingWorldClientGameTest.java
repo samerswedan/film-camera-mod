@@ -16,6 +16,9 @@ import filmcamera.photo.cache.PhotoCache;
 public class LeavingWorldClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		UUID id = UUID.randomUUID();
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			ctx.runOnClient(mc -> PhotoTextures.get(id));
