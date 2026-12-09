@@ -31,7 +31,7 @@ seen, and every photo from earlier play, shows at once. The owner wants every ne
   - a developing print whose 4 s (80 ticks, `PrintFade.FADE_MILLIS`) have passed → remove `developing`. It is now
     an ordinary print and stacks with other developed prints of the frame.
 - **Clients** draw a developing print from its start tick and the game time, so the holder and everyone watching see
-  the same fade at the same moment: in hand (first and third person), on the photo screen, and in an item frame if
+  the same fade at the same moment: in hand (first person: in third person a held print is drawn as its item icon, which shows no photo), on the photo screen, and in an item frame if
   it is hung mid-fade. An undeveloped print that has never been held shows as blank paper wherever it is drawn
   (an item frame, the photo screen if it can be opened unheld).
 - **Its own picture:** the fade is drawn into a separate texture for that print. The photo's shared texture stays
