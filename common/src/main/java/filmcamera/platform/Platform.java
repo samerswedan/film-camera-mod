@@ -22,6 +22,10 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 
 /**
  * Everything the shared code needs from the mod loader, on both sides. Each loader has one implementation, found with
@@ -69,6 +73,21 @@ public interface Platform {
 
 	/** A menu type without extra opening data. Vanilla's constructor is private; each loader opens it its own way. */
 	<T extends AbstractContainerMenu> MenuType<T> menuType(MenuFactory<T> factory);
+
+	/**
+	 * A loot table has loaded, before it is used: the listener may add to it. Every table is passed, whichever pack it
+	 * came from (the game's own feature packs replace some vanilla tables, and look like any data pack).
+	 */
+	void onLootTableLoad(BiConsumer<ResourceKey<LootTable>, LootTableEditor> listener);
+
+	/** Additions to a loading loot table. */
+	interface LootTableEditor {
+		/** Adds a pool, rolled after the table's own. */
+		void addPool(LootPool pool);
+
+		/** Adds an entry to each of the table's own pools, to be chosen among their entries by weight. */
+		void addToEveryPool(LootPoolEntryContainer.Builder<?> entry);
+	}
 
 	@FunctionalInterface
 	interface MenuFactory<T extends AbstractContainerMenu> {
