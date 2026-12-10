@@ -288,11 +288,13 @@ public final class ModPayloads {
 	}
 
 	/** Server → client: take a watched picture from {@code pos}, unseen, and upload it against {@code requestId}. */
-	public record WatchedRequestPayload(UUID requestId, Vec3 pos) implements CustomPacketPayload {
+	/** Asks for a watched picture from {@code pos}; {@code centred}: aimed straight at the player (a window picture). */
+	public record WatchedRequestPayload(UUID requestId, Vec3 pos, boolean centred) implements CustomPacketPayload {
 		public static final Type<WatchedRequestPayload> TYPE = new Type<>(FilmCamera.id("watched_request"));
 		public static final StreamCodec<ByteBuf, WatchedRequestPayload> CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, WatchedRequestPayload::requestId,
 			Vec3.STREAM_CODEC, WatchedRequestPayload::pos,
+			ByteBufCodecs.BOOL, WatchedRequestPayload::centred,
 			WatchedRequestPayload::new
 		);
 

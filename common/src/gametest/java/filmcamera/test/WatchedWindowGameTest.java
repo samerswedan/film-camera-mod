@@ -1,13 +1,20 @@
 package filmcamera.test;
 
+import java.util.Optional;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import filmcamera.net.ModPayloads.WatchedRequestPayload;
+import filmcamera.photo.ServerPhotos;
 import filmcamera.watched.Viewpoints;
+import filmcamera.watched.WatchedData;
+import filmcamera.watched.WatchedShots;
 import filmcamera.watched.WindowViewpoints;
 import filmcamera.watched.WindowViewpoints.Kind;
 
@@ -78,5 +85,106 @@ public class WatchedWindowGameTest {
 		helper.assertTrue(spot.isPresent(), "a spot outside the " + glass + " window");
 		BlockPos wall = helper.absolutePos(new BlockPos(3, 2, 5));
 		helper.assertTrue(spot.get().z > wall.getZ() + 1, "outside the room: " + spot.get());
+	}
+
+	/** The mock player standing in a lit room with a window; the light needs a few ticks to spread, so {@code then} waits. */
+	private static void inLitRoom(GameTestHelper helper, java.util.function.Consumer<ServerPlayer> then) {
+		Vec3 feet = buildRoom(helper, Blocks.GLASS);
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.GLOWSTONE);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setPos(feet.x, feet.y, feet.z);
+		helper.runAfterDelay(8, () -> {
+			try {
+				then.accept(player);
+			} finally {
+				WatchedShots.setWindowDrawForTests(null);
+			}
+		});
+	}
+
+	private static int now(GameTestHelper helper) {
+		return helper.getLevel().getServer().getTickCount();
+	}
+
+	private static boolean notAWindowRequest(Optional<WatchedRequestPayload> request) {
+		return request.isEmpty() || !request.get().centred();
+	}
+
+	@ModGameTest
+	public void indoorsWithAWindowTheRequestIsCentred(GameTestHelper helper) {
+		inLitRoom(helper, player -> {
+			WatchedShots.setWindowDrawForTests(Boolean.TRUE);
+			WatchedShots.makeDueForTests(player, now(helper));
+			Optional<WatchedRequestPayload> request = WatchedShots.attempt(player, now(helper), WatchedShots::pickSpotForTests);
+			helper.assertTrue(request.isPresent(), "a request from outside the window");
+			helper.assertTrue(request.get().centred(), "aimed straight at the player");
+			helper.succeed();
+		});
+	}
+
+	@ModGameTest
+	public void afterAWindowPictureTheNextIsNot(GameTestHelper helper) {
+		inLitRoom(helper, player -> {
+			WatchedShots.setWindowDrawForTests(Boolean.TRUE);
+			WatchedShots.makeDueForTests(player, now(helper));
+			WatchedRequestPayload request = WatchedShots.attempt(player, now(helper), WatchedShots::pickSpotForTests).orElseThrow();
+			helper.assertTrue(request.centred(), "the first is a window picture");
+			WatchedShots.complete(player, request.requestId(), ShotGameTest.pixels()).orElseThrow();
+			ServerPhotos.developer(helper.getLevel().getServer()).awaitIdle();
+			helper.runAfterDelay(2, () -> {
+				WatchedShots.setWindowDrawForTests(Boolean.TRUE);
+				WatchedShots.makeDueForTests(player, now(helper));
+				helper.assertTrue(notAWindowRequest(WatchedShots.attempt(player, now(helper), WatchedShots::pickSpotForTests)),
+					"never two window pictures in a row");
+				WatchedShots.setWindowDrawForTests(null);
+				helper.succeed();
+			});
+		});
+	}
+
+	@ModGameTest
+	public void withTheDrawFailingNoWindowRequest(GameTestHelper helper) {
+		inLitRoom(helper, player -> {
+			WatchedShots.setWindowDrawForTests(Boolean.FALSE);
+			WatchedShots.makeDueForTests(player, now(helper));
+			helper.assertTrue(notAWindowRequest(WatchedShots.attempt(player, now(helper), WatchedShots::pickSpotForTests)),
+				"no window picture when the draw fails");
+			helper.succeed();
+		});
+	}
+
+	@ModGameTest
+	public void outdoorsNeverAWindowRequest(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos ground = helper.absolutePos(new BlockPos(3, 1, 3));
+		player.setPos(ground.getX() + 0.5, ground.getY() + 1, ground.getZ() + 0.5);
+		WatchedShots.setWindowDrawForTests(Boolean.TRUE);
+		try {
+			WatchedShots.makeDueForTests(player, now(helper));
+			helper.assertTrue(notAWindowRequest(WatchedShots.attempt(player, now(helper), WatchedShots::pickSpotForTests)),
+				"no window picture without a window");
+		} finally {
+			WatchedShots.setWindowDrawForTests(null);
+		}
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void aWindowPictureKeptAfterLeavingDoesNotCrash(GameTestHelper helper) {
+		inLitRoom(helper, player -> {
+			var server = helper.getLevel().getServer();
+			WatchedShots.setWindowDrawForTests(Boolean.TRUE);
+			WatchedShots.makeDueForTests(player, now(helper));
+			WatchedRequestPayload request = WatchedShots.attempt(player, now(helper), WatchedShots::pickSpotForTests).orElseThrow();
+			java.util.UUID id = WatchedShots.complete(player, request.requestId(), ShotGameTest.pixels()).orElseThrow();
+			WatchedShots.left(player);
+			ServerPhotos.developer(server).awaitIdle();
+			helper.runAfterDelay(2, () -> {
+				var kept = WatchedData.get(server).all(player.getUUID());
+				helper.assertTrue(kept.values().stream().flatMap(java.util.List::stream).anyMatch(p -> p.id().equals(id)),
+					"the picture is kept though they left");
+				helper.succeed();
+			});
+		});
 	}
 }

@@ -21,6 +21,7 @@ import filmcamera.photo.ServerPhotos;
 import filmcamera.watched.WaitingPictures;
 import filmcamera.watched.WatchedData;
 import filmcamera.watched.WatchedShots;
+import filmcamera.watched.WatchedSpot;
 import filmcamera.watched.Viewpoints;
 
 /**
@@ -30,7 +31,8 @@ import filmcamera.watched.Viewpoints;
  */
 public class WatchedShotGameTest {
 	/** A picker that always finds a spot, so a test that expects no request can't pass for want of one. */
-	private static final Function<ServerPlayer, Optional<Vec3>> ALWAYS = p -> Optional.of(p.position().add(0, 1.62, -12));
+	private static final Function<ServerPlayer, Optional<WatchedSpot>> ALWAYS =
+		p -> Optional.of(new WatchedSpot(p.position().add(0, 1.62, -12), false));
 
 	private static int now(GameTestHelper helper) {
 		return helper.getLevel().getServer().getTickCount();

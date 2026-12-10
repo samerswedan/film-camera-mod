@@ -109,7 +109,7 @@ public class WatchedCaptureClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Takes a picture from {@code from} aimed at {@code at}, saves it as screenshots/{@code name}.png, and returns its pixels. */
-	private static int[] capture(ClientGameTestContext ctx, Vec3 from, Vec3 at, String name) {
+	static int[] capture(ClientGameTestContext ctx, Vec3 from, Vec3 at, String name) {
 		AtomicReference<int[]> pixels = new AtomicReference<>();
 		ctx.runOnClient(mc -> WatchedCapture.requestLocal(from, at, image -> {
 			try {
@@ -139,7 +139,7 @@ public class WatchedCaptureClientGameTest implements FabricClientGameTest {
 	}
 
 	/** The mean difference per channel between two pictures' centres, 0 to 255. */
-	private static double centreDifference(int[] a, int[] b) {
+	static double centreDifference(int[] a, int[] b) {
 		long total = 0;
 		for (int i = 0; i < Math.min(a.length, b.length); i++) {
 			for (int shift = 0; shift < 24; shift += 8) {

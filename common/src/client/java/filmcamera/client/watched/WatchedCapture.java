@@ -43,6 +43,9 @@ public final class WatchedCapture {
 
 	/** Frame times, for the client tests that measure what a watched picture costs. */
 	public static final FrameLog FRAMES_FOR_TESTS = new FrameLog(4096);
+	/** How far the last server request's picture was turned from the chest ({yaw, pitch}), and where from; for tests. */
+	public static volatile double[] lastTurnForTests = {0, 0};
+	public static volatile Vec3 lastRequestPosForTests;
 
 	private WatchedCapture() {
 	}
@@ -66,7 +69,11 @@ public final class WatchedCapture {
 		}
 		UUID requestId = request.requestId();
 		double distance = request.pos().distanceTo(client.player.position().add(0, AIM_HEIGHT, 0));
-		double[] turn = Framing.offset(requestId.getMostSignificantBits() ^ requestId.getLeastSignificantBits(), distance, FOCAL_MM);
+		// a window picture is aimed straight at the player: turned, the wall beside the window could hide them
+		double[] turn = request.centred() ? new double[] {0, 0}
+			: Framing.offset(requestId.getMostSignificantBits() ^ requestId.getLeastSignificantBits(), distance, FOCAL_MM);
+		lastTurnForTests = turn;
+		lastRequestPosForTests = request.pos();
 		pending = new Request(request.pos(), null, turn, image -> {
 			byte[] png = PhotoImages.encodePng(ShotCapture.toPhotoPixels(image));
 			ShotCapture.sendChunks(png, (chunks, bytes) -> new WatchedBeginPayload(requestId, chunks, bytes),

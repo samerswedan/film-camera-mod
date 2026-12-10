@@ -43,13 +43,18 @@ public final class WatchedShots {
 	static final int RETRY_TICKS = 60 * 20;
 	private static final int TICKS_PER_MINUTE = 60 * 20;
 
-	private record Permit(UUID requestId, ResourceKey<Level> dimension, Vec3 pos, int untilTick) {
+	/** One window picture in this many chances to take one (indoors, a window in view, the last one not a window). */
+	static final int WINDOW_ONE_IN = 4;
+
+	private record Permit(UUID requestId, ResourceKey<Level> dimension, Vec3 pos, int untilTick, boolean window) {
 	}
 
 	private static final class State {
 		int joinedTick;
 		int nextAttemptTick;
 		Permit permit;
+		/** The last picture kept of this player was taken through a window: the next one won't be. */
+		boolean lastWasWindow;
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
@@ -59,6 +64,7 @@ public final class WatchedShots {
 
 	/** How many times a player's game has answered busy; read by tests. */
 	public static int busyAnswersForTests;
+	private static Boolean testWindowDraw;
 	private static int testJoinGrace = -1, testMinTicks = -1, testMaxTicks = -1, testRetryTicks = -1;
 
 	private WatchedShots() {
@@ -113,7 +119,7 @@ public final class WatchedShots {
 	 * @param picker finds the spot; {@link Viewpoints} in the game, a stand-in in tests
 	 * @return the request to send, or empty if none is due or allowed
 	 */
-	public static Optional<WatchedRequestPayload> attempt(ServerPlayer player, int now, Function<ServerPlayer, Optional<Vec3>> picker) {
+	public static Optional<WatchedRequestPayload> attempt(ServerPlayer player, int now, Function<ServerPlayer, Optional<WatchedSpot>> picker) {
 		if (!FilmCamera.config().watchedPhotos) {
 			return Optional.empty();
 		}
@@ -135,15 +141,17 @@ public final class WatchedShots {
 		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))) {
 			return Optional.empty();
 		}
-		Optional<Vec3> spot = picker.apply(player);
+		Optional<WatchedSpot> spot = picker.apply(player);
 		if (spot.isEmpty()) {
 			state.nextAttemptTick = now + retryTicks();
 			return Optional.empty();
 		}
 		UUID requestId = UUID.randomUUID();
-		state.permit = new Permit(requestId, player.level().dimension(), spot.get(), now + PERMIT_TICKS);
+		Vec3 pos = spot.get().pos();
+		boolean window = spot.get().window();
+		state.permit = new Permit(requestId, player.level().dimension(), pos, now + PERMIT_TICKS, window);
 		state.nextAttemptTick = now + interval();
-		return Optional.of(new WatchedRequestPayload(requestId, spot.get()));
+		return Optional.of(new WatchedRequestPayload(requestId, pos, window));
 	}
 
 	/** What came of asking for a picture at once ({@link #requestNow}). */
@@ -175,8 +183,22 @@ public final class WatchedShots {
 		return request.isPresent() ? Now.SENT : Now.NO_SPOT;
 	}
 
-	private static Optional<Vec3> pickSpot(ServerPlayer player) {
-		return Viewpoints.pick(Viewpoints.of((ServerLevel) player.level()), player.position(), player.getYRot(), RANDOM);
+	/**
+	 * Through a window now and then: indoors, the last picture not a window picture, and one draw in
+	 * {@link #WINDOW_ONE_IN}; otherwise, or with no window in view, an ordinary hidden spot.
+	 */
+	private static Optional<WatchedSpot> pickSpot(ServerPlayer player) {
+		Viewpoints.World world = Viewpoints.of((ServerLevel) player.level());
+		State state = STATES.get(player.getUUID());
+		boolean lastWasWindow = state != null && state.lastWasWindow;
+		boolean draw = testWindowDraw != null ? testWindowDraw : RANDOM.nextInt(WINDOW_ONE_IN) == 0;
+		if (!lastWasWindow && draw && WindowViewpoints.indoors(world, player.position())) {
+			Optional<Vec3> window = WindowViewpoints.pick(world, player.position(), RANDOM);
+			if (window.isPresent()) {
+				return Optional.of(new WatchedSpot(window.get(), true));
+			}
+		}
+		return Viewpoints.pick(world, player.position(), player.getYRot(), RANDOM).map(pos -> new WatchedSpot(pos, false));
 	}
 
 	/** The player's game can't take it now: forget the request and ask again in a minute. */
@@ -215,6 +237,7 @@ public final class WatchedShots {
 		long takenAt = player.level().getGameTime();
 		String dimension = dimension(permit.get().dimension());
 		Vec3 pos = permit.get().pos();
+		boolean window = permit.get().window();
 		store.saveRaw(id, pixels);
 		ServerPhotos.developer(server).develop(store, List.of(id), FilmLook.forType(FilmType.COLOR), true, (frame, result) ->
 			server.execute(() -> {
@@ -224,6 +247,10 @@ public final class WatchedShots {
 				}
 				var picture = new WaitingPictures.Picture(frame, takenAt, dimension, pos.x, pos.y, pos.z);
 				WatchedData.get(server).add(playerId, picture).forEach(store::delete);
+				State kept = STATES.get(playerId); // gone if they have left since: nothing to remember then
+				if (kept != null) {
+					kept.lastWasWindow = window;
+				}
 			}));
 		return Optional.of(id);
 	}
@@ -270,6 +297,16 @@ public final class WatchedShots {
 
 	// --- For tests ---
 
+	/** The real picker, window pictures and all. */
+	public static Optional<WatchedSpot> pickSpotForTests(ServerPlayer player) {
+		return pickSpot(player);
+	}
+
+	/** The window draw: {@code TRUE} always passes, {@code FALSE} never, {@code null} back to one in {@link #WINDOW_ONE_IN}. */
+	public static void setWindowDrawForTests(Boolean always) {
+		testWindowDraw = always;
+	}
+
 	/** How many ticks until this player's next attempt (making their state if there is none). */
 	public static int ticksToNextAttemptForTests(ServerPlayer player, int now) {
 		return state(player, now).nextAttemptTick - now;
@@ -278,7 +315,7 @@ public final class WatchedShots {
 	/** Records a permit for this player in their current dimension, as if a request had been sent. */
 	public static void permitForTests(ServerPlayer player, UUID requestId, Vec3 pos, int untilTick) {
 		state(player, player.level().getServer().getTickCount()).permit =
-			new Permit(requestId, player.level().dimension(), pos, untilTick);
+			new Permit(requestId, player.level().dimension(), pos, untilTick, false);
 	}
 
 	/** Makes a request due for this player now: joined long ago, the next attempt now, no permit out. */
