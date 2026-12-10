@@ -114,6 +114,23 @@ class WindowViewpointsTest {
 		assertTrue(spot(world, FEET, Kind.CLOSE, 1).isPresent());
 	}
 
+	/** A glass wall across the courtyard: the camera must not end up past it, inside the building over the way. */
+	@Test
+	void aWindowAcrossTheCourtyardIsNotSeenThrough() {
+		RoomWorld world = withWindow();
+		for (int x = -12; x <= 12; x++) {
+			for (int y = 0; y <= 10; y++) {
+				world.glass.add(new BlockPos(x, y, 9));
+			}
+		}
+		world.light = p -> p.getZ() > 9 ? 0 : 15; // the room over the way is dark, so it would be preferred
+		for (long seed = 0; seed < 20; seed++) {
+			Optional<Vec3> spot = spot(world, FEET, Kind.FAR, seed);
+			assertTrue(spot.isEmpty() || spot.get().z < 9, "seed " + seed + ": " + spot);
+		}
+		assertTrue(spot(world, FEET, Kind.CLOSE, 1).isPresent(), "control: close to the window still works");
+	}
+
 	@Test
 	void hiddenBelowTheSillIsNotUsed() {
 		RoomWorld world = RoomWorld.room().window(new BlockPos(0, 3, 3), new BlockPos(1, 3, 3));

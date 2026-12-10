@@ -66,10 +66,13 @@ public final class WindowViewpoints {
 				if (Double.isNaN(exit)) {
 					continue;
 				}
+				Vec3 outside = head.add(d.scale(exit));
 				for (int i = 0; i < TRIES_PER_LINE; i++) {
 					Vec3 spot = head.add(d.scale(exit + min + random.nextDouble() * (max - min)));
 					BlockPos at = BlockPos.containing(spot);
-					if (world.isLoaded(at) && world.isClear(at) && onlyAirAndGlass(world, spot, head) && onlyAirAndGlass(world, spot, chest)) {
+					// only open air out past the window: never through another pane into a building over the way
+					if (world.isLoaded(at) && world.isClear(at) && onlyAir(world, outside, spot)
+						&& onlyAirAndGlass(world, spot, head) && onlyAirAndGlass(world, spot, chest)) {
 						found.add(new Found(spot, world.light(at)));
 						break;
 					}
@@ -85,6 +88,15 @@ public final class WindowViewpoints {
 
 	/** Every block between the two points is air or glass, and loaded. */
 	static boolean onlyAirAndGlass(Viewpoints.World world, Vec3 from, Vec3 to) {
+		return crossesOnly(world, from, to, true);
+	}
+
+	/** Every block between the two points is air, and loaded. */
+	static boolean onlyAir(Viewpoints.World world, Vec3 from, Vec3 to) {
+		return crossesOnly(world, from, to, false);
+	}
+
+	private static boolean crossesOnly(Viewpoints.World world, Vec3 from, Vec3 to, boolean glassToo) {
 		Vec3 step = to.subtract(from);
 		int steps = (int) Math.ceil(step.length() / STEP);
 		BlockPos last = null;
@@ -94,7 +106,7 @@ public final class WindowViewpoints {
 				continue;
 			}
 			last = pos;
-			if (!world.isLoaded(pos) || !(world.isClear(pos) || world.isGlass(pos))) {
+			if (!world.isLoaded(pos) || !(world.isClear(pos) || (glassToo && world.isGlass(pos)))) {
 				return false;
 			}
 		}
