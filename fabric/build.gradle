@@ -79,4 +79,11 @@ tasks.named("runClientGameTest") {
 	if (only.isPresent()) {
 		systemProperty "filmcamera.clientTests", only.get()
 	}
+	// Found photos' scenes (FoundScenesClientGameTest): -PshootFoundScenes=survey or =shoot; raw shots go to
+	// tools/textures/found_shots.
+	def scenes = providers.gradleProperty("shootFoundScenes")
+	if (scenes.isPresent()) {
+		systemProperty "filmcamera.shootFoundScenes", scenes.get()
+		systemProperty "filmcamera.foundShots", rootProject.file("tools/textures/found_shots").absolutePath
+	}
 }
