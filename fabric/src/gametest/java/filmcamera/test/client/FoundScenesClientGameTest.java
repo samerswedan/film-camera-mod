@@ -27,6 +27,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
@@ -200,6 +202,15 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 			}
 		}
 
+		/**
+		 * Keeps the chunks from (x1, z1) to (x2, z2) loaded, so a fill reaching past what the player has loaded around
+		 * them doesn't fail ("That position is not loaded"). Runs in the scouting pass too, so they load in its wait.
+		 */
+		void forceload(int x1, int z1, int x2, int z2) {
+			server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+				"forceload add " + x1 + " " + z1 + " " + x2 + " " + z2);
+		}
+
 		/** Runs commands with ~ relative to (x, y, z). */
 		void at(BlockPos pos, String... commands) {
 			for (String command : commands) {
@@ -243,13 +254,19 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 		BlockPos floor(int x, int y, int z) {
 			level.getChunk(new BlockPos(x, 0, z));
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
-			while (!level.getBlockState(pos).isAir() && pos.getY() < level.getMaxY()) {
+			while (!empty(pos) && pos.getY() < level.getMaxY()) {
 				pos.move(0, 1, 0);
 			}
-			while (level.getBlockState(pos.below()).isAir() && pos.getY() > level.getMinY()) {
+			while (empty(pos.below()) && pos.getY() > level.getMinY()) {
 				pos.move(0, -1, 0);
 			}
 			return pos.immutable();
+		}
+
+		/** Air, or a light block (the restored city's air is filled with them). */
+		private boolean empty(BlockPos pos) {
+			BlockState state = level.getBlockState(pos);
+			return state.isAir() || state.is(Blocks.LIGHT);
 		}
 
 		Vec3i templateSize(String template) {
@@ -319,6 +336,7 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 	private static BlockPos restoreCity(Scenes s) {
 		BlockPos p = cityStreet(s);
 		String box = (p.getX() - 70) + " " + (p.getY() - 20) + " " + (p.getZ() - 70) + " " + (p.getX() + 70) + " " + (p.getY() + 25) + " " + (p.getZ() + 70);
+		s.forceload(p.getX() - 70, p.getZ() - 70, p.getX() + 70, p.getZ() + 70);
 		s.run("kill @e[type=armor_stand]",
 			"fill " + box + " deepslate_tiles replace sculk",
 			"fill " + box + " air replace sculk_vein",
@@ -328,6 +346,33 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 			"fill " + box + " chiseled_deepslate replace sculk_catalyst",
 			"fill " + box + " light[level=12] replace air");
 		return p;
+	}
+
+	/**
+	 * A real street of the ancient city, below and beside the wall-top {@link #cityStreet} stands on: tiled, four wide,
+	 * running north between a tall wall and a row of candles. The camera's spot for ancient_2 and explorer_6 and 7.
+	 */
+	private static BlockPos cityLane(Scenes s) {
+		BlockPos p = cityStreet(s);
+		return s.floor(p.getX() + 6, p.getY() - 4, p.getZ() + 3);
+	}
+
+	/**
+	 * ancient_2 and explorer_7 share a frame: the camera a block up on the lane (a photographer on a box), looking a
+	 * little down at where the crowd stands and the figure later stands.
+	 */
+	private static final int CROWD_AHEAD = 6;
+	private static final float CROWD_PITCH = 9;
+	private static final int CROWD_NOTCHES = 1;
+
+	private static Pose crowdPose(Scenes s, BlockPos lane) {
+		s.at(lane, "setblock ~ ~ ~ deepslate_tiles");
+		return new Pose(lane.getX() + 0.5, lane.getY() + 1, lane.getZ() + 0.5, 180, CROWD_PITCH);
+	}
+
+	/** On the floor at (dx, dz) from a spot. */
+	private static BlockPos crowdSpot(Scenes s, BlockPos from, int dx, int dz) {
+		return s.floor(from.getX() + dx, from.getY() + 2, from.getZ() + dz);
 	}
 
 	/** {@code ahead} blocks north of the street spot, on the floor there. */
@@ -362,22 +407,37 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 	private static final List<Scene> SCENES = List.of(
 		// --- The explorer's last photos, in the ancient city as it is ---
 		new Scene("explorer_6", s -> {
-			BlockPos p = cityStreet(s);
-			s.at(p, "fill ~-3 ~-1 ~-12 ~3 ~-1 ~-1 " + SCULK + " replace #minecraft:sculk_replaceable",
-				"fill ~-2 ~-1 ~-12 ~2 ~-1 ~-1 " + SCULK, "fill ~-1 ~ ~-6 ~1 ~ ~-3 sculk_vein replace air",
-				"setblock ~2 ~ ~-1 soul_lantern", "setblock ~-2 ~ ~-3 soul_lantern", "setblock ~1 ~ ~-7 soul_lantern",
-				"setblock ~-3 ~ ~-10 soul_lantern");
-			return new Pose(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 180, 32);
+			// Sculk over the street at the explorer's feet and on up it, lit by the lanterns they carried in.
+			BlockPos p = cityLane(s);
+			for (int dz = -1; dz >= -16; dz--) {
+				for (int dx = -1; dx <= 2; dx++) {
+					// thick near the camera, thinning out ahead, in an uneven tongue
+					int reach = 16 - Math.abs(dx * 2 - 1) * 2 - Math.floorMod(dx * 7 + dz * 3, 4);
+					if (-dz > reach) {
+						continue;
+					}
+					BlockPos floor = crowdSpot(s, p, dx, dz);
+					s.at(floor, "setblock ~ ~-1 ~ " + SCULK);
+					if (-dz >= 2 && -dz <= 8 && Math.floorMod(dx * 5 + dz, 3) == 0) {
+						s.at(floor, "setblock ~ ~ ~ sculk_vein[down=true]");
+					}
+				}
+			}
+			s.at(crowdSpot(s, p, 1, -9), "setblock ~ ~ ~ sculk_sensor");
+			s.at(crowdSpot(s, p, 0, -13), "setblock ~ ~ ~ sculk_shrieker");
+			s.at(crowdSpot(s, p, 2, -2), "setblock ~ ~ ~ lantern");
+			s.at(crowdSpot(s, p, -1, -6), "setblock ~ ~ ~ lantern");
+			s.at(crowdSpot(s, p, 2, -11), "setblock ~ ~ ~ lantern");
+			return new Pose(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 180, 20);
 		}, 0),
 		new Scene("explorer_7", s -> {
-			BlockPos p = cityStreet(s);
-			BlockPos far = p.offset(1, 0, -13);
-			s.at(far, "setblock ~ ~-1 ~ deepslate_tiles", "setblock ~ ~ ~ air", "setblock ~ ~1 ~ air", "setblock ~-1 ~ ~1 soul_lantern");
-			s.figure(far, 0);
-			s.at(far, "setblock ~2 ~ ~1 soul_lantern");
-			s.at(p, "setblock ~2 ~ ~-2 soul_lantern", "setblock ~-2 ~ ~-8 soul_lantern", "setblock ~2 ~ ~-15 soul_lantern");
-			return new Pose(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 180, -2);
-		}, 2),
+			// The figure where the people stood on the plate (ancient_2, the same frame), lit from the side by a lantern.
+			BlockPos p = cityLane(s);
+			BlockPos where = crowdSpot(s, p, 0, -CROWD_AHEAD - 1);
+			s.at(where, "setblock ~ ~ ~ air", "setblock ~ ~1 ~ air", "setblock ~2 ~ ~1 lantern");
+			s.figure(where, 0);
+			return crowdPose(s, p);
+		}, CROWD_NOTCHES),
 		new Scene("explorer_8", s -> {
 			BlockPos p = cityStreet(s).offset(0, 0, -1);
 			s.run("kill @e[type=armor_stand]");
@@ -425,20 +485,44 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 			return lookAt(site.offset(3, 0, -13), site.offset(0, 3, 0));
 		}, 0),
 		new Scene("explorer_4", s -> {
-			StructureStart ruins = s.structure(BuiltinStructures.TRAIL_RUINS);
-			BoundingBox box = ruins.getBoundingBox();
-			BlockPos c = centre(box);
-			int top = s.ground(c.getX(), c.getZ());
-			// A dig: the earth over the ruins taken away in a pit, the walls left standing in it.
-			String pit = (c.getX() - 9) + " " + (top - 9) + " " + (c.getZ() - 9) + " " + (c.getX() + 9) + " " + (top + 10) + " " + (c.getZ() + 9);
-			for (String earth : List.of("#minecraft:dirt", "gravel", "suspicious_gravel", "#minecraft:logs", "#minecraft:leaves",
-				"short_grass", "tall_grass", "fern", "large_fern", "sweet_berry_bush", "#minecraft:flowers", "stone", "andesite", "granite", "diorite")) {
+			// A dig on open ground: the tower from the plate (ancient_3) buried in earth, its top fallen, and a square pit
+			// cut down round it with clean walls, so its walls stand in the pit and go on down into the dug floor.
+			BlockPos at = s.plains(-90, 80);
+			BlockPos site = s.site(at.getX(), at.getZ(), 22, "grass_block");
+			Vec3i size = s.templateSize("trail_ruins/tower/tower_1");
+			int depth = 7;
+			int r = 5;
+			s.at(site, "fill ~-14 ~-14 ~-14 ~14 ~-1 ~14 dirt", "fill ~-14 ~-4 ~-14 ~14 ~-4 ~14 coarse_dirt",
+				"fill ~-14 ~-9 ~-14 ~14 ~-9 ~14 gravel", "fill ~-14 ~-1 ~-14 ~14 ~-1 ~14 grass_block");
+			int floorY = site.getY() - depth;
+			s.run("place template minecraft:trail_ruins/tower/tower_1 " + (site.getX() - size.getX() / 2) + " " + (floorY - 4) + " "
+				+ (site.getZ() - size.getZ() / 2));
+			String pit = (site.getX() - r) + " " + floorY + " " + (site.getZ() - r) + " " + (site.getX() + r) + " " + (site.getY() + 20) + " " + (site.getZ() + r);
+			for (String earth : List.of("dirt", "coarse_dirt", "gravel", "grass_block")) {
 				s.run("fill " + pit + " air replace " + earth);
 			}
-			s.run("time set 11500");
-			BlockPos camp = s.floor(c.getX() + 11, top + 4, c.getZ() + 11);
-			s.at(camp, "setblock ~ ~ ~ campfire[lit=false]", "setblock ~-1 ~ ~3 lantern", "setblock ~2 ~ ~ barrel[facing=up]");
-			return lookAt(camp.offset(1, 1, 1), new BlockPos(c.getX(), top - 7, c.getZ()));
+			String w = "~-" + r + " ";
+			String e = "~" + r + " ";
+			s.at(site,
+				// the tower's top, fallen: nothing of it left above the pit's lip
+				"fill ~-3 ~-2 ~-3 ~3 ~20 ~3 air",
+				// the dug floor, a ladder down the near wall, the explorer's line of posts round the edge
+				"fill " + w + "~-" + (depth + 1) + " " + w + e + "~-" + (depth + 1) + " " + e + "coarse_dirt replace air",
+				"fill " + e + "~-" + depth + " ~-1 " + e + "~-1 ~-1 ladder[facing=west]",
+				"fill ~" + (r + 1) + " ~ ~-" + (r + 1) + " ~" + (r + 1) + " ~ ~" + (r + 1) + " oak_fence",
+				"fill ~-" + (r + 1) + " ~ ~-" + (r + 1) + " ~" + (r + 1) + " ~ ~-" + (r + 1) + " oak_fence",
+				"fill ~-" + (r + 1) + " ~ ~" + (r + 1) + " ~" + (r + 1) + " ~ ~" + (r + 1) + " oak_fence",
+				"fill ~-" + (r + 1) + " ~ ~-" + (r + 1) + " ~-" + (r + 1) + " ~ ~" + (r + 1) + " oak_fence",
+				"fill ~" + (r + 1) + " ~ ~-2 ~" + (r + 1) + " ~ ~0 air",
+				// the dig's tools and finds on the floor
+				"setblock ~-4 ~-" + depth + " ~4 barrel[facing=up]", "setblock ~-4 ~-" + depth + " ~-4 decorated_pot",
+				"setblock ~4 ~-" + depth + " ~-4 suspicious_gravel", "setblock ~3 ~-" + depth + " ~-4 suspicious_gravel",
+				"setblock ~4 ~-" + depth + " ~4 lantern", "fill ~-4 ~-" + depth + " ~-1 ~-4 ~-" + (depth - 2) + " ~-1 scaffolding",
+				// the camp, and a heap of the earth taken out for the camera to stand on
+				"fill ~10 ~ ~10 ~13 ~1 ~13 coarse_dirt", "fill ~11 ~2 ~11 ~12 ~2 ~12 gravel",
+				"setblock ~9 ~ ~6 campfire", "setblock ~10 ~ ~4 barrel[facing=up]", "setblock ~8 ~ ~8 lantern",
+				"time set 10000");
+			return lookAt(site.offset(12, 3, 12), site.offset(0, -depth + 2, 0));
 		}, 0),
 		// --- The ancient photos: the builders' world whole ---
 		new Scene("ancient_1", s -> {
@@ -446,14 +530,25 @@ public class FoundScenesClientGameTest implements FabricClientGameTest {
 			return new Pose(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 180, -4);
 		}, 1),
 		new Scene("ancient_2", s -> {
-			BlockPos p = restoreCity(s);
-			for (int i = 0; i < 7; i++) {
-				BlockPos at = p.offset((i % 3) - 1, 0, -5 - i * 2);
+			// The people of the city gathered in the street for the plate, facing the camera, brightly lit: two children
+			// in front, then staggered rows so each face shows over the row before.
+			restoreCity(s);
+			BlockPos p = cityLane(s);
+			s.at(p, "fill ~-1 ~ ~-" + (CROWD_AHEAD + 5) + " ~2 ~5 ~-2 light[level=15] replace light[level=12]");
+			String[] professions = {"librarian", "farmer", "cleric", "shepherd", "cartographer", "mason", "fletcher", "armorer"};
+			for (int n = 0; n < 8; n++) {
+				int row = n / 2;
+				BlockPos at = crowdSpot(s, p, (n % 2) * 2 - 1 + row % 2, -CROWD_AHEAD + 1 - row);
 				s.at(at, "setblock ~ ~ ~ air", "setblock ~ ~1 ~ air");
-				s.still(at, "villager", 180 + (i - 3) * 25, ",VillagerData:{profession:\"minecraft:cleric\"}");
+				s.still(at, "villager", (n % 2 == 0 ? 12 : -12) + row * 4,
+					",VillagerData:{profession:\"minecraft:" + professions[n] + "\"}");
 			}
-			return new Pose(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 180, 2);
-		}, 0),
+			for (int k = 0; k < 2; k++) {
+				BlockPos at = crowdSpot(s, p, k * 2 - 1 + 1, -CROWD_AHEAD + 3);
+				s.still(at, "villager", k == 0 ? 15 : -10, ",Age:-2147483647");
+			}
+			return crowdPose(s, p);
+		}, CROWD_NOTCHES),
 		new Scene("ancient_3", s -> {
 			BlockPos at = s.plains(80, 0);
 			BlockPos site = s.site(at.getX(), at.getZ(), 28, "grass_block");

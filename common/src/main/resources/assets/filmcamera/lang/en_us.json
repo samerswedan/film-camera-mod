@@ -49,6 +49,11 @@
   "filmcamera.subtitle.flash": "Flash goes off",
   "filmcamera.subtitle.no_film": "Camera clicks empty",
   "filmcamera.tripod.in_use": "Someone is already looking through this tripod",
-  "filmcamera.found.explorer_1.note": "Found the first plate wedged under a rail cart. A city I've never seen.",
-  "filmcamera.found.explorer_5.note": "Third night below. The lanterns we left keep going out."
+  "filmcamera.found.explorer_1.note": "Found a glass plate under this cart. A city, lit, full of people.",
+  "filmcamera.found.explorer_2.note": "Slept in a wreck. The city on the plate is on no map.",
+  "filmcamera.found.explorer_3.note": "One plate shows this portal whole, in a field of flowers.",
+  "filmcamera.found.explorer_4.note": "Dug where the plate shows a tower. Its walls were still there.",
+  "filmcamera.found.explorer_5.note": "Day three below. Someone keeps lighting lanterns ahead of me.",
+  "filmcamera.found.explorer_6.note": "The city at last. Something is growing over the streets.",
+  "filmcamera.found.explorer_7.note": "It stands where the people stood on the plate."
 }
