@@ -13,6 +13,12 @@ something has been watching them, or as if the photos came from the past. This r
 - **Only in chests of structures that already exist in the world:** vanilla structure chests (mineshafts, ruined
   portals, shipwrecks and the like), when they are first opened. **Not in item frames**, not left at the player's base,
   not dropped on their bed.
+- **Every dimension, matched to the chest.** Pictures are taken in the Overworld, the Nether and the End. A chest
+  only ever gives a picture taken in its own dimension: a Nether fortress chest holds a picture of the player in the
+  Nether, an End city chest one of them in the End.
+- **Nether and End structure chests count**, alongside the Overworld ones.
+- **The line on the back is the day**, *"Day 14"*.
+- **A setting** turns the whole feature off.
 - "Taken right now" (a picture of the player at the very chest they open) is not part of this design. It may come
   later as a rare extra.
 
@@ -22,7 +28,7 @@ something has been watching them, or as if the photos came from the past. This r
   picture was taken until they find it.
 - **Later, in a chest.** Opening a structure chest for the first time, now and then, there is an old print among the
   loot. On it is the player themselves, seen from behind or from the side, some distance away: crossing a field,
-  standing in a cave, at their own door. The view is from where nobody was standing.
+  standing in a cave, at their own door; in a Nether chest, somewhere in the Nether they crossed. The view is from where nobody was standing.
 - **It looks old.** The print is yellowed, faded and stained, on worn paper with a torn corner, so it reads as
   something that has been lying in that chest for years, even though it shows something from last week.
 - **The back.** A line written on the back says only which day it was (e.g. *"Day 14"*), the in-game day the picture
@@ -85,7 +91,10 @@ something has been watching them, or as if the photos came from the past. This r
   little later.
 - **Not now if** the player is in spectator mode, dead or sleeping, has a screen open (the client says it is busy and
   the server retries), has just joined (first five minutes), or is riding something fast (elytra, minecart).
-- **Waiting pictures are capped** (8 per player). Once full, no new pictures are taken until one is found.
+- **In every dimension the player is in.** The timer is per player, not per dimension; each picture belongs to the
+  dimension it was taken in.
+- **Waiting pictures are capped** (8 per player per dimension). Once a dimension is full, no new pictures are taken
+  there until one is found.
 
 ### 2. Where the camera stands (server)
 
@@ -122,7 +131,8 @@ The server picks a hidden viewpoint with real ray casts in the world:
   the existing `PhotoDeveloper` thread, so it is ready to be seen.
 - It records the picture in a new per-world saved data file (`SavedData`, `filmcamera_watched`): for each player,
   a list of waiting pictures, each with its photo id, the game time it was taken, the dimension and the position.
-- If a player already has 8 waiting, the oldest is dropped and its file deleted: nobody ever held it.
+- The cap is per dimension, so time spent in the Overworld can't crowd out Nether pictures. If a capped list gets
+  one more (a request that was already on its way), the oldest is dropped and its file deleted: nobody ever held it.
 
 ### 5. Finding it (server, loot)
 
@@ -131,16 +141,20 @@ The server picks a hidden viewpoint with real ray casts in the world:
 - The pool has one roll: a **watched photo** entry, or nothing. **About 1 chest in 8** (the builder tunes it).
 - The entry is a photo item with a new registered loot function, `filmcamera:watched_photo`. When the chest is
   unpacked, it reads the player who opened it (`LootContextParams.THIS_ENTITY`) and:
-  - takes that player's **oldest waiting picture that is at least one in-game day old** (the delay that makes it
-    feel like the past),
+  - takes that player's **oldest waiting picture taken in the chest's own dimension that is at least one in-game day
+    old** (the delay that makes it feel like the past),
   - removes it from the waiting list (each picture is found once),
   - and turns the stack into a print of it (below).
-  - If there is no player (a hopper or minecart emptied the chest), or the player has no picture old enough, the stack
-    becomes empty and the chest's loot is just vanilla's.
-- **Tables (first list, owner to confirm):** abandoned mineshaft, ruined portal, shipwreck (supply, map and
-  treasure), desert pyramid, jungle temple, pillager outpost, igloo, stronghold (corridor and library), woodland
-  mansion, ancient city, buried treasure. Village chests are left out: they belong to villagers, not to whatever is
-  watching.
+  - If there is no player (a hopper or minecart emptied the chest), or the player has no picture from this dimension
+    old enough, the stack becomes empty and the chest's loot is just vanilla's.
+- **Tables:**
+  - Overworld: abandoned mineshaft, shipwreck (supply, map and treasure), desert pyramid, jungle temple, pillager
+    outpost, igloo, stronghold (corridor and library), woodland mansion, ancient city, buried treasure;
+  - Nether: nether fortress (`chests/nether_bridge`), bastion (treasure, other, bridge and hoglin stable);
+  - End: end city treasure;
+  - ruined portal, which spawns in both the Overworld and the Nether: the chest's own dimension decides, as for every
+    chest.
+  Village chests are left out: they belong to villagers, not to whatever is watching.
 - Data packs that replace these tables: the builder follows what the loot hook does today on each loader.
 
 ### 6. How it looks
@@ -157,16 +171,18 @@ The server picks a hidden viewpoint with real ray casts in the world:
   chosen by the `worn` component instead of by a fixed list of ids. Every place a print is drawn that picks paper by id
   today (`PrintPaper`, `PhotoTextures.onPaper`, the held-print renderer, `PhotoScreen`, `AlbumScreen`, the item model
   condition) is changed to look at the stack's component, so the look survives albums and item frames.
-- **The line on the back** shows in grey italic in the tooltip, under the picture on the photo screen, and on hover in
+- **The line on the back** (the owner's choice) shows in grey italic in the tooltip, under the picture on the photo screen, and on hover in
   the album, as found photo notes do: *"Day 14"* (a language key with the day as its argument, so resource packs can
-  reword it).
+  reword it). The day is counted from the world's game time (`gameTime / 24000 + 1`), the same in every dimension,
+  so a Nether picture has a day too even though the Nether has no sun.
 - Album entries store `PhotoData` and a caption. To keep the worn look and the day when a print goes into an album and
   back out, the entry must keep the two new components too.
 
 ### 7. Settings
 
-In the mod's config (`FilmCameraConfig`), server side:
-- `watchedPhotos` (on/off, default on),
+In the mod's config (`FilmCameraConfig`), server side (the owner wants the switch):
+- `watchedPhotos` (on/off, default on). Off means no pictures are taken and chests give none; waiting pictures are
+  kept, so turning it back on carries on where it left off,
 - the time between pictures (minimum and maximum minutes of play),
 - the chance per chest.
 
@@ -178,12 +194,13 @@ their notes, their loot and the scene-shooting test removed.
 
 ## Testing
 
-- **Unit:** the viewpoint picker (behind the player, clear line of sight, never inside a block, nothing when nothing
+- **Unit:** the per-dimension waiting lists; the viewpoint picker (behind the player, clear line of sight, never inside a block, nothing when nothing
   is valid) on small test worlds; the waiting list (cap, oldest first, one day minimum, found once); the ageing
   (deterministic by id, keeps the alpha and size).
 - **Game tests (server):** a chest opened by a player with an old enough picture gives exactly that print, with the
   `worn` and `taken_day` components, and removes it from the list; the same chest opened by a player with none, or
-  emptied by a hopper, gives only vanilla loot; a second player never gets the first player's picture; an upload with
+  emptied by a hopper, gives only vanilla loot; a second player never gets the first player's picture; a Nether chest never gives an Overworld picture,
+  and gives the Nether one when there is one; with `watchedPhotos` off no picture is requested and no chest gives one; an upload with
   no permit, an expired permit, or someone else's permit is refused.
 - **Client game tests:** a watched shot request is answered with an upload whose picture shows the player's body; no
   frame of it ever reaches the screen; a worn print looks worn in hand, in an item frame, on the photo screen and in
@@ -197,9 +214,5 @@ their notes, their loot and the scene-shooting test removed.
 
 ## Open questions for the owner
 
-1. Is the list of structure chests in section 5 right? Should the Nether ones (fortress, bastion) count, even
-   though the pictures may be of the Overworld?
-2. Is *"Day 14"* the right line for the back, or should there be no writing at all, or a few short handwritten lines
-   picked at random?
-3. Should pictures be taken in every dimension, or only the Overworld?
-4. Should the config switch exist at all, or should watched photos always be on?
+None for now. Settled by the owner: the Nether and the End are included, each chest giving only pictures from its own
+dimension; the line on the back is the day; there is a setting to turn it off.
