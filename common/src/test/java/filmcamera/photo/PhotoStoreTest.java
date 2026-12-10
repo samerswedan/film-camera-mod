@@ -102,6 +102,39 @@ class PhotoStoreTest {
 		assertFalse(Arrays.equals(gray(), out), "developed photo should differ from the raw capture");
 	}
 
+	@Test
+	void agedDevelopKeepsTheTearSeeThrough() throws IOException {
+		var s = new PhotoStore(dir);
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		assertEquals(DevelopResult.DEVELOPED, s.develop(id, FilmLook.COLOR_WARM, true));
+		BufferedImage img = ImageIO.read(new java.io.ByteArrayInputStream(s.developedPng(id).orElseThrow()));
+		assertEquals(0, img.getRGB(255, 255) >>> 24, "the torn corner is see-through");
+		assertEquals(255, img.getRGB(128, 128) >>> 24);
+	}
+
+	@Test
+	void agedDiffersFromPlainAndPlainIsUnchanged() {
+		var plainId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+		var plain = new PhotoStore(dir.resolve("a"));
+		plain.saveRaw(plainId, gray());
+		plain.develop(plainId, FilmLook.COLOR_WARM);
+		var aged = new PhotoStore(dir.resolve("b"));
+		aged.saveRaw(plainId, gray());
+		aged.develop(plainId, FilmLook.COLOR_WARM, true);
+		var explicit = new PhotoStore(dir.resolve("c"));
+		explicit.saveRaw(plainId, gray());
+		explicit.develop(plainId, FilmLook.COLOR_WARM, false);
+		assertArrayEquals(plain.developedPng(plainId).orElseThrow(), explicit.developedPng(plainId).orElseThrow());
+		assertFalse(Arrays.equals(plain.developedPng(plainId).orElseThrow(), aged.developedPng(plainId).orElseThrow()));
+	}
+
+	@Test
+	void opaquePhotosStillEncodeWithoutAlpha() throws IOException {
+		BufferedImage img = ImageIO.read(new java.io.ByteArrayInputStream(PhotoImages.encodePng(gray())));
+		assertFalse(img.getColorModel().hasAlpha());
+	}
+
 	static int[] gray() {
 		int[] px = new int[256 * 256];
 		Arrays.fill(px, 0xFF808080);

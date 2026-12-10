@@ -32,11 +32,17 @@ public final class PhotoDeveloper implements AutoCloseable {
 	 */
 	public CompletableFuture<Void> develop(PhotoStore store, List<UUID> frames, FilmLook look,
 		BiConsumer<UUID, PhotoStore.DevelopResult> onResult) {
+		return develop(store, frames, look, false, onResult);
+	}
+
+	/** As above; when {@code aged}, each frame is aged after the film look, as a watched picture is. */
+	public CompletableFuture<Void> develop(PhotoStore store, List<UUID> frames, FilmLook look, boolean aged,
+		BiConsumer<UUID, PhotoStore.DevelopResult> onResult) {
 		developing.addAll(frames);
 		return CompletableFuture.runAsync(() -> {
 			for (UUID frame : frames) {
 				try {
-					onResult.accept(frame, store.develop(frame, look));
+					onResult.accept(frame, store.develop(frame, look, aged));
 				} catch (RuntimeException e) {
 					onResult.accept(frame, PhotoStore.DevelopResult.CORRUPT);
 				} finally {

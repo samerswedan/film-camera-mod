@@ -58,11 +58,22 @@ public final class PhotoImages {
 		return px;
 	}
 
+	/**
+	 * Encodes the pixels as a PNG. An opaque picture is written without alpha, as every photo always was; one with
+	 * see-through pixels (a watched picture's tear) keeps them.
+	 */
 	public static byte[] encodePng(int[] argb) {
 		if (argb.length != SIZE * SIZE) {
 			throw new IllegalArgumentException("Expected " + (SIZE * SIZE) + " pixels, got " + argb.length);
 		}
-		BufferedImage img = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_RGB);
+		boolean opaque = true;
+		for (int p : argb) {
+			if ((p >>> 24) != 255) {
+				opaque = false;
+				break;
+			}
+		}
+		BufferedImage img = new BufferedImage(SIZE, SIZE, opaque ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
 		img.setRGB(0, 0, SIZE, SIZE, argb, 0, SIZE);
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try {
