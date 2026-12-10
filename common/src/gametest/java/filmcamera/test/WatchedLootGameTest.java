@@ -226,6 +226,21 @@ public class WatchedLootGameTest {
 		helper.fail("no print in 400 abandoned camp barrels");
 	}
 
+	/** A watched print is named a Strange Photograph; an ordinary print stays a Photograph. */
+	@ModGameTest
+	public void aWatchedPrintIsAStrangePhotograph(GameTestHelper helper) {
+		ItemStack watched = filmcamera.watched.WatchedPrints.print(java.util.UUID.randomUUID(), 3);
+		ItemStack ordinary = new ItemStack(filmcamera.registry.ModItems.PHOTO);
+		ordinary.set(ModComponents.PHOTO, new PhotoData(java.util.UUID.randomUUID(), filmcamera.film.FilmType.COLOR));
+		helper.assertValueEqual(key(watched), "item.filmcamera.strange_photo", "a watched print's name");
+		helper.assertValueEqual(key(ordinary), "item.filmcamera.photo", "an ordinary print's name");
+		helper.succeed();
+	}
+
+	private static String key(ItemStack stack) {
+		return stack.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "?";
+	}
+
 	@ModGameTest
 	public void theNewStructuresAreListed(GameTestHelper helper) {
 		for (String table : List.of("chests/abandoned_camp_common_chest", "chests/abandoned_camp_secret_chest",

@@ -96,6 +96,9 @@ public class WatchedPrintsClientGameTest implements FabricClientGameTest {
 
 			ctx.runOnClient(mc -> {
 				check(WornPrints.isWorn(watched), "a print with a day is worn");
+				String name = WatchedPrints.print(id, DAY).getHoverName().getString();
+				check(name.equals("Strange Photograph"), "a watched print is a Strange Photograph: " + name);
+				check(print(ordinary).getHoverName().getString().equals("Photograph"), "an ordinary print is a Photograph");
 				check(!WornPrints.isWorn(ordinary), "a print without one is not");
 				// A watched print's picture is the whole sheet: framed and held, it is drawn as it is, with no paper.
 				check(PhotoTextures.onPaper(id, true).equals(PhotoTextures.get(id)), "framed, a watched print is its picture");

@@ -25,6 +25,16 @@ public class PhotoItem extends Item {
 		super(properties);
 	}
 
+	/** A watched print, found in a chest, is a Strange Photograph. */
+	@Override
+	public Component getName(ItemStack stack) {
+		PhotoData photo = stack.get(ModComponents.PHOTO);
+		if (photo != null && photo.watched()) {
+			return Component.translatable("item.filmcamera.strange_photo");
+		}
+		return super.getName(stack);
+	}
+
 	/** A print whose fade is over becomes an ordinary print, wherever it is in the inventory. */
 	@Override
 	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {

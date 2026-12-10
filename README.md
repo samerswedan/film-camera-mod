@@ -76,7 +76,7 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 
 ### Found in chests
 
-Old photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely at who is in them.
+Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely at who is in them.
 
 ### On a server
 
