@@ -3,6 +3,7 @@ package filmcamera.client.camera;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
@@ -18,6 +19,7 @@ import filmcamera.FilmCamera;
 import filmcamera.client.platform.ClientPlatform;
 import filmcamera.client.tripod.TimerTarget;
 import filmcamera.client.tripod.TripodView;
+import filmcamera.client.watched.WatchedCapture;
 import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.item.CameraItem;
@@ -45,8 +47,11 @@ public final class ShotCapture {
 
 	private static TimerShot pendingTimerShot;
 
-	/** How many frames meant for the screen were drawn from a tripod's self-timer pose. Must stay 0; client gametests check. */
-	public static int tripodFramesShownForTests;
+	/**
+	 * How many frames meant for the screen were drawn from a hidden pose (a self-timer's or a watched picture's). Must
+	 * stay 0; client gametests check.
+	 */
+	public static int hiddenFramesShownForTests;
 
 	private ShotCapture() {
 	}
@@ -106,12 +111,15 @@ public final class ShotCapture {
 	/** Called once the world is drawn into the main target, before the HUD is drawn over it. */
 	public static void onWorldRendered(Minecraft client) {
 		if (TripodView.isCapturing()) {
-			tripodFramesShownForTests++;
+			hiddenFramesShownForTests++;
 		}
 		TimerShot timerShot = pendingTimerShot;
 		if (timerShot != null) {
 			pendingTimerShot = null;
 			takeTimerShot(client, timerShot);
+			return;
+		}
+		if (WatchedCapture.onWorldRendered(client)) {
 			return;
 		}
 		if (!pending) {
@@ -136,16 +144,23 @@ public final class ShotCapture {
 		}
 	}
 
+	/** Takes a self-timer's frame from its tripod, as {@link #renderHidden} draws it, and uploads it for that tripod. */
+	private static void takeTimerShot(Minecraft client, TimerShot shot) {
+		Optional<BlockPos> tripod = Optional.of(shot.pos());
+		renderHidden(client, TripodView.lensPosition(shot.pos()), shot.yaw(), shot.pitch(), shot.focalMm(), image -> upload(image, tripod));
+	}
+
 	/**
-	 * Takes a self-timer's frame, if one is due, inside the normal frame once the player's own view is drawn: the world
-	 * is drawn again from the tripod, into an off-screen frame buffer ({@link TimerTarget}) the player never sees, and
-	 * read back for the photo. Then the camera and the snapshot of what to draw are put back to the player's view for
-	 * the rest of the frame (the HUD, post effects). Like vanilla's panorama screenshots, which draw several views in
+	 * Draws one frame of the world from {@code pos}, looking this way through a lens of {@code focalMm}, with the
+	 * player's own body drawn, and hands it to {@code done} (which needn't close it). Called inside the normal frame once
+	 * the player's own view is drawn: the world is drawn again into an off-screen frame buffer ({@link TimerTarget}) the
+	 * player never sees and read back, then the camera and the snapshot of what to draw are put back to the player's view
+	 * for the rest of the frame (the HUD, post effects). Like vanilla's panorama screenshots, which draw several views in
 	 * one frame.
 	 */
-	private static void takeTimerShot(Minecraft client, TimerShot shot) {
+	public static void renderHidden(Minecraft client, Vec3 pos, float yaw, float pitch, int focalMm, Consumer<NativeImage> done) {
 		var renderer = client.gameRenderer;
-		TripodView.beginCapture(shot.pos(), shot.yaw(), shot.pitch(), shot.focalMm());
+		TripodView.beginCapture(pos, yaw, pitch, focalMm);
 		try {
 			renderer.update(client.getDeltaTracker());
 			renderer.extract(client.getDeltaTracker(), true);
@@ -154,16 +169,15 @@ public final class ShotCapture {
 			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
 				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
 			renderer.renderLevel();
-			Optional<BlockPos> tripod = Optional.of(shot.pos());
 			Screenshot.takeScreenshot(target, image -> {
 				try (image) {
-					upload(image, tripod);
+					done.accept(image);
 				} catch (RuntimeException e) {
-					FilmCamera.LOGGER.warn("Couldn't process a self-timer shot", e);
+					FilmCamera.LOGGER.warn("Couldn't process a hidden frame", e);
 				}
 			});
 		} catch (RuntimeException e) {
-			FilmCamera.LOGGER.warn("Couldn't take a self-timer shot", e);
+			FilmCamera.LOGGER.warn("Couldn't take a hidden frame", e);
 		} finally {
 			TimerTarget.end();
 			TripodView.endCapture();
@@ -172,7 +186,7 @@ public final class ShotCapture {
 				renderer.extract(client.getDeltaTracker(), true);
 				updateGlobalSettings(renderer);
 			} catch (RuntimeException e) {
-				FilmCamera.LOGGER.warn("Couldn't restore the view after a self-timer shot", e);
+				FilmCamera.LOGGER.warn("Couldn't restore the view after a hidden frame", e);
 			}
 		}
 	}

@@ -92,7 +92,15 @@ public final class TripodView {
 
 	/** The next frames are drawn from this tripod pose, until {@link #endCapture()}. */
 	public static void beginCapture(BlockPos pos, float yaw, float pitch, int focalMm) {
-		capture = new Pose(lensPosition(pos), yaw, pitch);
+		beginCapture(lensPosition(pos), yaw, pitch, focalMm);
+	}
+
+	/**
+	 * The next frames are drawn from this point, looking this way through a lens of this focal length, with the
+	 * player's own body drawn, until {@link #endCapture()}: a self-timer's frame, or a watched picture's.
+	 */
+	public static void beginCapture(Vec3 pos, float yaw, float pitch, int focalMm) {
+		capture = new Pose(pos, yaw, pitch);
 		captureFocalMm = focalMm;
 	}
 

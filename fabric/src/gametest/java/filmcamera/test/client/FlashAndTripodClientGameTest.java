@@ -164,13 +164,13 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			check(!ctx.computeOnClient(mc -> TripodView.isViewing()), "right-click starts the timer and steps away");
 			check(server.computeOnServer(s -> tripod(s).timerRunning()), "timer running");
-			int shownBefore = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.tripodFramesShownForTests);
+			int shownBefore = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.hiddenFramesShownForTests);
 			server.runCommand("tp @a 20.5 -60 -4 0 0");
 			for (int i = 0; i < 26 && server.computeOnServer(s -> tripod(s).timerRunning()); i++) {
 				ctx.waitTicks(10);
 			}
 			ctx.waitTicks(40);
-			int shown = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.tripodFramesShownForTests) - shownBefore;
+			int shown = ctx.computeOnClient(mc -> filmcamera.client.camera.ShotCapture.hiddenFramesShownForTests) - shownBefore;
 			check(shown == 0, "no frame drawn from the tripod reached the screen: " + shown);
 			List<UUID> frames = server.computeOnServer(FlashAndTripodClientGameTest::frames);
 			check(frames.size() == 2, "the self-timer took a frame: " + frames.size());
