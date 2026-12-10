@@ -7,7 +7,7 @@ import java.util.SplittableRandom;
  * a water stain or two, a crease across the middle, worn edges, foxing spots and grain, with the shared
  * {@link Tear} cut out see-through. A port of the explorer's ageing in the found photos' old
  * {@code found_photos.py} (git history, efa8147), at the strength of its first pictures, so the player in the
- * picture stays easy to make out.
+ * picture stays easy to make out. The old script's faint paper bloom (mottling) is left out, at the owner's request.
  *
  * <p>Pure Java: no Minecraft imports. Deterministic for equal input and seed.
  */
@@ -97,12 +97,6 @@ public final class Ageing {
 					blend(r, g, b, y * size + x, FOXING, spot * 0.4);
 				}
 			}
-		}
-
-		// a faint, uneven bloom of the paper showing through
-		float[] bloom = noise(rnd, size, 100, 3);
-		for (int i = 0; i < n; i++) {
-			blend(r, g, b, i, PAPER, bloom[i] * 0.04);
 		}
 
 		int[] out = new int[n];
