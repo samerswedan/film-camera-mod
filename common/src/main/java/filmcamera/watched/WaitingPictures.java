@@ -86,6 +86,26 @@ public final class WaitingPictures {
 		return list(player, dimension).size();
 	}
 
+	/** Makes every one of the player's pictures {@code ticks} older (a development aid). Returns how many. */
+	public int ripen(UUID player, long ticks) {
+		int count = 0;
+		for (List<Picture> list : byPlayer.getOrDefault(player, Map.of()).values()) {
+			for (int i = 0; i < list.size(); i++) {
+				Picture p = list.get(i);
+				list.set(i, new Picture(p.id(), p.takenAt() - ticks, p.dimension(), p.x(), p.y(), p.z()));
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/** The player's pictures, dimension by dimension, oldest first: a copy. */
+	public Map<String, List<Picture>> all(UUID player) {
+		Map<String, List<Picture>> out = new LinkedHashMap<>();
+		byPlayer.getOrDefault(player, Map.of()).forEach((dimension, list) -> out.put(dimension, List.copyOf(list)));
+		return out;
+	}
+
 	public boolean isFull(UUID player, String dimension) {
 		return list(player, dimension).size() >= CAP;
 	}

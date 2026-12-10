@@ -83,6 +83,16 @@ public final class WatchedData extends SavedData {
 		return waiting.count(player, dimension);
 	}
 
+	/** See {@link WaitingPictures#ripen}. */
+	public int ripen(UUID player, long ticks) {
+		setDirty();
+		return waiting.ripen(player, ticks);
+	}
+
+	public Map<String, List<Picture>> all(UUID player) {
+		return waiting.all(player);
+	}
+
 	public boolean isFull(UUID player, String dimension) {
 		return waiting.isFull(player, dimension);
 	}

@@ -102,7 +102,7 @@ public final class WatchedShots {
 			if (!Platform.get().canSend(player, WatchedRequestPayload.TYPE)) {
 				continue;
 			}
-			attempt(player, now, p -> Viewpoints.pick(Viewpoints.of((ServerLevel) p.level()), p.position(), p.getYRot(), RANDOM))
+			attempt(player, now, WatchedShots::pickSpot)
 				.ifPresent(request -> Platform.get().send(player, request));
 		}
 	}
@@ -144,6 +144,39 @@ public final class WatchedShots {
 		state.permit = new Permit(requestId, player.level().dimension(), spot.get(), now + PERMIT_TICKS);
 		state.nextAttemptTick = now + interval();
 		return Optional.of(new WatchedRequestPayload(requestId, spot.get()));
+	}
+
+	/** What came of asking for a picture at once ({@link #requestNow}). */
+	public enum Now { SENT, OFF, CANT_RECEIVE, NOT_NOW, FULL, NO_SPOT }
+
+	/**
+	 * Asks this player's game for a picture straight away, skipping the timer and the time since joining (a development
+	 * aid). Everything else still holds: the player's state, the light, the full list, finding a spot.
+	 */
+	public static Now requestNow(ServerPlayer player) {
+		if (!FilmCamera.config().watchedPhotos) {
+			return Now.OFF;
+		}
+		if (!Platform.get().canSend(player, WatchedRequestPayload.TYPE)) {
+			return Now.CANT_RECEIVE;
+		}
+		if (player.isSpectator() || player.isDeadOrDying() || player.isSleeping() || player.isPassenger() || player.isFallFlying()
+			|| player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
+			return Now.NOT_NOW;
+		}
+		MinecraftServer server = player.level().getServer();
+		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))) {
+			return Now.FULL;
+		}
+		int now = server.getTickCount();
+		makeDueForTests(player, now);
+		Optional<WatchedRequestPayload> request = attempt(player, now, WatchedShots::pickSpot);
+		request.ifPresent(r -> Platform.get().send(player, r));
+		return request.isPresent() ? Now.SENT : Now.NO_SPOT;
+	}
+
+	private static Optional<Vec3> pickSpot(ServerPlayer player) {
+		return Viewpoints.pick(Viewpoints.of((ServerLevel) player.level()), player.position(), player.getYRot(), RANDOM);
 	}
 
 	/** The player's game can't take it now: forget the request and ask again in a minute. */

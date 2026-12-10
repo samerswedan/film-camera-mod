@@ -107,6 +107,35 @@ class WaitingPicturesTest {
 	}
 
 	@Test
+	void ripenMakesOnlyThatPlayersPicturesOlder() {
+		var waiting = new WaitingPictures();
+		Picture a1 = picture(5 * DAY, OVERWORLD), a2 = picture(5 * DAY, NETHER), b1 = picture(5 * DAY, OVERWORLD);
+		waiting.add(A, a1);
+		waiting.add(A, a2);
+		waiting.add(B, b1);
+		assertEquals(Optional.empty(), waiting.oldest(A, OVERWORLD).filter(p -> 5 * DAY + 10 - p.takenAt() >= DAY));
+		assertEquals(2, waiting.ripen(A, DAY));
+		assertEquals(4 * DAY, waiting.oldest(A, OVERWORLD).orElseThrow().takenAt());
+		assertEquals(4 * DAY, waiting.oldest(A, NETHER).orElseThrow().takenAt());
+		assertEquals(a1.id(), waiting.oldest(A, OVERWORLD).orElseThrow().id());
+		assertEquals(5 * DAY, waiting.oldest(B, OVERWORLD).orElseThrow().takenAt(), "B untouched");
+		assertTrue(waiting.takeOldest(A, OVERWORLD, 5 * DAY + 10, DAY).isPresent(), "a day old now");
+	}
+
+	@Test
+	void allListsEveryDimensionOldestFirst() {
+		var waiting = new WaitingPictures();
+		Picture n = picture(3, NETHER), o1 = picture(1, OVERWORLD), o2 = picture(2, OVERWORLD);
+		waiting.add(A, o2);
+		waiting.add(A, n);
+		waiting.add(A, o1);
+		var all = waiting.all(A);
+		assertEquals(List.of(o1, o2), all.get(OVERWORLD));
+		assertEquals(List.of(n), all.get(NETHER));
+		assertTrue(waiting.all(B).isEmpty());
+	}
+
+	@Test
 	void codecRoundTripKeepsEverything() {
 		var waiting = new WaitingPictures();
 		Picture a1 = picture(3, OVERWORLD), a2 = picture(7, NETHER), b1 = picture(4, OVERWORLD);

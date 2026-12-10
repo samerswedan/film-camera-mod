@@ -56,6 +56,9 @@ public final class FilmCamera {
 		PrintDeveloping.register();
 		filmcamera.watched.WatchedShots.register();
 		filmcamera.watched.WatchedLoot.register();
+		if (platform.isDevelopment()) {
+			platform.onRegisterCommands(filmcamera.watched.WatchedCommands::register);
+		}
 		LOGGER.info("Film Camera loaded");
 	}
 }

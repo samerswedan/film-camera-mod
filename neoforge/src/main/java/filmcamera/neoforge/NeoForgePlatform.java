@@ -106,6 +106,17 @@ public final class NeoForgePlatform implements Platform {
 	}
 
 	@Override
+	public boolean isDevelopment() {
+		return !net.neoforged.fml.loading.FMLEnvironment.isProduction();
+	}
+
+	@Override
+	public void onRegisterCommands(Consumer<com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>> listener) {
+		NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.RegisterCommandsEvent.class,
+			event -> listener.accept(event.getDispatcher()));
+	}
+
+	@Override
 	public <T extends CustomPacketPayload> void serverbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
 		PAYLOADS.add(registrar -> registrar.playToServer(type, codec, (payload, context) -> {
 			var receiver = SERVER_RECEIVERS.get(type);

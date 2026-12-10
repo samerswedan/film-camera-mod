@@ -118,6 +118,19 @@ The jars are in `fabric/build/libs/` and `neoforge/build/libs/`. `./gradlew buil
 
 Shared code is in `common/`, which is compiled against plain Minecraft with no mod loader, so a loader call there doesn't compile; it reaches the loader through `filmcamera.platform`. Each loader's entry points and its side of that interface are in `fabric/` and `neoforge/`. Before releasing the NeoForge jar, play through `docs/neoforge-checklist.md`.
 
+### Development commands
+
+In a development run (`runClient`, the test runs; never in a released jar), game masters get commands for playing through the photographs found in chests without waiting:
+
+```
+/filmcamera watched take [player]    take a picture of the player now (needs a lit spot with a hidden view of them)
+/filmcamera watched list [player]    their waiting pictures, per dimension, with day and age
+/filmcamera watched ripen [player]   make their waiting pictures a day older, so chests can give them
+/filmcamera watched give [player]    their oldest picture from this dimension as a print, whatever its age
+```
+
+With `watchedChestOneIn` set to `1` in the config, every listed structure chest tries for one (`/place structure` makes fresh ones).
+
 ## Replacing the camera model
 
 The camera works like vanilla's spyglass: a **flat 2D icon** in the inventory, on the ground, in item frames and on shelves, and a **3D model** in your hand and at your eye. The shipped ones, an old wooden box camera, are drawn by `tools/textures/camera_icon.py` and `tools/models/camera_model.py`. You can replace them without touching any code:

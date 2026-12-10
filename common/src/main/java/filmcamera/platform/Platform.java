@@ -7,6 +7,9 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import com.mojang.brigadier.CommandDispatcher;
+
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -38,6 +41,12 @@ public interface Platform {
 
 	/** The loader's config directory. */
 	Path configDir();
+
+	/** True in a development run (runClient, the test runs), false in a released game. */
+	boolean isDevelopment();
+
+	/** Adds commands each time the server builds its command tree. */
+	void onRegisterCommands(Consumer<CommandDispatcher<CommandSourceStack>> listener);
 
 	/** Declares a payload the client sends to the server. */
 	<T extends CustomPacketPayload> void serverbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec);

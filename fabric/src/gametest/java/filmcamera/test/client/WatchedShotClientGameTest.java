@@ -72,6 +72,12 @@ public class WatchedShotClientGameTest implements FabricClientGameTest {
 			write(Path.of("screenshots/watched_shot.png"), png);
 			int shown = ctx.computeOnClient(mc -> ShotCapture.hiddenFramesShownForTests) - shownBefore;
 			check(shown == 0, "no hidden frame reached the screen: " + shown);
+
+			// --- The dev command takes one at once, with the timer far off ---
+			int kept = server.computeOnServer(s -> WatchedData.get(s).count(player, OVERWORLD));
+			server.runCommand("filmcamera watched take @p");
+			waitForServer(ctx, () -> server.computeOnServer(s -> WatchedData.get(s).count(player, OVERWORLD)) > kept, 200,
+				"/filmcamera watched take kept a picture");
 			server.runOnServer(s -> WatchedShots.setTimingForTests(-1, -1, -1, -1));
 		}
 	}
