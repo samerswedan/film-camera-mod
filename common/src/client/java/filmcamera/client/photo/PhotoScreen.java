@@ -66,14 +66,14 @@ public class PhotoScreen extends Screen {
 			return;
 		}
 		PhotoData shown = data.get();
-		Identifier paper = WornPrints.paper(shown);
+		boolean whole = WornPrints.isWorn(shown);
 		Optional<Component> note = shown == null ? Optional.empty() : WatchedPrints.note(shown);
 		// A note takes up to two lines under the print, so the print gives up that much room and moves up.
 		int noteRoom = note.isPresent() ? 2 * NOTE_LINE + 4 : 0;
 		int size = Math.max(32, Math.min(width, height - noteRoom) - 48);
 		int x = (width - size) / 2;
 		int y = (height - noteRoom - size) / 2;
-		PrintPaper.draw(graphics, picture, paper, x, y, size);
+		PrintPaper.draw(graphics, picture, whole, x, y, size);
 		note.ifPresent(text -> {
 			int margin = PrintPaper.margin(size);
 			List<FormattedCharSequence> lines = font.split(text.copy().withStyle(ChatFormatting.ITALIC), size + 2 * margin);

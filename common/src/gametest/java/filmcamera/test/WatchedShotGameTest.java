@@ -95,7 +95,9 @@ public class WatchedShotGameTest {
 		helper.runAfterDelay(2, () -> {
 			PhotoStore store = ServerPhotos.get(server);
 			helper.assertTrue(store.isDeveloped(id), "developed");
-			helper.assertValueEqual(alphaAt(store.developedPng(id).orElseThrow(), 255, 255), 0, "aged: the torn corner is see-through");
+			int edge = pixelAt(store.developedPng(id).orElseThrow(), 6, 128);
+			helper.assertTrue(edge >>> 24 == 255 && ((edge >> 16) & 255) > 150 && ((edge >> 16) & 255) > (edge & 255) + 15,
+				"aged: the print has its old paper border, " + Integer.toHexString(edge));
 			WaitingPictures.Picture picture = WatchedData.get(server)
 				.takeOldest(player.getUUID(), dimension(player), Long.MAX_VALUE, 0).orElseThrow();
 			helper.assertValueEqual(picture.id(), id, "kept for this player in this dimension");
@@ -194,9 +196,9 @@ public class WatchedShotGameTest {
 		helper.succeed();
 	}
 
-	private static int alphaAt(byte[] png, int x, int y) {
+	private static int pixelAt(byte[] png, int x, int y) {
 		try {
-			return ImageIO.read(new ByteArrayInputStream(png)).getRGB(x, y) >>> 24;
+			return ImageIO.read(new ByteArrayInputStream(png)).getRGB(x, y);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

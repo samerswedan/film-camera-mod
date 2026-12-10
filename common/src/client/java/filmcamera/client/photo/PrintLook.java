@@ -30,6 +30,24 @@ public final class PrintLook {
 		return PhotoTextures.developing(photo.id(), since, PrintDevelopment.progress(false, since, gameTime()));
 	}
 
+	/** See-through: what a worn print in hand shows over its "map background", which is its whole picture. */
+	public static final Identifier CLEAR = filmcamera.FilmCamera.id("textures/misc/clear.png");
+
+	/** What a print in hand shows on the held map: its picture, or nothing over a worn print's whole sheet. */
+	public static Identifier heldPicture(ItemStack print) {
+		return isWornAndDeveloped(print) ? CLEAR : photo(print);
+	}
+
+	/** What a print in hand is drawn on, edge to edge: its clean paper, or a worn print's own picture. */
+	public static Identifier heldSheet(ItemStack print) {
+		return isWornAndDeveloped(print) ? photo(print) : PhotoTextures.PRINT_PAPER;
+	}
+
+	private static boolean isWornAndDeveloped(ItemStack print) {
+		return WornPrints.isWorn(print.get(ModComponents.PHOTO)) && !print.has(ModComponents.UNDEVELOPED)
+			&& !print.has(ModComponents.DEVELOPING);
+	}
+
 	/** The print on its paper, as an item frame shows it. */
 	public static Identifier onPaper(ItemStack print) {
 		PhotoData photo = print.get(ModComponents.PHOTO);

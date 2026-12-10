@@ -33,14 +33,62 @@ class AgeingTest {
 	}
 
 	@Test
-	void tornPixelsAreClearAndTheRestOpaque() {
-		int[] out = Ageing.age(scene(), S, 5);
+	void whatTheWearTearsIsClearAndTheRestOpaque() {
+		for (long seed = 0; seed < 6; seed++) {
+			Wear wear = Wear.of(seed);
+			int[] out = Ageing.age(scene(), S, seed);
+			for (int y = 0; y < S; y++) {
+				for (int x = 0; x < S; x++) {
+					int alpha = out[y * S + x] >>> 24;
+					assertEquals(wear.torn((x + 0.5) / S, (y + 0.5) / S) ? 0 : 255, alpha, "seed " + seed + ": pixel " + x + "," + y);
+				}
+			}
+		}
+	}
+
+	/** The print is the whole sheet: a pale, warm paper border round the picture, even round a black picture. */
+	@Test
+	void aPaperBorderRunsRoundThePicture() {
+		int[] in = new int[S * S];
+		Arrays.fill(in, 0xFF000000);
+		int border = Ageing.border(S);
+		assertEquals(13, border, "7/142 of the width, as on a held print");
+		for (long seed = 0; seed < 5; seed++) {
+			int[] out = Ageing.age(in, S, seed);
+			int paper = 0, sampled = 0;
+			for (int k = 40; k < S - 40; k += 4) {
+				for (int[] at : new int[][] {{border / 2, k}, {S - 1 - border / 2, k}, {k, border / 2}, {k, S - 1 - border / 2}}) {
+					int p = out[at[1] * S + at[0]];
+					if ((p >>> 24) == 0) {
+						continue;
+					}
+					sampled++;
+					int r = (p >> 16) & 255, b = p & 255;
+					if (luminance(p) > 150 && r > b + 15) {
+						paper++;
+					}
+				}
+			}
+			assertTrue(paper > sampled * 0.85, "seed " + seed + ": " + paper + " of " + sampled + " border pixels are paper");
+			assertTrue(luminance(out[(S / 2) * S + S / 2]) < 90, "seed " + seed + ": the black picture is inside");
+		}
+	}
+
+	/** The picture is laid into the paper, not on it: it runs right up to the border, the right way round. */
+	@Test
+	void thePictureFillsTheInside() {
+		int[] in = new int[S * S];
 		for (int y = 0; y < S; y++) {
 			for (int x = 0; x < S; x++) {
-				double[] u = Tear.photoUnits(x, y, S);
-				int alpha = out[y * S + x] >>> 24;
-				assertEquals(Tear.torn(u[0], u[1]) ? 0 : 255, alpha, "pixel " + x + "," + y);
+				in[y * S + x] = x < S / 2 ? 0xFFFF0000 : 0xFF0000FF;
 			}
+		}
+		int border = Ageing.border(S);
+		for (long seed = 0; seed < 5; seed++) {
+			int[] out = Ageing.age(in, S, seed);
+			int left = out[(S / 2) * S + border + 4], right = out[(S / 2) * S + S - 1 - border - 4];
+			assertTrue(((left >> 16) & 255) > (left & 255) + 40, "seed " + seed + ": red on the left " + Integer.toHexString(left));
+			assertTrue((right & 255) > ((right >> 16) & 255) + 40, "seed " + seed + ": blue on the right " + Integer.toHexString(right));
 		}
 	}
 
@@ -49,7 +97,16 @@ class AgeingTest {
 		int[] in = new int[S * S];
 		Arrays.fill(in, 0xFF808080);
 		for (long seed = 0; seed < 5; seed++) {
-			double mean = meanLuminance(Ageing.age(in, S, seed));
+			int[] out = Ageing.age(in, S, seed);
+			double sum = 0;
+			int count = 0;
+			for (int y = S / 4; y < 3 * S / 4; y++) {
+				for (int x = S / 4; x < 3 * S / 4; x++) {
+					sum += luminance(out[y * S + x]);
+					count++;
+				}
+			}
+			double mean = sum / count;
 			assertTrue(Math.abs(mean - 128) <= 128 * 0.15, "seed " + seed + ": mean " + mean);
 		}
 	}
@@ -69,17 +126,8 @@ class AgeingTest {
 		}
 	}
 
-	private static double meanLuminance(int[] px) {
-		double sum = 0;
-		int count = 0;
-		for (int p : px) {
-			if ((p >>> 24) == 0) {
-				continue;
-			}
-			sum += 0.299 * ((p >> 16) & 255) + 0.587 * ((p >> 8) & 255) + 0.114 * (p & 255);
-			count++;
-		}
-		return sum / count;
+	private static double luminance(int p) {
+		return 0.299 * ((p >> 16) & 255) + 0.587 * ((p >> 8) & 255) + 0.114 * (p & 255);
 	}
 
 	private static int[] scene() {

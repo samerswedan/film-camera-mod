@@ -3,118 +3,246 @@ package filmcamera.film;
 import java.util.SplittableRandom;
 
 /**
- * Makes a developed picture look years old, for watched prints: yellowed, blacks lifted, colour drained a little,
- * a water stain or two, a crease across the middle, worn edges, foxing spots and grain, with the shared
- * {@link Tear} cut out see-through. A port of the explorer's ageing in the found photos' old
- * {@code found_photos.py} (git history, efa8147), at the strength of its first pictures, so the player in the
- * picture stays easy to make out. The old script's faint paper bloom (mottling) is left out, at the owner's request.
+ * Makes a developed picture into a print found years later, for watched prints: the whole sheet, a border of old paper
+ * included, as one picture. The picture is laid into the paper (scaled to fit inside a border 7/142 of the width, as a
+ * held print's), yellowed, its blacks lifted and its colour drained a little, its edge sinking into the paper; then the
+ * print's own {@link Wear} is drawn over paper and picture alike (stains, creases, foxing) and torn away see-through.
+ * Begun as a port of the explorer's ageing in the found photos' old {@code found_photos.py} (git history, efa8147),
+ * at the strength of its first pictures, so the player in the picture stays easy to make out. The old script's faint
+ * paper bloom (mottling) is left out, at the owner's request.
  *
  * <p>Pure Java: no Minecraft imports. Deterministic for equal input and seed.
  */
 public final class Ageing {
-	private static final float[] PAPER = {226, 212, 178};
+	private static final float[] PAPER = {226, 213, 180};
+	private static final float[] GRIME = {150, 128, 88};
 	private static final float[] STAIN_RIM = {140, 108, 58};
 	private static final float[] STAIN_INSIDE = {170, 140, 80};
-	private static final float[] CREASE_LIGHT = {210, 196, 164};
+	private static final float[] BLOTCH = {160, 122, 68};
+	private static final float[] FADED = {236, 226, 200};
+	private static final float[] CREASE_LIGHT = {214, 200, 168};
 	private static final float[] CREASE_SHADOW = {30, 24, 14};
 	private static final float[] FOXING = {140, 100, 50};
+	private static final float[] TORN = {240, 234, 216};
 	/** No channel of an old print goes darker than this: its blacks have faded. */
 	private static final int FLOOR = 20;
+	private static final double HELD_MARGIN = 7, HELD_PRINT = 142;
 
 	private Ageing() {
+	}
+
+	/** How wide the paper border is on a print {@code size} pixels across. */
+	public static int border(int size) {
+		return (int) Math.round(size * HELD_MARGIN / HELD_PRINT);
 	}
 
 	public static int[] age(int[] argb, int size, long seed) {
 		if (size <= 0 || argb.length != size * size) {
 			throw new IllegalArgumentException("Expected " + size + "x" + size + " pixels, got " + argb.length);
 		}
+		Wear wear = Wear.of(seed);
 		SplittableRandom rnd = new SplittableRandom(seed ^ 0x5DEECE66DL);
 		int n = size * size;
 		float[] r = new float[n], g = new float[n], b = new float[n];
-		for (int i = 0; i < n; i++) {
-			int p = argb[i];
-			float pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
-			// colour drained a little towards grey
-			float lum = (pr + pg + pb) / 3f;
-			pr = pr * 0.75f + lum * 0.25f;
-			pg = pg * 0.75f + lum * 0.25f;
-			pb = pb * 0.75f + lum * 0.25f;
-			// yellowed, with the blacks lifted
-			r[i] = pr * 0.88f + 32;
-			g[i] = pg * 0.88f * 0.95f + 27;
-			b[i] = pb * 0.88f * 0.82f + 22;
-		}
 
-		// one or two water-stain rings: a dark tide line round a faintly darker inside
-		int stains = 1 + rnd.nextInt(2);
-		for (int s = 0; s < stains; s++) {
-			double cx = uniform(rnd, 30, size - 30), cy = uniform(rnd, 30, size - 30);
-			double radius = uniform(rnd, 28, 70) * size / 256.0;
-			float[] wobble = noise(rnd, size, 40, 2);
-			for (int y = 0; y < size; y++) {
-				for (int x = 0; x < size; x++) {
-					int i = y * size + x;
-					double w = wobble[i] * 0.25 + 0.88;
-					double dx = (x - cx) / (radius * w), dy = (y - cy) / (radius * 0.85 * w);
-					double d = Math.sqrt(dx * dx + dy * dy);
-					double rim = clamp01(1 - Math.abs(d - 1) * 14);
-					double inside = d < 1 ? Math.pow(clamp01(1 - d), 0.3) : 0;
-					blend(r, g, b, i, STAIN_RIM, rim * 0.22);
-					blend(r, g, b, i, STAIN_INSIDE, inside * 0.07);
-				}
-			}
+		paper(rnd, size, r, g, b);
+		picture(rnd, argb, size, r, g, b);
+		for (Wear.Stain stain : wear.stains()) {
+			stain(rnd, stain, size, r, g, b);
 		}
+		for (Wear.Crease crease : wear.creases()) {
+			crease(rnd, crease, size, r, g, b);
+		}
+		foxing(rnd, wear.foxing(), size, r, g, b);
 
-		// a crease across the middle: a pale line with a shadow on one side
-		double slope = uniform(rnd, -0.08, 0.08);
-		float[] creaseNoise = noise(rnd, size, 50, 2);
+		boolean[] torn = new boolean[n];
 		for (int y = 0; y < size; y++) {
 			for (int x = 0; x < size; x++) {
-				int i = y * size + x;
-				double lineY = size * 0.52 + (x - size / 2.0) * slope + (creaseNoise[i] - 0.5) * 4;
-				double d = y - lineY;
-				blend(r, g, b, i, CREASE_LIGHT, clamp01(1 - Math.abs(d) / 0.9) * 0.3);
-				blend(r, g, b, i, CREASE_SHADOW, clamp01(1 - Math.abs(d - 1.8) / 1.4) * 0.25);
+				torn[y * size + x] = wear.torn((x + 0.5) / size, (y + 0.5) / size);
 			}
 		}
-
-		// worn, faded edges
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
-				double edge = Math.min(Math.min(x, size - 1 - x), Math.min(y, size - 1 - y)) / (size / 2.0);
-				blend(r, g, b, y * size + x, PAPER, clamp01(1 - edge * 11) * 0.35);
-			}
-		}
-
-		// foxing spots
-		for (int s = 0; s < 4; s++) {
-			double cx = uniform(rnd, 0, size), cy = uniform(rnd, 0, size), radius = uniform(rnd, 1, 3.5);
-			int x0 = (int) Math.max(0, cx - radius - 1), x1 = (int) Math.min(size - 1, cx + radius + 1);
-			int y0 = (int) Math.max(0, cy - radius - 1), y1 = (int) Math.min(size - 1, cy + radius + 1);
-			for (int y = y0; y <= y1; y++) {
-				for (int x = x0; x <= x1; x++) {
-					double spot = clamp01(1 - Math.hypot(x - cx, y - cy) / radius);
-					blend(r, g, b, y * size + x, FOXING, spot * 0.4);
-				}
-			}
-		}
+		tornEdges(rnd, torn, size, r, g, b);
 
 		int[] out = new int[n];
 		for (int y = 0; y < size; y++) {
 			for (int x = 0; x < size; x++) {
 				int i = y * size + x;
-				double[] units = Tear.photoUnits(x, y, size);
-				if (Tear.torn(units[0], units[1])) {
+				double grain = rnd.nextGaussian() * 5; // drawn for every pixel, so the grain doesn't shift with the tear
+				if (torn[i]) {
 					out[i] = 0;
-					rnd.nextGaussian(); // keep the grain's sequence the same whatever the tear covers
 					continue;
 				}
-				double grain = rnd.nextGaussian() * 5;
-				int cr = channel(r[i] + grain), cg = channel(g[i] + grain), cb = channel(b[i] + grain);
-				out[i] = 0xFF000000 | cr << 16 | cg << 8 | cb;
+				out[i] = 0xFF000000 | channel(r[i] + grain) << 16 | channel(g[i] + grain) << 8 | channel(b[i] + grain);
 			}
 		}
 		return out;
+	}
+
+	/** Old paper: unevenly toned, with a fine fibre and grubby edges. */
+	private static void paper(SplittableRandom rnd, int size, float[] r, float[] g, float[] b) {
+		float[] tone = noise(rnd, size, 90, 2);
+		float[] fibre = noise(rnd, size, 3, 2);
+		float[] grime = noise(rnd, size, 24, 2);
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				int i = y * size + x;
+				double shade = (tone[i] - 0.5) * 16 + (fibre[i] - 0.5) * 8;
+				r[i] = (float) (PAPER[0] + shade);
+				g[i] = (float) (PAPER[1] + shade);
+				b[i] = (float) (PAPER[2] + shade * 1.2);
+				double edge = Math.min(Math.min(x, size - 1 - x), Math.min(y, size - 1 - y));
+				blend(r, g, b, i, GRIME, clamp01(1 - edge / (size * 0.025)) * (0.1 + 0.3 * grime[i]));
+			}
+		}
+	}
+
+	/** The picture, scaled into the paper's border, aged, its edge soft and its tone taken from the paper. */
+	private static void picture(SplittableRandom rnd, int[] argb, int size, float[] r, float[] g, float[] b) {
+		int border = border(size);
+		int inner = size - 2 * border;
+		float[] wobble = noise(rnd, size, 12, 2);
+		for (int y = border - 2; y < size - border + 2; y++) {
+			for (int x = border - 2; x < size - border + 2; x++) {
+				int i = y * size + x;
+				double inside = Math.min(Math.min(x - border, size - 1 - border - x), Math.min(y - border, size - 1 - border - y));
+				double show = clamp01((inside + 1 + (wobble[i] - 0.5) * 1.6) / 2.2);
+				if (show <= 0) {
+					continue;
+				}
+				double sx = (x - border + 0.5) * size / inner - 0.5, sy = (y - border + 0.5) * size / inner - 0.5;
+				float[] p = sample(argb, size, sx, sy);
+				float lum = (p[0] + p[1] + p[2]) / 3f;
+				float pr = p[0] * 0.75f + lum * 0.25f, pg = p[1] * 0.75f + lum * 0.25f, pb = p[2] * 0.75f + lum * 0.25f;
+				// yellowed, the blacks lifted, and the paper's own unevenness showing through faintly
+				float tone = (r[i] - PAPER[0]) * 0.35f;
+				float ar = pr * 0.88f + 32 + tone, ag = pg * 0.88f * 0.95f + 27 + tone, ab = pb * 0.88f * 0.82f + 22 + tone;
+				// the picture fades into the paper towards its edge
+				double fade = clamp01(1 - inside / (size * 0.035)) * 0.3;
+				ar += (PAPER[0] - ar) * fade;
+				ag += (PAPER[1] - ag) * fade;
+				ab += (PAPER[2] - ab) * fade;
+				r[i] += (float) ((ar - r[i]) * show);
+				g[i] += (float) ((ag - g[i]) * show);
+				b[i] += (float) ((ab - b[i]) * show);
+			}
+		}
+	}
+
+	private static void stain(SplittableRandom rnd, Wear.Stain stain, int size, float[] r, float[] g, float[] b) {
+		double cx = stain.x() * size, cy = stain.y() * size, radius = stain.radius() * size;
+		float[] wobble = noise(rnd, size, Math.max(8, radius * 0.6), 2);
+		float[] rim = warmed(STAIN_RIM, stain.warmth()), inside = warmed(STAIN_INSIDE, stain.warmth());
+		float[] blotch = warmed(BLOTCH, stain.warmth());
+		double squash = 0.8 + 0.2 * stain.warmth();
+		int x0 = (int) Math.max(0, cx - radius * 1.5), x1 = (int) Math.min(size - 1, cx + radius * 1.5);
+		int y0 = (int) Math.max(0, cy - radius * 1.5), y1 = (int) Math.min(size - 1, cy + radius * 1.5);
+		for (int y = y0; y <= y1; y++) {
+			for (int x = x0; x <= x1; x++) {
+				int i = y * size + x;
+				double w = wobble[i] * 0.3 + 0.85;
+				double dx = (x - cx) / (radius * w), dy = (y - cy) / (radius * squash * w);
+				double d = Math.sqrt(dx * dx + dy * dy);
+				switch (stain.mark()) {
+					case RING -> {
+						blend(r, g, b, i, rim, clamp01(1 - Math.abs(d - 1) * 14) * 0.2 * stain.strength());
+						blend(r, g, b, i, inside, (d < 1 ? Math.pow(clamp01(1 - d), 0.3) : 0) * 0.07 * stain.strength());
+					}
+					case BLOTCH -> blend(r, g, b, i, blotch, smooth(clamp01((1 - d) * 2.5)) * stain.strength());
+					case FADED -> blend(r, g, b, i, FADED, smooth(clamp01((1 - d) * 1.6)) * stain.strength());
+				}
+			}
+		}
+	}
+
+	/** A crease: a pale ridge with a sharp shadow on one side and a soft dip on the other, wandering a little. */
+	private static void crease(SplittableRandom rnd, Wear.Crease crease, int size, float[] r, float[] g, float[] b) {
+		float[] wander = noise(rnd, size, 40, 2);
+		float[] fade = noise(rnd, size, 60, 1);
+		double cx = crease.x() * size, cy = crease.y() * size;
+		double nx = -Math.sin(crease.angle()), ny = Math.cos(crease.angle());
+		double tx = Math.cos(crease.angle()), ty = Math.sin(crease.angle());
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				int i = y * size + x;
+				double along = ((x - cx) * tx + (y - cy) * ty) / size;
+				double d = (x - cx) * nx + (y - cy) * ny - crease.bend() * size * along * along * 4 + (wander[i] - 0.5) * 4;
+				if (Math.abs(d) > 8) {
+					continue;
+				}
+				double s = crease.strength() * (0.55 + 0.45 * fade[i]);
+				blend(r, g, b, i, CREASE_LIGHT, clamp01(1 - Math.abs(d) / 1.2) * 0.34 * s);
+				blend(r, g, b, i, CREASE_SHADOW, clamp01(1 - Math.abs(d - 2.2) / 1.8) * 0.26 * s);
+				blend(r, g, b, i, CREASE_SHADOW, clamp01(1 - Math.abs(d + 3.5) / 4) * 0.06 * s);
+			}
+		}
+	}
+
+	/** Where the paper was torn its pale, fibrous core shows along the edge. */
+	private static void tornEdges(SplittableRandom rnd, boolean[] torn, int size, float[] r, float[] g, float[] b) {
+		float[] fibre = noise(rnd, size, 2, 1);
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				int i = y * size + x;
+				if (torn[i]) {
+					continue;
+				}
+				int near = 3;
+				for (int dy = -2; dy <= 2; dy++) {
+					for (int dx = -2; dx <= 2; dx++) {
+						int nx = x + dx, ny = y + dy;
+						if (nx >= 0 && ny >= 0 && nx < size && ny < size && torn[ny * size + nx]) {
+							near = Math.min(near, Math.max(Math.abs(dx), Math.abs(dy)));
+						}
+					}
+				}
+				if (near <= 2) {
+					blend(r, g, b, i, TORN, (near == 1 ? 0.55 : 0.2) * (0.6 + 0.4 * fibre[i]));
+				}
+			}
+		}
+	}
+
+	/** Foxing: small brown spots, sometimes gathered in a cluster. */
+	private static void foxing(SplittableRandom rnd, int spots, int size, float[] r, float[] g, float[] b) {
+		boolean cluster = rnd.nextDouble() < 0.4;
+		double ccx = uniform(rnd, 0.15, 0.85) * size, ccy = uniform(rnd, 0.15, 0.85) * size;
+		for (int s = 0; s < spots; s++) {
+			double cx, cy;
+			if (cluster && s % 2 == 0) {
+				cx = ccx + rnd.nextGaussian() * size * 0.06;
+				cy = ccy + rnd.nextGaussian() * size * 0.06;
+			} else {
+				cx = uniform(rnd, 0, size);
+				cy = uniform(rnd, 0, size);
+			}
+			double radius = uniform(rnd, 0.6, 3.5) * size / 256.0, strength = uniform(rnd, 0.25, 0.5);
+			int x0 = (int) Math.max(0, cx - radius - 1), x1 = (int) Math.min(size - 1, cx + radius + 1);
+			int y0 = (int) Math.max(0, cy - radius - 1), y1 = (int) Math.min(size - 1, cy + radius + 1);
+			for (int y = y0; y <= y1; y++) {
+				for (int x = x0; x <= x1; x++) {
+					blend(r, g, b, y * size + x, FOXING, clamp01(1 - Math.hypot(x - cx, y - cy) / radius) * strength);
+				}
+			}
+		}
+	}
+
+	/** The input picture at (x, y) in its own pixels, bilinear, as {r, g, b}. */
+	private static float[] sample(int[] argb, int size, double x, double y) {
+		int x0 = clampIndex((int) Math.floor(x), size), y0 = clampIndex((int) Math.floor(y), size);
+		int x1 = clampIndex(x0 + 1, size), y1 = clampIndex(y0 + 1, size);
+		float fx = (float) Math.max(0, Math.min(1, x - Math.floor(x))), fy = (float) Math.max(0, Math.min(1, y - Math.floor(y)));
+		float[] out = new float[3];
+		for (int c = 0; c < 3; c++) {
+			int shift = 16 - 8 * c;
+			float top = ((argb[y0 * size + x0] >> shift) & 255) * (1 - fx) + ((argb[y0 * size + x1] >> shift) & 255) * fx;
+			float bottom = ((argb[y1 * size + x0] >> shift) & 255) * (1 - fx) + ((argb[y1 * size + x1] >> shift) & 255) * fx;
+			out[c] = top * (1 - fy) + bottom * fy;
+		}
+		return out;
+	}
+
+	private static float[] warmed(float[] colour, double warmth) {
+		return new float[] {colour[0], colour[1], (float) Math.max(0, Math.min(255, colour[2] / warmth))};
 	}
 
 	private static int channel(double v) {
@@ -125,7 +253,7 @@ public final class Ageing {
 		if (amount <= 0) {
 			return;
 		}
-		float a = (float) amount;
+		float a = (float) Math.min(1, amount);
 		r[i] += (colour[0] - r[i]) * a;
 		g[i] += (colour[1] - g[i]) * a;
 		b[i] += (colour[2] - b[i]) * a;

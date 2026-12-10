@@ -1,25 +1,19 @@
 package filmcamera.client.photo;
 
-import net.minecraft.resources.Identifier;
-
 import org.jspecify.annotations.Nullable;
 
-import filmcamera.FilmCamera;
 import filmcamera.photo.PhotoData;
 
-/** Which paper a print sits on: a watched print, found in a chest long after it was taken, is on worn paper. */
+/**
+ * A watched print, found in a chest long after it was taken, is worn, and its picture is the whole sheet: the server
+ * drew its old paper border, stains, creases and torn corners into it ({@code Ageing}). So it is drawn edge to edge,
+ * where an ordinary print's picture is laid on clean paper.
+ */
 public final class WornPrints {
-	public static final Identifier PAPER = FilmCamera.id("textures/misc/photo_print_worn.png");
-
 	private WornPrints() {
 	}
 
 	public static boolean isWorn(@Nullable PhotoData photo) {
 		return photo != null && photo.watched();
-	}
-
-	/** The paper a print of this photo sits on. */
-	public static Identifier paper(@Nullable PhotoData photo) {
-		return isWorn(photo) ? PAPER : PhotoTextures.PRINT_PAPER;
 	}
 }

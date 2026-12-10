@@ -24,6 +24,7 @@ import filmcamera.album.AlbumEntry;
 import filmcamera.client.album.AlbumScreen;
 import filmcamera.client.photo.PhotoScreen;
 import filmcamera.client.photo.PhotoTextures;
+import filmcamera.client.photo.PrintLook;
 import filmcamera.client.photo.WornPhoto;
 import filmcamera.client.photo.WornPrints;
 import filmcamera.film.FilmLook;
@@ -76,15 +77,18 @@ public class WatchedPrintsClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		UUID id = UUID.randomUUID();
+		UUID ordinaryId = UUID.randomUUID();
 		PhotoData watched = new PhotoData(id, FilmType.COLOR, Optional.of(DAY));
-		PhotoData ordinary = new PhotoData(id, FilmType.COLOR);
+		PhotoData ordinary = new PhotoData(ordinaryId, FilmType.COLOR);
 		try (TestSingleplayerContext sp = ctx.worldBuilder()
 			.adjustSettings(s -> s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE))
 			.create()) {
 			sp.getServer().runOnServer(server -> {
 				PhotoStore store = ServerPhotos.get(server);
 				store.saveRaw(id, scene());
-				store.develop(id, FilmLook.COLOR_WARM);
+				store.develop(id, FilmLook.COLOR_WARM, true);
+				store.saveRaw(ordinaryId, scene());
+				store.develop(ordinaryId, FilmLook.COLOR_WARM);
 			});
 			for (String command : List.of("time set noon", "fill -4 -61 -6 4 -56 -6 minecraft:dark_oak_planks", "tp @a 0 -60 0 180 0")) {
 				sp.getServer().runCommand(command);
@@ -93,8 +97,12 @@ public class WatchedPrintsClientGameTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> {
 				check(WornPrints.isWorn(watched), "a print with a day is worn");
 				check(!WornPrints.isWorn(ordinary), "a print without one is not");
-				check(WornPrints.paper(watched).equals(WornPrints.PAPER), "worn paper for a watched print");
-				check(WornPrints.paper(ordinary).equals(PhotoTextures.PRINT_PAPER), "clean paper for an ordinary print");
+				// A watched print's picture is the whole sheet: framed and held, it is drawn as it is, with no paper.
+				check(PhotoTextures.onPaper(id, true).equals(PhotoTextures.get(id)), "framed, a watched print is its picture");
+				check(!PhotoTextures.onPaper(ordinaryId, false).equals(PhotoTextures.get(ordinaryId)), "an ordinary one is mounted");
+				check(PrintLook.heldSheet(WatchedPrints.print(id, DAY)).equals(PhotoTextures.get(id)), "held, the sheet is its picture");
+				check(PrintLook.heldPicture(WatchedPrints.print(id, DAY)).equals(PrintLook.CLEAR), "with nothing drawn over it");
+				check(PrintLook.heldSheet(print(ordinary)).equals(PhotoTextures.PRINT_PAPER), "an ordinary print is held on paper");
 				WornPhoto condition = new WornPhoto();
 				check(condition.get(WatchedPrints.print(id, DAY), null, null, 0, ItemDisplayContext.GUI), "worn icon for a watched print");
 				check(!condition.get(print(ordinary), null, null, 0, ItemDisplayContext.GUI), "own icon for an ordinary print");

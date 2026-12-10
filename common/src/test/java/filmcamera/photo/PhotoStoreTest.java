@@ -103,14 +103,20 @@ class PhotoStoreTest {
 	}
 
 	@Test
-	void agedDevelopKeepsTheTearSeeThrough() throws IOException {
+	void agedDevelopKeepsWhatIsTornSeeThrough() throws IOException {
 		var s = new PhotoStore(dir);
 		var id = UUID.randomUUID();
 		s.saveRaw(id, gray());
 		assertEquals(DevelopResult.DEVELOPED, s.develop(id, FilmLook.COLOR_WARM, true));
 		BufferedImage img = ImageIO.read(new java.io.ByteArrayInputStream(s.developedPng(id).orElseThrow()));
-		assertEquals(0, img.getRGB(255, 255) >>> 24, "the torn corner is see-through");
-		assertEquals(255, img.getRGB(128, 128) >>> 24);
+		filmcamera.film.Wear wear = filmcamera.film.Wear.of(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
+		int size = img.getWidth();
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				boolean torn = wear.torn((x + 0.5) / size, (y + 0.5) / size);
+				assertEquals(torn ? 0 : 255, img.getRGB(x, y) >>> 24, "pixel " + x + "," + y);
+			}
+		}
 	}
 
 	@Test

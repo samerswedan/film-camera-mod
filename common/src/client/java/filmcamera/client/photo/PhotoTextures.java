@@ -121,12 +121,17 @@ public final class PhotoTextures {
 		return onPaper(id, false);
 	}
 
-	/** {@link #onPaper(UUID)}, on worn paper when {@code worn}; torn (see-through) pixels of the photo stay see-through. */
+	/**
+	 * {@link #onPaper(UUID)}, or for a worn print ({@code worn}) its picture itself, which is the whole sheet already
+	 * ({@link WornPrints}).
+	 */
 	public static Identifier onPaper(UUID id, boolean worn) {
-		Identifier paperTexture = worn ? WornPrints.PAPER : PRINT_PAPER;
 		Identifier photo = get(id);
+		if (worn) {
+			return photo;
+		}
 		if (photo.equals(PLACEHOLDER)) {
-			return paperTexture;
+			return PRINT_PAPER;
 		}
 		Identifier mounted = ON_PAPER.get(id);
 		if (mounted != null) {
@@ -134,7 +139,7 @@ public final class PhotoTextures {
 		}
 		DynamicTexture texture = TEXTURES.get(id);
 		NativeImage image = texture == null ? null : texture.getPixels();
-		Paper paper = paper(paperTexture);
+		Paper paper = paper(PRINT_PAPER);
 		if (image == null || image.getWidth() != image.getHeight() || paper == null) {
 			return photo;
 		}
