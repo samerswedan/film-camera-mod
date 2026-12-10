@@ -164,6 +164,9 @@ The server picks a hidden viewpoint with real ray casts in the world:
   id so it is always the same. This is a Java version of the explorer's ageing in `tools/textures/found_photos.py`,
   kept light enough that the player is still easy to make out.
 - **The print** is `ModItems.PHOTO` with `PhotoData(id, COLOR)` and two new components:
+  - *(Plan ruling, as built: instead of these two components, `PhotoData` carries an optional `watched_day`. A print
+    with a day is a watched print: worn paper, the old-print icon and the line on the back follow from it everywhere
+    `PhotoData` goes, albums and frames included. The player sees the same thing.)*
   - `filmcamera:worn` (no value): it is drawn on the worn, torn paper and gets the old-print icon;
   - `filmcamera:taken_day` (int): the in-game day it was taken, shown as the line on the back.
   - It carries neither develop mark, so it never fades in: it is already old.

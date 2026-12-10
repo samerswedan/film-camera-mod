@@ -74,6 +74,10 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 - **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
 - Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back. Albums also go in a **chiseled bookshelf** like any book.
 
+### Found in chests
+
+Old photographs sometimes turn up in the chests of mineshafts, shipwrecks, temples, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed and stained, torn at one corner, and each has a day written on the back. Look closely at who is in them.
+
 ### On a server
 
 The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`. Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
@@ -87,6 +91,10 @@ The mod has to be installed on the server and on every player's game. Photos are
 | `shotsPerRoll` | `16` | Shots on a newly loaded roll |
 | `shotCooldownMillis` | `1000` | Minimum time between two shots from one player |
 | `maxUploadsPerMinute` | `20` | Most shots one player can upload per minute |
+| `watchedPhotos` | `true` | Whether the old photographs found in chests are made at all. Off: none are made or found, and any already waiting are kept for when it is turned on again |
+| `watchedMinMinutes` | `20` | Least time between two of them for one player, in minutes of play |
+| `watchedMaxMinutes` | `40` | Most time between two of them for one player |
+| `watchedChestOneIn` | `8` | About one structure chest in this many can hold one. Read when loot tables load: takes effect after `/reload` or a restart |
 
 The sulfur and cinnabar items are taken from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can swap them.
 
