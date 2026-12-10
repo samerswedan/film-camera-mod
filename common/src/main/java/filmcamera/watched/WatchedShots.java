@@ -12,6 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -72,11 +73,26 @@ public final class WatchedShots {
 			UPLOADS.chunk(player.getUUID(), payload.requestId(), payload.index(), payload.data())
 				.ifPresent(pixels -> complete(player, payload.requestId(), pixels)));
 		platform.onServerTickEnd(WatchedShots::tick);
-		platform.onPlayerLeft(player -> {
-			STATES.remove(player.getUUID());
-			UPLOADS.disconnect(player.getUUID());
+		platform.onPlayerLeft(WatchedShots::left);
+		platform.onServerStopping(server -> {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				left(player);
+			}
+			STATES.clear();
 		});
-		platform.onServerStopping(server -> STATES.clear());
+	}
+
+	/**
+	 * The player left: drop their request and upload in flight, and keep how much more play is owed until their next
+	 * picture, so short sessions add up.
+	 */
+	public static void left(ServerPlayer player) {
+		State state = STATES.remove(player.getUUID());
+		UPLOADS.disconnect(player.getUUID());
+		if (state != null) {
+			MinecraftServer server = player.level().getServer();
+			WatchedData.get(server).setTicksToNext(player.getUUID(), Math.max(0, state.nextAttemptTick - server.getTickCount()));
+		}
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -108,7 +124,8 @@ public final class WatchedShots {
 			}
 			state.permit = null; // never answered: the next one comes at its time
 		}
-		if (player.isSpectator() || player.isDeadOrDying() || player.isSleeping() || player.isPassenger() || player.isFallFlying()) {
+		if (player.isSpectator() || player.isDeadOrDying() || player.isSleeping() || player.isPassenger() || player.isFallFlying()
+			|| player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS)) {
 			return Optional.empty();
 		}
 		if (now - state.joinedTick < joinGrace() || now < state.nextAttemptTick) {
@@ -194,7 +211,8 @@ public final class WatchedShots {
 		return STATES.computeIfAbsent(player.getUUID(), id -> {
 			State state = new State();
 			state.joinedTick = now;
-			state.nextAttemptTick = now + interval();
+			int owed = WatchedData.get(player.level().getServer()).ticksToNext(id).orElseGet(WatchedShots::interval);
+			state.nextAttemptTick = now + owed;
 			return state;
 		});
 	}
@@ -218,6 +236,11 @@ public final class WatchedShots {
 	}
 
 	// --- For tests ---
+
+	/** How many ticks until this player's next attempt (making their state if there is none). */
+	public static int ticksToNextAttemptForTests(ServerPlayer player, int now) {
+		return state(player, now).nextAttemptTick - now;
+	}
 
 	/** Records a permit for this player in their current dimension, as if a request had been sent. */
 	public static void permitForTests(ServerPlayer player, UUID requestId, Vec3 pos, int untilTick) {

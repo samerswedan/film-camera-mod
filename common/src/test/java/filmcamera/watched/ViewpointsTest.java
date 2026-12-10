@@ -24,6 +24,9 @@ class ViewpointsTest {
 	private static final class TestWorld implements Viewpoints.World {
 		final Set<BlockPos> solid = new HashSet<>();
 		Predicate<BlockPos> loaded = p -> true;
+		/** Blocks a body passes through but that would fill the lens (tall grass, cobwebs). */
+		final Set<BlockPos> plants = new HashSet<>();
+		int light = 15;
 
 		TestWorld flat() {
 			for (int x = -40; x <= 40; x++) {
@@ -37,6 +40,16 @@ class ViewpointsTest {
 		@Override
 		public boolean isAir(BlockPos pos) {
 			return !solid.contains(pos);
+		}
+
+		@Override
+		public boolean isClear(BlockPos pos) {
+			return isAir(pos) && !plants.contains(pos);
+		}
+
+		@Override
+		public int light(BlockPos pos) {
+			return light;
 		}
 
 		@Override
@@ -143,6 +156,32 @@ class ViewpointsTest {
 			}
 		}
 		assertTrue(found > 10, "found " + found);
+	}
+
+	@Test
+	void inTheDarkNothingIsFound() {
+		TestWorld world = new TestWorld().flat();
+		world.light = Viewpoints.MIN_LIGHT - 1;
+		for (long seed = 0; seed < 20; seed++) {
+			assertEquals(Optional.empty(), pick(world, seed), "seed " + seed);
+		}
+		world.light = Viewpoints.MIN_LIGHT;
+		assertTrue(pick(world, 0).isPresent(), "control: found once it's light enough");
+	}
+
+	@Test
+	void theCameraIsNeverInsideAPlant() {
+		TestWorld world = new TestWorld().flat();
+		for (int x = -40; x <= 40; x++) {
+			for (int z = -40; z <= 40; z++) {
+				if (Math.abs(x) > 3 || Math.abs(z) > 3) {
+					world.plants.add(new BlockPos(x, FLOOR + 2, z)); // tall grass's upper half, at eye height
+				}
+			}
+		}
+		for (long seed = 0; seed < 20; seed++) {
+			pick(world, seed).ifPresent(eye -> assertTrue(world.isClear(BlockPos.containing(eye)), "in a plant: " + eye));
+		}
 	}
 
 	@Test

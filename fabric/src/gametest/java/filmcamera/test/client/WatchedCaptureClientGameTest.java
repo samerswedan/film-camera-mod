@@ -74,6 +74,20 @@ public class WatchedCaptureClientGameTest implements FabricClientGameTest {
 			check(diff > 12, "the player's body is in the middle of the picture (centre differs by " + diff + " with them moved out)");
 			ctx.takeScreenshot("watched_spike_player_view");
 
+			// --- The player is looking at a block within reach: its outline must not be in the picture ---
+			server.runCommand("setblock 0 -59 -2 minecraft:stone");
+			ctx.waitTicks(5);
+			check(ctx.computeOnClient(mc -> mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK),
+				"the player is looking at a block");
+			int outlinedBefore = ctx.computeOnClient(mc -> ShotCapture.hiddenFramesWithOutlineForTests);
+			capture(ctx, SPOT, chest, "watched_spike_looking_at_block");
+			int outlined = ctx.computeOnClient(mc -> ShotCapture.hiddenFramesWithOutlineForTests) - outlinedBefore;
+			check(outlined == 0, "no block outline in the hidden frame: " + outlined);
+			check(ctx.computeOnClient(mc -> ((filmcamera.mixin.client.BlockOutlineAccessor) mc.gameRenderer).filmcamera$renderBlockOutline()),
+				"the player's own view still draws the outline");
+			server.runCommand("setblock 0 -59 -2 minecraft:air");
+			ctx.waitTicks(5);
+
 			// --- What it costs ---
 			List<String> report = new ArrayList<>();
 			report.add("Frame times, ms (software rendering: compare the ratio, not the numbers)");

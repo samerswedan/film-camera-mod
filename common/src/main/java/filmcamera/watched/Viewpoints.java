@@ -33,18 +33,26 @@ public final class Viewpoints {
 	/** How far above and below the player's feet a spot's floor is looked for. */
 	static final int UP = 3, DOWN = 4;
 	static final int BEST = 3;
+	/** The least light at the player's head for a picture: in the dark it would show nothing. */
+	public static final int MIN_LIGHT = 7;
 
 	/** What the picker needs to know about the world. */
 	public interface World {
-		/** Nothing a body would bump into, and no fluid. */
+		/** Nothing a body would bump into, and no fluid: where a watcher's feet can be (grass and flowers count). */
 		boolean isAir(BlockPos pos);
+
+		/** Nothing at all, not even a plant or a cobweb: where the camera can be. */
+		boolean isClear(BlockPos pos);
+
+		/** The light there, sky (as darkened by the time of day) or block, whichever is brighter. */
+		int light(BlockPos pos);
 
 		/** A block someone could stand on. */
 		boolean isSolidFloor(BlockPos pos);
 
 		boolean isLoaded(BlockPos pos);
 
-		/** No block in the way between the two points. */
+		/** Nothing in the way between the two points, plants included. */
 		boolean clearLine(Vec3 from, Vec3 to);
 
 		int skyLight(BlockPos pos);
@@ -69,6 +77,9 @@ public final class Viewpoints {
 		Vec3 head = playerFeet.add(0, EYE_HEIGHT, 0);
 		Vec3 chest = playerFeet.add(0, CHEST_HEIGHT, 0);
 		int feetY = BlockPos.containing(playerFeet).getY();
+		if (world.light(BlockPos.containing(head)) < MIN_LIGHT) {
+			return Optional.empty();
+		}
 
 		List<Candidate> valid = new ArrayList<>();
 		for (int i = 0; i < CANDIDATES; i++) {
@@ -97,7 +108,7 @@ public final class Viewpoints {
 			if (!world.isLoaded(feet)) {
 				return Optional.empty();
 			}
-			if (world.isAir(feet) && world.isAir(feet.above()) && world.isSolidFloor(feet.below())) {
+			if (world.isAir(feet) && world.isClear(feet.above()) && world.isSolidFloor(feet.below())) {
 				return Optional.of(feet);
 			}
 		}
@@ -113,13 +124,24 @@ public final class Viewpoints {
 		return shade + leaves + height;
 	}
 
-	/** The picker's view of a real level: block collision for the line of sight, fluids ignored. */
+	/** The picker's view of a real level: block outlines (plants too) for the line of sight, fluids ignored. */
 	public static World of(ServerLevel level) {
 		return new World() {
 			@Override
 			public boolean isAir(BlockPos pos) {
 				BlockState state = level.getBlockState(pos);
 				return state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty();
+			}
+
+			@Override
+			public boolean isClear(BlockPos pos) {
+				BlockState state = level.getBlockState(pos);
+				return state.getShape(level, pos).isEmpty() && state.getFluidState().isEmpty();
+			}
+
+			@Override
+			public int light(BlockPos pos) {
+				return level.getMaxLocalRawBrightness(pos);
 			}
 
 			@Override
@@ -134,7 +156,7 @@ public final class Viewpoints {
 
 			@Override
 			public boolean clearLine(Vec3 from, Vec3 to) {
-				return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+				return level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE,
 					CollisionContext.empty())).getType() == HitResult.Type.MISS;
 			}
 

@@ -54,6 +54,8 @@ public final class ShotCapture {
 	 * stay 0; client gametests check.
 	 */
 	public static int hiddenFramesShownForTests;
+	/** Hidden frames drawn with the outline of the block the player looks at; tests check it stays 0. */
+	public static int hiddenFramesWithOutlineForTests;
 
 	private ShotCapture() {
 	}
@@ -163,14 +165,20 @@ public final class ShotCapture {
 	 */
 	public static void renderHidden(Minecraft client, Vec3 pos, float yaw, float pitch, int focalMm, Consumer<NativeImage> done) {
 		var renderer = client.gameRenderer;
+		boolean outline = ((filmcamera.mixin.client.BlockOutlineAccessor) renderer).filmcamera$renderBlockOutline();
 		TripodView.beginCapture(pos, yaw, pitch, focalMm);
 		try {
+			// The block the player is looking at is theirs alone: its outline isn't drawn into the picture.
+			renderer.setRenderBlockOutline(false);
 			renderer.update(client.getDeltaTracker());
 			renderer.extract(client.getDeltaTracker(), true);
 			updateGlobalSettings(renderer);
 			var target = TimerTarget.begin(renderer.mainRenderTarget());
 			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
 				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
+			if (((filmcamera.mixin.client.BlockOutlineAccessor) renderer).filmcamera$shouldRenderBlockOutline()) {
+				hiddenFramesWithOutlineForTests++;
+			}
 			renderer.renderLevel();
 			Screenshot.takeScreenshot(target, image -> {
 				try (image) {
@@ -184,6 +192,7 @@ public final class ShotCapture {
 		} finally {
 			TimerTarget.end();
 			TripodView.endCapture();
+			renderer.setRenderBlockOutline(outline);
 			try {
 				renderer.update(client.getDeltaTracker());
 				renderer.extract(client.getDeltaTracker(), true);

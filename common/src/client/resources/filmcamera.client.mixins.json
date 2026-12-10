@@ -10,6 +10,7 @@
     "CameraToEyeStateMixin",
     "WorldRenderedMixin",
     "GlobalSettingsAccessor",
+    "BlockOutlineAccessor",
     "HeldPhotoRendererMixin",
     "HeldPhotoStateMixin",
     "HideHandMixin",

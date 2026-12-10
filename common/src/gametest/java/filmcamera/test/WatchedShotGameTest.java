@@ -9,8 +9,10 @@ import java.util.function.Function;
 
 import javax.imageio.ImageIO;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import filmcamera.FilmCamera;
@@ -19,6 +21,7 @@ import filmcamera.photo.ServerPhotos;
 import filmcamera.watched.WaitingPictures;
 import filmcamera.watched.WatchedData;
 import filmcamera.watched.WatchedShots;
+import filmcamera.watched.Viewpoints;
 
 /**
  * Watched pictures on the server: an upload is taken only against a live permit for that player, once; a good one is
@@ -134,6 +137,50 @@ public class WatchedShotGameTest {
 		}
 		WatchedShots.makeDueForTests(player, now(helper));
 		helper.assertTrue(WatchedShots.attempt(player, now(helper), ALWAYS).isPresent(), "control: a request once there's room");
+		helper.succeed();
+	}
+
+	/** In a real level, tall plants and cobwebs block the view and can't hold the camera; open air can. */
+	@ModGameTest
+	public void plantsBlockTheViewInARealLevel(GameTestHelper helper) {
+		var world = Viewpoints.of(helper.getLevel());
+		BlockPos grass = helper.absolutePos(new BlockPos(3, 1, 3));
+		helper.setBlock(new BlockPos(3, 0, 3), Blocks.DIRT); // tall grass breaks without something to grow on
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.TALL_GRASS.defaultBlockState());
+		helper.setBlock(new BlockPos(3, 2, 3), Blocks.TALL_GRASS.defaultBlockState()
+			.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+		helper.setBlock(new BlockPos(5, 2, 5), Blocks.COBWEB);
+		Vec3 from = Vec3.atCenterOf(grass.above()).add(-2, 0, 0);
+		Vec3 to = Vec3.atCenterOf(grass.above()).add(2, 0, 0);
+		helper.assertTrue(helper.getLevel().getBlockState(grass.above()).is(Blocks.TALL_GRASS), "the grass stands");
+		helper.assertFalse(world.clearLine(from, to), "the line through tall grass is blocked");
+		helper.assertTrue(world.clearLine(from.add(0, 0, -2), to.add(0, 0, -2)), "control: open air is clear");
+		helper.assertFalse(world.isClear(grass.above()), "the camera can't be in tall grass");
+		helper.assertFalse(world.isClear(helper.absolutePos(new BlockPos(5, 2, 5))), "nor in a cobweb");
+		helper.assertTrue(world.isClear(helper.absolutePos(new BlockPos(1, 3, 1))), "control: air is clear");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void aBlindedPlayerIsNotAskedFor(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 200));
+		WatchedShots.makeDueForTests(player, now(helper));
+		helper.assertTrue(WatchedShots.attempt(player, now(helper), ALWAYS).isEmpty(), "no request while blind");
+		player.removeAllEffects();
+		WatchedShots.makeDueForTests(player, now(helper));
+		helper.assertTrue(WatchedShots.attempt(player, now(helper), ALWAYS).isPresent(), "control: asked once they can see");
+		helper.succeed();
+	}
+
+	/** Leaving and coming back keeps the time still to play until the next picture, so short sessions add up. */
+	@ModGameTest
+	public void theTimeToTheNextPictureCarriesOverASession(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		int before = WatchedShots.ticksToNextAttemptForTests(player, now(helper));
+		WatchedShots.left(player);
+		int after = WatchedShots.ticksToNextAttemptForTests(player, now(helper));
+		helper.assertTrue(Math.abs(after - before) <= 1, "carried over: " + before + " then " + after);
 		helper.succeed();
 	}
 

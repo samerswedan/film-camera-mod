@@ -1,12 +1,15 @@
 package filmcamera.watched;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -18,7 +21,9 @@ import filmcamera.watched.WaitingPictures.Picture;
 /** The world's {@link WaitingPictures}, saved with it as {@code filmcamera/watched.dat}. Server thread only. */
 public final class WatchedData extends SavedData {
 	private static final Codec<WatchedData> CODEC = RecordCodecBuilder.create(i -> i.group(
-		WaitingPictures.CODEC.fieldOf("players").forGetter(d -> d.waiting)
+		WaitingPictures.CODEC.fieldOf("players").forGetter(d -> d.waiting),
+		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("ticks_to_next", Map.of())
+			.forGetter(d -> d.ticksToNext)
 	).apply(i, WatchedData::new));
 
 	/**
@@ -29,13 +34,26 @@ public final class WatchedData extends SavedData {
 		FilmCamera.id("watched"), WatchedData::new, CODEC, DataFixTypes.SAVED_DATA_RANDOM_SEQUENCES);
 
 	private final WaitingPictures waiting;
+	/** For players not in the world: how much more play until their next picture is tried, in ticks. */
+	private final Map<UUID, Integer> ticksToNext;
 
 	public WatchedData() {
-		this(new WaitingPictures());
+		this(new WaitingPictures(), Map.of());
 	}
 
-	private WatchedData(WaitingPictures waiting) {
+	private WatchedData(WaitingPictures waiting, Map<UUID, Integer> ticksToNext) {
 		this.waiting = waiting;
+		this.ticksToNext = new HashMap<>(ticksToNext);
+	}
+
+	/** The play still owed until this player's next picture, kept from when they last left. */
+	public Optional<Integer> ticksToNext(UUID player) {
+		return Optional.ofNullable(ticksToNext.get(player));
+	}
+
+	public void setTicksToNext(UUID player, int ticks) {
+		ticksToNext.put(player, ticks);
+		setDirty();
 	}
 
 	public static WatchedData get(MinecraftServer server) {
