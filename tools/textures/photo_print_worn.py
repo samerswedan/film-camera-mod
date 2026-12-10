@@ -1,17 +1,17 @@
-"""The worn paper a found print sits on: textures/misc/photo_print_found.png.
+"""The worn paper a watched print sits on: textures/misc/photo_print_worn.png.
 
 Like photo_print.py (64 x 64; only the outer ~3 texels show past the photo), but old: yellowed through, darker at the
-edges, foxed with brown spots, bitten in more places, and torn away at the bottom-right corner (found_wear.py),
+edges, foxed with brown spots, bitten in more places, and torn away at the bottom-right corner (worn_wear.py),
 where it is see-through. The tear's edge is a pale line of torn fibres.
 
-Run from this folder: python photo_print_found.py <output png>
+Run from this folder: python photo_print_worn.py <output png>
 """
 import random
 import sys
 
 from PIL import Image
 
-from found_wear import depth, paper_units
+from worn_wear import depth, paper_units
 
 N = 64
 

@@ -1,11 +1,11 @@
-"""The found print's icon picture: textures/item/photo_found.png, drawn over the game's own paper item (layer0 is
+"""The watched print's icon picture: textures/item/photo_worn.png, drawn over the game's own paper item (layer0 is
 minecraft:item/paper), as photo_icon.py does for the player's prints.
 
 An old print: the picture is faded sepia, the sheet around it yellowed and stained, and its left tip folded over
-(a dog-ear: the turned-back flap pale, the fold under it in shadow). Shared by the ancient and the explorer's photos.
+(a dog-ear: the turned-back flap pale, the fold under it in shadow).
 Rerunning this overwrites hand edits.
 
-Run from this folder: python photo_found_icon.py <assets/filmcamera/textures dir>
+Run from this folder: python photo_worn_icon.py <assets/filmcamera/textures dir>
 """
 import sys
 
@@ -50,7 +50,7 @@ def icon():
 
 def main():
     textures = sys.argv[1].rstrip("/\\")
-    icon().save(textures + "/item/photo_found.png")
+    icon().save(textures + "/item/photo_worn.png")
 
 
 if __name__ == "__main__":

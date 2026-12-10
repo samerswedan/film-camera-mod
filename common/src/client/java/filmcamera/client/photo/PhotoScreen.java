@@ -16,25 +16,31 @@ import net.minecraft.world.item.ItemStack;
 
 import org.jspecify.annotations.Nullable;
 
-import filmcamera.found.FoundPhotos;
+import filmcamera.film.FilmType;
 import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
+import filmcamera.watched.WatchedPrints;
 
 /** Shows one photo large and centred, as the same worn print you hold. Esc or right-click (the use button) closes. */
 public class PhotoScreen extends Screen {
-	/** The picture to show, read every frame: a held print may still be developing in. Null once the print is gone. */
-	/** The grey of a found photo's note, written under the picture. */
+	/** The grey of a watched photo's note, written under the picture. */
 	private static final int NOTE = 0xFFA0A0A0;
 	private static final int NOTE_LINE = 10;
 
+	/** The picture to show, read every frame: a held print may still be developing in. Null once the print is gone. */
 	private final Supplier<Identifier> photo;
-	/** The id of the photo shown, read alongside {@link #photo}; it picks the paper. */
-	private final Supplier<@Nullable UUID> id;
+	/** The photo shown, read alongside {@link #photo}; it picks the paper and the note. */
+	private final Supplier<@Nullable PhotoData> data;
 
 	/** A developed print of the photo. */
 	public PhotoScreen(UUID photoId) {
-		this(() -> PhotoTextures.get(photoId), () -> photoId);
+		this(new PhotoData(photoId, FilmType.COLOR));
+	}
+
+	/** A developed print of the photo, on worn paper with its note if it is a watched one. */
+	public PhotoScreen(PhotoData photo) {
+		this(() -> PhotoTextures.get(photo.id()), () -> photo);
 	}
 
 	/** The print in a player's hand, as it looks right now; the screen closes if the print leaves the hand. */
@@ -42,16 +48,13 @@ public class PhotoScreen extends Screen {
 		return new PhotoScreen(() -> {
 			ItemStack stack = print.get();
 			return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO) ? PrintLook.photo(stack) : null;
-		}, () -> {
-			PhotoData photo = print.get().get(ModComponents.PHOTO);
-			return photo == null ? null : photo.id();
-		});
+		}, () -> print.get().get(ModComponents.PHOTO));
 	}
 
-	private PhotoScreen(Supplier<Identifier> photo, Supplier<@Nullable UUID> id) {
+	private PhotoScreen(Supplier<Identifier> photo, Supplier<@Nullable PhotoData> data) {
 		super(Component.translatable("item.filmcamera.photo"));
 		this.photo = photo;
-		this.id = id;
+		this.data = data;
 	}
 
 	@Override
@@ -62,9 +65,9 @@ public class PhotoScreen extends Screen {
 			onClose();
 			return;
 		}
-		UUID shown = id.get();
-		Identifier paper = shown == null ? PhotoTextures.PRINT_PAPER : FoundPrints.paper(shown);
-		Optional<Component> note = shown == null ? Optional.empty() : FoundPhotos.note(shown);
+		PhotoData shown = data.get();
+		Identifier paper = WornPrints.paper(shown);
+		Optional<Component> note = shown == null ? Optional.empty() : WatchedPrints.note(shown);
 		// A note takes up to two lines under the print, so the print gives up that much room and moves up.
 		int noteRoom = note.isPresent() ? 2 * NOTE_LINE + 4 : 0;
 		int size = Math.max(32, Math.min(width, height - noteRoom) - 48);

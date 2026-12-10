@@ -12,22 +12,20 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 import filmcamera.FilmCamera;
-import filmcamera.photo.PhotoData;
 import filmcamera.registry.ModComponents;
 
-/** Item model condition {@code filmcamera:found_photo}: the stack is a print of one of the found photos. */
-public record FoundPhoto() implements ConditionalItemModelProperty {
-	public static final Identifier ID = FilmCamera.id("found_photo");
-	public static final MapCodec<FoundPhoto> MAP_CODEC = MapCodec.unit(new FoundPhoto());
+/** Item model condition {@code filmcamera:worn_photo}: the stack is a watched print, on worn paper. */
+public record WornPhoto() implements ConditionalItemModelProperty {
+	public static final Identifier ID = FilmCamera.id("worn_photo");
+	public static final MapCodec<WornPhoto> MAP_CODEC = MapCodec.unit(new WornPhoto());
 
 	@Override
 	public boolean get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed, ItemDisplayContext displayContext) {
-		PhotoData photo = stack.get(ModComponents.PHOTO);
-		return photo != null && FoundPrints.isFound(photo.id());
+		return WornPrints.isWorn(stack.get(ModComponents.PHOTO));
 	}
 
 	@Override
-	public MapCodec<FoundPhoto> type() {
+	public MapCodec<WornPhoto> type() {
 		return MAP_CODEC;
 	}
 }

@@ -58,7 +58,7 @@ class PaperMountTest {
 
 	@Test
 	void transparentPhotoPixelsStayTransparentWhenMounted() {
-		// A found print's tear runs through its photo: those pixels must stay see-through on the frame, not paper.
+		// A watched print's tear runs through its photo: those pixels must stay see-through on the frame, not paper.
 		int[] photo = new int[32 * 32];
 		Arrays.fill(photo, PHOTO);
 		photo[0] = 0x00000000;

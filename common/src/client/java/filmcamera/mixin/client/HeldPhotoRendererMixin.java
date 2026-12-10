@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.item.ItemStack;
 
 import filmcamera.FilmCamera;
-import filmcamera.client.photo.FoundPrints;
+import filmcamera.client.photo.WornPrints;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
@@ -23,7 +23,7 @@ import filmcamera.registry.ModItems;
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class HeldPhotoRendererMixin {
 	private static final RenderType FILMCAMERA_PRINT = RenderTypes.text(FilmCamera.id("textures/misc/photo_print.png"));
-	private static final RenderType FILMCAMERA_FOUND_PRINT = RenderTypes.text(FoundPrints.PAPER);
+	private static final RenderType FILMCAMERA_WORN_PRINT = RenderTypes.text(WornPrints.PAPER);
 
 	private static boolean filmcamera$isPhoto(ItemStack stack) {
 		return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO);
@@ -44,6 +44,6 @@ abstract class HeldPhotoRendererMixin {
 		if (!filmcamera$isPhoto(itemStack)) {
 			return background;
 		}
-		return FoundPrints.isFound(itemStack.get(ModComponents.PHOTO).id()) ? FILMCAMERA_FOUND_PRINT : FILMCAMERA_PRINT;
+		return WornPrints.isWorn(itemStack.get(ModComponents.PHOTO)) ? FILMCAMERA_WORN_PRINT : FILMCAMERA_PRINT;
 	}
 }

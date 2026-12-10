@@ -38,7 +38,7 @@ public final class PrintLook {
 		}
 		Long since = print.get(ModComponents.DEVELOPING);
 		if (since == null) {
-			return PhotoTextures.onPaper(photo.id());
+			return PhotoTextures.onPaper(photo.id(), WornPrints.isWorn(photo));
 		}
 		return PhotoTextures.developingOnPaper(photo.id(), since, PrintDevelopment.progress(false, since, gameTime()));
 	}

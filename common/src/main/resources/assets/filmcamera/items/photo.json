@@ -1,10 +1,10 @@
 {
   "model": {
     "type": "minecraft:condition",
-    "property": "filmcamera:found_photo",
+    "property": "filmcamera:worn_photo",
     "on_true": {
       "type": "minecraft:model",
-      "model": "filmcamera:item/photo_found"
+      "model": "filmcamera:item/photo_worn"
     },
     "on_false": {
       "type": "minecraft:condition",

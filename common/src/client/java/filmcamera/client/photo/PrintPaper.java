@@ -1,10 +1,10 @@
 package filmcamera.client.photo;
 
-import java.util.UUID;
-
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+
+import filmcamera.photo.PhotoData;
 
 /**
  * A print drawn flat in a screen the way it looks in your hand: the photo on its worn paper, with the paper
@@ -25,12 +25,12 @@ public final class PrintPaper {
 	}
 
 	/** Draws a developed print of the photo, on its paper, with its top-left corner at (x, y). */
-	public static void draw(GuiGraphicsExtractor graphics, UUID photoId, int x, int y, int size) {
-		draw(graphics, PhotoTextures.get(photoId), FoundPrints.paper(photoId), x, y, size);
+	public static void draw(GuiGraphicsExtractor graphics, PhotoData photo, int x, int y, int size) {
+		draw(graphics, PhotoTextures.get(photo.id()), WornPrints.paper(photo), x, y, size);
 	}
 
 	/**
-	 * Draws a print showing {@code photo} (as {@link PrintLook} gives it) on {@code paper} (as {@link FoundPrints#paper}
+	 * Draws a print showing {@code photo} (as {@link PrintLook} gives it) on {@code paper} (as {@link WornPrints#paper}
 	 * gives it), with the photo's top-left corner at (x, y).
 	 */
 	public static void draw(GuiGraphicsExtractor graphics, Identifier photo, Identifier paper, int x, int y, int size) {

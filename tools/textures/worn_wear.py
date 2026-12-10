@@ -1,8 +1,8 @@
-"""The tear shared by every found print: a ragged bite out of the bottom-right corner.
+"""The tear shared by every watched (worn) print: a ragged bite out of the bottom-right corner.
 
 Positions are in print units, as a held map lays out: the paper runs from 0 to 142 and the photo from 7 to 135.
-The worn paper (photo_print_found.py) and each found picture (found_photos.py) are made see-through wherever
-torn() is true, so the tear goes through both and the hand or the wall shows behind it.
+The worn paper (photo_print_worn.py) is made see-through wherever torn() is true, and the game cuts the same tear out
+of each watched picture, so the tear goes through both and the hand or the wall shows behind it.
 """
 import math
 

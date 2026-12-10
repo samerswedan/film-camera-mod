@@ -74,10 +74,6 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 - **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
 - Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back. Albums also go in a **chiseled bookshelf** like any book.
 
-### Found photographs
-
-Someone came through these places with a camera before you did, and long before them, someone else. Old photographs turn up now and then in the chests of ancient cities, abandoned mineshafts, shipwrecks and ruined portals, and very rarely you can brush one out of the suspicious gravel at trail ruins or the suspicious sand at desert pyramids. They are prints like your own, already old: faded, stained and torn, on worn paper with a corner missing. They go into albums and item frames like any print. Some have a line written on the back, shown when you look at them. Resource packs can replace the pictures (`assets/filmcamera/textures/photo/found/`) and the notes (the `filmcamera.found.*.note` lines in the language file).
-
 ### On a server
 
 The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`. Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
