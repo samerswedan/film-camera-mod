@@ -196,6 +196,50 @@ public class WatchedLootGameTest {
 		helper.fail("no print in 400 mineshaft chests");
 	}
 
+	/** Abandoned camps keep their loot in barrels: a camp barrel opened by the player can hold their print too. */
+	@ModGameTest
+	public void anAbandonedCampBarrelCanHoldTheirPrint(GameTestHelper helper) {
+		ServerPlayer a = helper.makeMockServerPlayerInLevel();
+		WatchedData data = WatchedData.get(helper.getLevel().getServer());
+		Picture picture = picture(helper, OVERWORLD, 2 * DAY);
+		data.add(a.getUUID(), picture);
+		BlockPos pos = new BlockPos(3, 1, 3);
+		for (long seed = 0; seed < 400; seed++) {
+			helper.setBlock(pos, Blocks.AIR);
+			helper.setBlock(pos, Blocks.BARREL);
+			var barrel = helper.getBlockEntity(pos, net.minecraft.world.level.block.entity.BarrelBlockEntity.class);
+			barrel.setLootTable(vanilla("chests/abandoned_camp_common_chest"), seed);
+			barrel.unpackLootTable(a);
+			List<ItemStack> items = new ArrayList<>();
+			for (int i = 0; i < barrel.getContainerSize(); i++) {
+				if (!barrel.getItem(i).isEmpty()) {
+					items.add(barrel.getItem(i));
+				}
+			}
+			Optional<PhotoData> print = watchedPrint(items);
+			if (print.isPresent()) {
+				helper.assertValueEqual(print.get().id(), picture.id(), "the opener's picture");
+				helper.succeed();
+				return;
+			}
+		}
+		helper.fail("no print in 400 abandoned camp barrels");
+	}
+
+	@ModGameTest
+	public void theNewStructuresAreListed(GameTestHelper helper) {
+		for (String table : List.of("chests/abandoned_camp_common_chest", "chests/abandoned_camp_secret_chest",
+			"chests/underwater_ruin_small", "chests/underwater_ruin_big", "chests/stronghold_crossing",
+			"chests/ancient_city_ice_box", "chests/simple_dungeon")) {
+			helper.assertTrue(WatchedLoot.CHESTS.contains(vanilla(table)), table + " listed");
+		}
+		for (String table : List.of("chests/village/village_plains_house", "chests/spawn_bonus_chest",
+			"chests/trial_chambers/supply", "chests/jungle_temple_dispenser")) {
+			helper.assertFalse(WatchedLoot.CHESTS.contains(vanilla(table)), table + " left out");
+		}
+		helper.succeed();
+	}
+
 	@ModGameTest
 	public void everyListedTableExists(GameTestHelper helper) {
 		var registries = helper.getLevel().getServer().reloadableRegistries();

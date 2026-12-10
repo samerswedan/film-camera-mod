@@ -27,6 +27,7 @@ class ViewpointsTest {
 		/** Blocks a body passes through but that would fill the lens (tall grass, cobwebs). */
 		final Set<BlockPos> plants = new HashSet<>();
 		int light = 15;
+		boolean ambient = false;
 
 		TestWorld flat() {
 			for (int x = -40; x <= 40; x++) {
@@ -50,6 +51,11 @@ class ViewpointsTest {
 		@Override
 		public int light(BlockPos pos) {
 			return light;
+		}
+
+		@Override
+		public boolean ambientLit() {
+			return ambient;
 		}
 
 		@Override
@@ -167,6 +173,15 @@ class ViewpointsTest {
 		}
 		world.light = Viewpoints.MIN_LIGHT;
 		assertTrue(pick(world, 0).isPresent(), "control: found once it's light enough");
+	}
+
+	/** Where the dimension has a glow of its own (the Nether, the End) the dark is no reason to wait. */
+	@Test
+	void inAnAmbientLitDimensionTheDarkDoesNotStopIt() {
+		TestWorld world = new TestWorld().flat();
+		world.light = 0;
+		world.ambient = true;
+		assertTrue(pick(world, 0).isPresent(), "found in the dark of an ambient-lit dimension");
 	}
 
 	@Test

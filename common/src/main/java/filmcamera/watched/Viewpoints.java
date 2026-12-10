@@ -33,7 +33,8 @@ public final class Viewpoints {
 	/** How far above and below the player's feet a spot's floor is looked for. */
 	static final int UP = 3, DOWN = 4;
 	static final int BEST = 3;
-	/** The least light at the player's head for a picture: in the dark it would show nothing. */
+	/** The least light at the player's head for a picture: in the dark it would show nothing. Not asked where the
+	 * dimension glows on its own. */
 	public static final int MIN_LIGHT = 7;
 
 	/** What the picker needs to know about the world. */
@@ -46,6 +47,11 @@ public final class Viewpoints {
 
 		/** The light there, sky (as darkened by the time of day) or block, whichever is brighter. */
 		int light(BlockPos pos);
+
+		/** The dimension glows on its own (the Nether, the End), so its dark still shows something. */
+		default boolean ambientLit() {
+			return false;
+		}
 
 		/** A block someone could stand on. */
 		boolean isSolidFloor(BlockPos pos);
@@ -77,7 +83,7 @@ public final class Viewpoints {
 		Vec3 head = playerFeet.add(0, EYE_HEIGHT, 0);
 		Vec3 chest = playerFeet.add(0, CHEST_HEIGHT, 0);
 		int feetY = BlockPos.containing(playerFeet).getY();
-		if (world.light(BlockPos.containing(head)) < MIN_LIGHT) {
+		if (!world.ambientLit() && world.light(BlockPos.containing(head)) < MIN_LIGHT) {
 			return Optional.empty();
 		}
 
@@ -142,6 +148,11 @@ public final class Viewpoints {
 			@Override
 			public int light(BlockPos pos) {
 				return level.getMaxLocalRawBrightness(pos);
+			}
+
+			@Override
+			public boolean ambientLit() {
+				return level.dimensionType().ambientLight() > 0;
 			}
 
 			@Override

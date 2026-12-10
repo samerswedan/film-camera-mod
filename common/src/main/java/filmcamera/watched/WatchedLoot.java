@@ -36,7 +36,8 @@ import filmcamera.registry.ModItems;
  * chest, taken in the chest's dimension at least a day ago; with none, or no player, the try gives nothing.
  */
 public final class WatchedLoot {
-	/** The chest tables that can hold a watched print: Overworld, Nether and End structures. Villages are left out. */
+	/** The chest tables that can hold a watched print: Overworld, Nether and End structures, barrels included
+	 * (abandoned camps keep theirs in barrels). Villages and trial chambers are left out. */
 	public static final List<ResourceKey<LootTable>> CHESTS = List.of(
 		vanilla("chests/abandoned_mineshaft"),
 		vanilla("chests/shipwreck_supply"), vanilla("chests/shipwreck_map"), vanilla("chests/shipwreck_treasure"),
@@ -48,7 +49,11 @@ public final class WatchedLoot {
 		vanilla("chests/bastion_treasure"), vanilla("chests/bastion_other"), vanilla("chests/bastion_bridge"),
 		vanilla("chests/bastion_hoglin_stable"),
 		vanilla("chests/end_city_treasure"),
-		vanilla("chests/ruined_portal"));
+		vanilla("chests/ruined_portal"),
+		vanilla("chests/abandoned_camp_common_chest"), vanilla("chests/abandoned_camp_secret_chest"),
+		vanilla("chests/underwater_ruin_small"), vanilla("chests/underwater_ruin_big"),
+		vanilla("chests/stronghold_crossing"), vanilla("chests/ancient_city_ice_box"),
+		vanilla("chests/simple_dungeon"));
 
 	private WatchedLoot() {
 	}

@@ -161,6 +161,16 @@ public class WatchedShotGameTest {
 		helper.succeed();
 	}
 
+	/** The Nether and the End glow on their own, so their dark doesn't stop a picture; the Overworld's does. */
+	@ModGameTest
+	public void theNetherAndTheEndAreLitEnough(GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		helper.assertTrue(Viewpoints.of(server.getLevel(net.minecraft.world.level.Level.NETHER)).ambientLit(), "the Nether");
+		helper.assertTrue(Viewpoints.of(server.getLevel(net.minecraft.world.level.Level.END)).ambientLit(), "the End");
+		helper.assertFalse(Viewpoints.of(server.overworld()).ambientLit(), "control: the Overworld");
+		helper.succeed();
+	}
+
 	@ModGameTest
 	public void aBlindedPlayerIsNotAskedFor(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
