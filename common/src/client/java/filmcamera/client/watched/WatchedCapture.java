@@ -16,6 +16,7 @@ import filmcamera.net.ModPayloads.WatchedBusyPayload;
 import filmcamera.net.ModPayloads.WatchedChunkPayload;
 import filmcamera.net.ModPayloads.WatchedRequestPayload;
 import filmcamera.photo.PhotoImages;
+import filmcamera.watched.Framing;
 
 /**
  * Watched pictures: one frame of the world drawn from a hidden spot near the player, aimed at them, with their body
@@ -31,8 +32,11 @@ public final class WatchedCapture {
 	/** Where on the player the picture is aimed: their chest, so the whole body is in frame. */
 	public static final double AIM_HEIGHT = 1.0;
 
-	/** A picture to take on the next frame: from where, aimed at what (null: the player's chest), and what to do with it. */
-	private record Request(Vec3 pos, Vec3 aimAt, Consumer<NativeImage> done) {
+	/**
+	 * A picture to take on the next frame: from where, aimed at what (null: the player's chest), turned how far from
+	 * that ({@link Framing}), and what to do with it.
+	 */
+	private record Request(Vec3 pos, Vec3 aimAt, double[] turn, Consumer<NativeImage> done) {
 	}
 
 	private static Request pending;
@@ -61,21 +65,26 @@ public final class WatchedCapture {
 			return;
 		}
 		UUID requestId = request.requestId();
-		requestLocal(request.pos(), image -> {
+		double distance = request.pos().distanceTo(client.player.position().add(0, AIM_HEIGHT, 0));
+		double[] turn = Framing.offset(requestId.getMostSignificantBits() ^ requestId.getLeastSignificantBits(), distance, FOCAL_MM);
+		pending = new Request(request.pos(), null, turn, image -> {
 			byte[] png = PhotoImages.encodePng(ShotCapture.toPhotoPixels(image));
 			ShotCapture.sendChunks(png, (chunks, bytes) -> new WatchedBeginPayload(requestId, chunks, bytes),
 				(index, data) -> new WatchedChunkPayload(requestId, index, data));
 		});
 	}
 
-	/** Takes a picture from {@code pos} on the next frame, aimed at the player's chest, and hands it to {@code done}. */
+	/**
+	 * Takes a picture from {@code pos} on the next frame, aimed straight at the player's chest (the server's requests
+	 * are framed off centre instead), and hands it to {@code done}.
+	 */
 	public static void requestLocal(Vec3 pos, Consumer<NativeImage> done) {
 		requestLocal(pos, null, done);
 	}
 
 	/** As {@link #requestLocal(Vec3, Consumer)}, aimed at {@code aimAt} instead (tests use it to frame the same view twice). */
 	public static void requestLocal(Vec3 pos, Vec3 aimAt, Consumer<NativeImage> done) {
-		pending = new Request(pos, aimAt, done);
+		pending = new Request(pos, aimAt, new double[] {0, 0}, done);
 	}
 
 	public static boolean isPending() {
@@ -95,7 +104,8 @@ public final class WatchedCapture {
 		Vec3 target = request.aimAt() != null ? request.aimAt() : client.player.position().add(0, AIM_HEIGHT, 0);
 		float[] aim = aim(request.pos(), target);
 		FRAMES_FOR_TESTS.markCapture();
-		ShotCapture.renderHidden(client, request.pos(), aim[0], aim[1], FOCAL_MM, request.done());
+		ShotCapture.renderHidden(client, request.pos(), aim[0] + (float) request.turn()[0], aim[1] + (float) request.turn()[1],
+			FOCAL_MM, request.done());
 		return true;
 	}
 
