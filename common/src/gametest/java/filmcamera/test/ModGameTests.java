@@ -24,7 +24,8 @@ public final class ModGameTests {
 		PrintGameTest.class,
 		AlbumGameTest.class,
 		FlashGameTest.class,
-		TripodGameTest.class);
+		TripodGameTest.class,
+		WatchedShotGameTest.class);
 
 	private ModGameTests() {
 	}

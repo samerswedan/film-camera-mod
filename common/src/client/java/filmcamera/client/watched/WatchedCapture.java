@@ -1,13 +1,21 @@
 package filmcamera.client.watched;
 
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.world.phys.Vec3;
 
 import filmcamera.client.camera.ShotCapture;
+import filmcamera.client.platform.ClientPlatform;
+import filmcamera.net.ModPayloads.WatchedBeginPayload;
+import filmcamera.net.ModPayloads.WatchedBusyPayload;
+import filmcamera.net.ModPayloads.WatchedChunkPayload;
+import filmcamera.net.ModPayloads.WatchedRequestPayload;
+import filmcamera.photo.PhotoImages;
 
 /**
  * Watched pictures: one frame of the world drawn from a hidden spot near the player, aimed at them, with their body
@@ -15,7 +23,10 @@ import filmcamera.client.camera.ShotCapture;
  * view is drawn, as a self-timer's is ({@link ShotCapture#renderHidden}).
  */
 public final class WatchedCapture {
-	/** The lens a watched picture is taken through. */
+	/**
+	 * The lens a watched picture is taken through: a 35 mm camera's normal lens, as the eye sees, so a figure 8 to 24
+	 * blocks away fills a fair part of the frame. (The camera's own widest stop, 18 mm, would leave them tiny.)
+	 */
 	public static final int FOCAL_MM = 50;
 	/** Where on the player the picture is aimed: their chest, so the whole body is in frame. */
 	public static final double AIM_HEIGHT = 1.0;
@@ -30,6 +41,31 @@ public final class WatchedCapture {
 	public static final FrameLog FRAMES_FOR_TESTS = new FrameLog(4096);
 
 	private WatchedCapture() {
+	}
+
+	/** Answers the server's requests for a watched picture. */
+	public static void register() {
+		ClientPlatform.get().receive(WatchedRequestPayload.TYPE, WatchedCapture::onRequest);
+	}
+
+	/**
+	 * Takes the picture on the next frame and uploads it against the request, or says busy if a screen (other than
+	 * chat) is open or the game is paused: the picture would show the player standing still in a menu.
+	 */
+	private static void onRequest(WatchedRequestPayload request) {
+		Minecraft client = Minecraft.getInstance();
+		boolean busy = client.player == null || client.isPaused()
+			|| (client.gui.screen() != null && !(client.gui.screen() instanceof ChatScreen)) || isPending();
+		if (busy) {
+			ClientPlatform.get().sendToServer(new WatchedBusyPayload(request.requestId()));
+			return;
+		}
+		UUID requestId = request.requestId();
+		requestLocal(request.pos(), image -> {
+			byte[] png = PhotoImages.encodePng(ShotCapture.toPhotoPixels(image));
+			ShotCapture.sendChunks(png, (chunks, bytes) -> new WatchedBeginPayload(requestId, chunks, bytes),
+				(index, data) -> new WatchedChunkPayload(requestId, index, data));
+		});
 	}
 
 	/** Takes a picture from {@code pos} on the next frame, aimed at the player's chest, and hands it to {@code done}. */

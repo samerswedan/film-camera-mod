@@ -10,6 +10,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.phys.Vec3;
 
 
 import filmcamera.FilmCamera;
@@ -286,6 +287,65 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Server → client: take a watched picture from {@code pos}, unseen, and upload it against {@code requestId}. */
+	public record WatchedRequestPayload(UUID requestId, Vec3 pos) implements CustomPacketPayload {
+		public static final Type<WatchedRequestPayload> TYPE = new Type<>(FilmCamera.id("watched_request"));
+		public static final StreamCodec<ByteBuf, WatchedRequestPayload> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, WatchedRequestPayload::requestId,
+			Vec3.STREAM_CODEC, WatchedRequestPayload::pos,
+			WatchedRequestPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: not now (a screen is open or the game is paused); ask again later. */
+	public record WatchedBusyPayload(UUID requestId) implements CustomPacketPayload {
+		public static final Type<WatchedBusyPayload> TYPE = new Type<>(FilmCamera.id("watched_busy"));
+		public static final StreamCodec<ByteBuf, WatchedBusyPayload> CODEC =
+			UUIDUtil.STREAM_CODEC.map(WatchedBusyPayload::new, WatchedBusyPayload::requestId);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: a watched picture's upload is starting. Its own assembler, apart from camera shots'. */
+	public record WatchedBeginPayload(UUID requestId, int totalChunks, int totalBytes) implements CustomPacketPayload {
+		public static final Type<WatchedBeginPayload> TYPE = new Type<>(FilmCamera.id("watched_begin"));
+		public static final StreamCodec<ByteBuf, WatchedBeginPayload> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, WatchedBeginPayload::requestId,
+			ByteBufCodecs.VAR_INT, WatchedBeginPayload::totalChunks,
+			ByteBufCodecs.VAR_INT, WatchedBeginPayload::totalBytes,
+			WatchedBeginPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client → server: one piece of a watched picture's PNG. */
+	public record WatchedChunkPayload(UUID requestId, int index, byte[] data) implements CustomPacketPayload {
+		public static final Type<WatchedChunkPayload> TYPE = new Type<>(FilmCamera.id("watched_chunk"));
+		public static final StreamCodec<ByteBuf, WatchedChunkPayload> CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, WatchedChunkPayload::requestId,
+			ByteBufCodecs.VAR_INT, WatchedChunkPayload::index,
+			ByteBufCodecs.byteArray(Chunks.CHUNK_SIZE), WatchedChunkPayload::data,
+			WatchedChunkPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public static void register() {
 		Platform.get().serverbound(CameraRaisedPayload.TYPE, CameraRaisedPayload.CODEC);
 		Platform.get().clientbound(CameraPosePayload.TYPE, CameraPosePayload.CODEC);
@@ -306,5 +366,9 @@ public final class ModPayloads {
 		Platform.get().serverbound(TripodTimerPayload.TYPE, TripodTimerPayload.CODEC);
 		Platform.get().serverbound(TripodLeavePayload.TYPE, TripodLeavePayload.CODEC);
 		Platform.get().clientbound(TripodFirePayload.TYPE, TripodFirePayload.CODEC);
+		Platform.get().clientbound(WatchedRequestPayload.TYPE, WatchedRequestPayload.CODEC);
+		Platform.get().serverbound(WatchedBusyPayload.TYPE, WatchedBusyPayload.CODEC);
+		Platform.get().serverbound(WatchedBeginPayload.TYPE, WatchedBeginPayload.CODEC);
+		Platform.get().serverbound(WatchedChunkPayload.TYPE, WatchedChunkPayload.CODEC);
 	}
 }

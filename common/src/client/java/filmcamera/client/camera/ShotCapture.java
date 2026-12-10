@@ -24,6 +24,8 @@ import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.net.Chunks;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
 import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.net.ModPayloads.TripodFirePayload;
@@ -59,6 +61,7 @@ public final class ShotCapture {
 	public static void register() {
 		FlashShot.register();
 		ClientPlatform.get().receive(TripodFirePayload.TYPE, ShotCapture::timerShot);
+		WatchedCapture.register();
 	}
 
 	public static boolean isCapturing() {
@@ -209,6 +212,17 @@ public final class ShotCapture {
 	}
 
 	private static void upload(NativeImage frame, Optional<BlockPos> tripod) {
+		byte[] png = PhotoImages.encodePng(toPhotoPixels(frame));
+		if (!ClientPlatform.get().canSend(ShotBeginPayload.TYPE)) {
+			return;
+		}
+		UUID shotId = UUID.randomUUID();
+		sendChunks(png, (chunks, bytes) -> new ShotBeginPayload(shotId, chunks, bytes, tripod),
+			(index, data) -> new ShotChunkPayload(shotId, index, data));
+	}
+
+	/** The middle square of a frame, scaled to a photo's 256 x 256, as opaque ARGB. */
+	public static int[] toPhotoPixels(NativeImage frame) {
 		int size = Math.min(frame.getWidth(), frame.getHeight());
 		int[] argb = new int[PhotoImages.SIZE * PhotoImages.SIZE];
 		try (NativeImage square = new NativeImage(PhotoImages.SIZE, PhotoImages.SIZE, false)) {
@@ -219,15 +233,22 @@ public final class ShotCapture {
 				}
 			}
 		}
-		byte[] png = PhotoImages.encodePng(argb);
-		if (png.length > Chunks.MAX_PHOTO_BYTES || !ClientPlatform.get().canSend(ShotBeginPayload.TYPE)) {
+		return argb;
+	}
+
+	/**
+	 * Sends a PNG to the server in chunks: {@code begin} makes the opening payload from the chunk count and byte count,
+	 * {@code chunk} each piece from its index and bytes. Nothing is sent if the PNG is too big.
+	 */
+	public static void sendChunks(byte[] png, java.util.function.BiFunction<Integer, Integer, CustomPacketPayload> begin,
+		java.util.function.BiFunction<Integer, byte[], CustomPacketPayload> chunk) {
+		if (png.length > Chunks.MAX_PHOTO_BYTES) {
 			return;
 		}
-		UUID shotId = UUID.randomUUID();
 		List<byte[]> parts = Chunks.split(png, Chunks.CHUNK_SIZE);
-		ClientPlatform.get().sendToServer(new ShotBeginPayload(shotId, parts.size(), png.length, tripod));
+		ClientPlatform.get().sendToServer(begin.apply(parts.size(), png.length));
 		for (int i = 0; i < parts.size(); i++) {
-			ClientPlatform.get().sendToServer(new ShotChunkPayload(shotId, i, parts.get(i)));
+			ClientPlatform.get().sendToServer(chunk.apply(i, parts.get(i)));
 		}
 	}
 }

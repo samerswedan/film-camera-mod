@@ -23,7 +23,8 @@
       "filmcamera.test.client.FlashAndTripodClientGameTest",
       "filmcamera.test.client.TripodMultiplayerClientGameTest",
       "filmcamera.test.client.WatchedPrintsClientGameTest",
-      "filmcamera.test.client.WatchedCaptureClientGameTest"
+      "filmcamera.test.client.WatchedCaptureClientGameTest",
+      "filmcamera.test.client.WatchedShotClientGameTest"
     ]
   }
 }

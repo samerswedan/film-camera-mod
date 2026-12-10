@@ -72,6 +72,16 @@ public final class PhotoStore {
 		return DevelopResult.DEVELOPED;
 	}
 
+	/** Removes a photo's files, raw and developed, if they exist. */
+	public synchronized void delete(UUID id) {
+		try {
+			Files.deleteIfExists(rawPath(id));
+			Files.deleteIfExists(developedPath(id));
+		} catch (IOException e) {
+			// A leftover file is harmless: nothing refers to it any more.
+		}
+	}
+
 	public synchronized boolean hasRaw(UUID id) {
 		return Files.exists(rawPath(id));
 	}

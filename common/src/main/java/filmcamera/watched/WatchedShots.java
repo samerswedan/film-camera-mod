@@ -1,0 +1,249 @@
+package filmcamera.watched;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import filmcamera.FilmCamera;
+import filmcamera.film.FilmLook;
+import filmcamera.film.FilmType;
+import filmcamera.net.ModPayloads.WatchedBeginPayload;
+import filmcamera.net.ModPayloads.WatchedBusyPayload;
+import filmcamera.net.ModPayloads.WatchedChunkPayload;
+import filmcamera.net.ModPayloads.WatchedRequestPayload;
+import filmcamera.net.UploadGuard;
+import filmcamera.photo.PhotoStore;
+import filmcamera.photo.ServerPhotos;
+import filmcamera.platform.Platform;
+import filmcamera.shot.ShotService;
+
+/**
+ * Watched pictures on the server: now and then, for each player, picks a hidden spot ({@link Viewpoints}), asks the
+ * player's game to take a picture from there, and keeps what comes back, developed and aged, in {@link WatchedData}.
+ *
+ * <p>An upload is taken only against a live permit: the one request this player was sent, in the dimension they were
+ * in, not yet used and not expired. The photo id is made here, never by the client. Server thread only.
+ */
+public final class WatchedShots {
+	/** How long the player's game has to answer a request, in ticks. */
+	public static final int PERMIT_TICKS = 100;
+	static final int JOIN_GRACE_TICKS = 5 * 60 * 20;
+	static final int RETRY_TICKS = 60 * 20;
+	private static final int TICKS_PER_MINUTE = 60 * 20;
+
+	private record Permit(UUID requestId, ResourceKey<Level> dimension, Vec3 pos, int untilTick) {
+	}
+
+	private static final class State {
+		int joinedTick;
+		int nextAttemptTick;
+		Permit permit;
+	}
+
+	private static final Map<UUID, State> STATES = new HashMap<>();
+	/** Watched uploads' own assemblers, apart from camera shots'; a few a minute at most. */
+	private static final ShotService UPLOADS = new ShotService(new UploadGuard(0, 6));
+	private static final RandomSource RANDOM = RandomSource.create();
+
+	/** How many times a player's game has answered busy; read by tests. */
+	public static int busyAnswersForTests;
+	private static int testJoinGrace = -1, testMinTicks = -1, testMaxTicks = -1, testRetryTicks = -1;
+
+	private WatchedShots() {
+	}
+
+	public static void register() {
+		Platform platform = Platform.get();
+		platform.receive(WatchedBusyPayload.TYPE, (payload, player) -> busy(player, payload.requestId()));
+		platform.receive(WatchedBeginPayload.TYPE, (payload, player) ->
+			begin(player, payload.requestId(), payload.totalChunks(), payload.totalBytes()));
+		platform.receive(WatchedChunkPayload.TYPE, (payload, player) ->
+			UPLOADS.chunk(player.getUUID(), payload.requestId(), payload.index(), payload.data())
+				.ifPresent(pixels -> complete(player, payload.requestId(), pixels)));
+		platform.onServerTickEnd(WatchedShots::tick);
+		platform.onPlayerLeft(player -> {
+			STATES.remove(player.getUUID());
+			UPLOADS.disconnect(player.getUUID());
+		});
+		platform.onServerStopping(server -> STATES.clear());
+	}
+
+	private static void tick(MinecraftServer server) {
+		UPLOADS.tick(System.currentTimeMillis());
+		int now = server.getTickCount();
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!Platform.get().canSend(player, WatchedRequestPayload.TYPE)) {
+				continue;
+			}
+			attempt(player, now, p -> Viewpoints.pick(Viewpoints.of((ServerLevel) p.level()), p.position(), p.getYRot(), RANDOM))
+				.ifPresent(request -> Platform.get().send(player, request));
+		}
+	}
+
+	/**
+	 * Decides whether to ask this player for a picture now, and if so where from, recording the permit.
+	 *
+	 * @param picker finds the spot; {@link Viewpoints} in the game, a stand-in in tests
+	 * @return the request to send, or empty if none is due or allowed
+	 */
+	public static Optional<WatchedRequestPayload> attempt(ServerPlayer player, int now, Function<ServerPlayer, Optional<Vec3>> picker) {
+		if (!FilmCamera.config().watchedPhotos) {
+			return Optional.empty();
+		}
+		State state = state(player, now);
+		if (state.permit != null) {
+			if (now <= state.permit.untilTick()) {
+				return Optional.empty();
+			}
+			state.permit = null; // never answered: the next one comes at its time
+		}
+		if (player.isSpectator() || player.isDeadOrDying() || player.isSleeping() || player.isPassenger() || player.isFallFlying()) {
+			return Optional.empty();
+		}
+		if (now - state.joinedTick < joinGrace() || now < state.nextAttemptTick) {
+			return Optional.empty();
+		}
+		MinecraftServer server = player.level().getServer();
+		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))) {
+			return Optional.empty();
+		}
+		Optional<Vec3> spot = picker.apply(player);
+		if (spot.isEmpty()) {
+			state.nextAttemptTick = now + retryTicks();
+			return Optional.empty();
+		}
+		UUID requestId = UUID.randomUUID();
+		state.permit = new Permit(requestId, player.level().dimension(), spot.get(), now + PERMIT_TICKS);
+		state.nextAttemptTick = now + interval();
+		return Optional.of(new WatchedRequestPayload(requestId, spot.get()));
+	}
+
+	/** The player's game can't take it now: forget the request and ask again in a minute. */
+	public static void busy(ServerPlayer player, UUID requestId) {
+		State state = STATES.get(player.getUUID());
+		if (state == null || state.permit == null || !state.permit.requestId().equals(requestId)) {
+			return;
+		}
+		state.permit = null;
+		state.nextAttemptTick = player.level().getServer().getTickCount() + retryTicks();
+		busyAnswersForTests++;
+	}
+
+	/** Starts an upload for this player's live request. False (and nothing started) otherwise. */
+	public static boolean begin(ServerPlayer player, UUID requestId, int totalChunks, int totalBytes) {
+		return livePermit(player, requestId).isPresent()
+			&& UPLOADS.begin(player.getUUID(), requestId, totalChunks, totalBytes, System.currentTimeMillis(), 1);
+	}
+
+	/**
+	 * Takes a finished upload against this player's live request, using the permit up. The picture is saved under a
+	 * fresh id and developed aged; once developed it is kept for the player in the permit's dimension.
+	 *
+	 * @return the new photo's id, or empty if there was no live permit for this request
+	 */
+	public static Optional<UUID> complete(ServerPlayer player, UUID requestId, int[] pixels) {
+		Optional<Permit> permit = livePermit(player, requestId);
+		if (permit.isEmpty()) {
+			return Optional.empty();
+		}
+		STATES.get(player.getUUID()).permit = null;
+		MinecraftServer server = player.level().getServer();
+		PhotoStore store = ServerPhotos.get(server);
+		UUID id = UUID.randomUUID();
+		UUID playerId = player.getUUID();
+		long takenAt = player.level().getGameTime();
+		String dimension = dimension(permit.get().dimension());
+		Vec3 pos = permit.get().pos();
+		store.saveRaw(id, pixels);
+		ServerPhotos.developer(server).develop(store, List.of(id), FilmLook.forType(FilmType.COLOR), true, (frame, result) ->
+			server.execute(() -> {
+				if (result != PhotoStore.DevelopResult.DEVELOPED) {
+					store.delete(frame);
+					return;
+				}
+				var picture = new WaitingPictures.Picture(frame, takenAt, dimension, pos.x, pos.y, pos.z);
+				WatchedData.get(server).add(playerId, picture).forEach(store::delete);
+			}));
+		return Optional.of(id);
+	}
+
+	private static Optional<Permit> livePermit(ServerPlayer player, UUID requestId) {
+		State state = STATES.get(player.getUUID());
+		if (state == null || state.permit == null) {
+			return Optional.empty();
+		}
+		Permit permit = state.permit;
+		int now = player.level().getServer().getTickCount();
+		boolean live = permit.requestId().equals(requestId) && now <= permit.untilTick()
+			&& player.level().dimension().equals(permit.dimension());
+		return live ? Optional.of(permit) : Optional.empty();
+	}
+
+	private static State state(ServerPlayer player, int now) {
+		return STATES.computeIfAbsent(player.getUUID(), id -> {
+			State state = new State();
+			state.joinedTick = now;
+			state.nextAttemptTick = now + interval();
+			return state;
+		});
+	}
+
+	static String dimension(ResourceKey<Level> key) {
+		return key.identifier().toString();
+	}
+
+	private static int interval() {
+		int min = testMinTicks >= 0 ? testMinTicks : FilmCamera.config().watchedMinMinutes * TICKS_PER_MINUTE;
+		int max = testMaxTicks >= 0 ? testMaxTicks : FilmCamera.config().watchedMaxMinutes * TICKS_PER_MINUTE;
+		return min + (max > min ? RANDOM.nextInt(max - min + 1) : 0);
+	}
+
+	private static int joinGrace() {
+		return testJoinGrace >= 0 ? testJoinGrace : JOIN_GRACE_TICKS;
+	}
+
+	private static int retryTicks() {
+		return testRetryTicks >= 0 ? testRetryTicks : RETRY_TICKS;
+	}
+
+	// --- For tests ---
+
+	/** Records a permit for this player in their current dimension, as if a request had been sent. */
+	public static void permitForTests(ServerPlayer player, UUID requestId, Vec3 pos, int untilTick) {
+		state(player, player.level().getServer().getTickCount()).permit =
+			new Permit(requestId, player.level().dimension(), pos, untilTick);
+	}
+
+	/** Makes a request due for this player now: joined long ago, the next attempt now, no permit out. */
+	public static void makeDueForTests(ServerPlayer player, int now) {
+		State state = state(player, now);
+		state.joinedTick = now - JOIN_GRACE_TICKS - 1;
+		state.nextAttemptTick = now;
+		state.permit = null;
+	}
+
+	/**
+	 * Shortens the timings (in ticks), and makes every player's next attempt come within the new interval. A negative
+	 * value goes back to the default.
+	 */
+	public static void setTimingForTests(int joinGrace, int minTicks, int maxTicks, int retryTicks) {
+		testJoinGrace = joinGrace;
+		testMinTicks = minTicks;
+		testMaxTicks = maxTicks;
+		testRetryTicks = retryTicks;
+		for (State state : STATES.values()) {
+			state.nextAttemptTick = Math.min(state.nextAttemptTick, state.joinedTick + Math.max(0, minTicks));
+		}
+	}
+}

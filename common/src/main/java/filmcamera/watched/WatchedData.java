@@ -57,6 +57,14 @@ public final class WatchedData extends SavedData {
 		return taken;
 	}
 
+	public Optional<Picture> oldest(UUID player, String dimension) {
+		return waiting.oldest(player, dimension);
+	}
+
+	public int count(UUID player, String dimension) {
+		return waiting.count(player, dimension);
+	}
+
 	public boolean isFull(UUID player, String dimension) {
 		return waiting.isFull(player, dimension);
 	}

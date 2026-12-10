@@ -54,6 +54,7 @@ public final class FilmCamera {
 		ServerFlash.register();
 		TripodService.register();
 		PrintDeveloping.register();
+		filmcamera.watched.WatchedShots.register();
 		LOGGER.info("Film Camera loaded");
 	}
 }

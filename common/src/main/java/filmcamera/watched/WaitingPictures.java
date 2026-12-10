@@ -76,6 +76,16 @@ public final class WaitingPictures {
 		return Optional.of(oldest);
 	}
 
+	/** The player's oldest picture from that dimension, left in place. */
+	public Optional<Picture> oldest(UUID player, String dimension) {
+		List<Picture> list = list(player, dimension);
+		return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+	}
+
+	public int count(UUID player, String dimension) {
+		return list(player, dimension).size();
+	}
+
 	public boolean isFull(UUID player, String dimension) {
 		return list(player, dimension).size() >= CAP;
 	}
