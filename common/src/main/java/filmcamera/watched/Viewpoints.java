@@ -48,6 +48,16 @@ public final class Viewpoints {
 		/** The light there, sky (as darkened by the time of day) or block, whichever is brighter. */
 		int light(BlockPos pos);
 
+		/** Glass, stained or tinted, as a block or a pane: what a window is made of. */
+		default boolean isGlass(BlockPos pos) {
+			return false;
+		}
+
+		/** Open to the sky, nothing above it. */
+		default boolean canSeeSky(BlockPos pos) {
+			return true;
+		}
+
 		/** The dimension glows on its own (the Nether, the End), so its dark still shows something. */
 		default boolean ambientLit() {
 			return false;
@@ -83,7 +93,7 @@ public final class Viewpoints {
 		Vec3 head = playerFeet.add(0, EYE_HEIGHT, 0);
 		Vec3 chest = playerFeet.add(0, CHEST_HEIGHT, 0);
 		int feetY = BlockPos.containing(playerFeet).getY();
-		if (!world.ambientLit() && world.light(BlockPos.containing(head)) < MIN_LIGHT) {
+		if (!litEnough(world, head)) {
 			return Optional.empty();
 		}
 
@@ -105,6 +115,11 @@ public final class Viewpoints {
 		}
 		valid.sort(Comparator.comparingDouble(Candidate::score).reversed());
 		return Optional.of(valid.get(random.nextInt(Math.min(BEST, valid.size()))).eye());
+	}
+
+	/** Enough light at the player's head for a picture: always where the dimension glows on its own. */
+	static boolean litEnough(World world, Vec3 head) {
+		return world.ambientLit() || world.light(BlockPos.containing(head)) >= MIN_LIGHT;
 	}
 
 	/** The highest place in the column near the player's height where someone could stand, as their feet block. */
