@@ -113,7 +113,7 @@ class PhotoStoreTest {
 		int size = img.getWidth();
 		for (int y = 0; y < size; y++) {
 			for (int x = 0; x < size; x++) {
-				boolean torn = wear.torn((x + 0.5) / size, (y + 0.5) / size);
+				boolean torn = filmcamera.film.Ageing.tornAt(wear, x, y, size);
 				assertEquals(torn ? 0 : 255, img.getRGB(x, y) >>> 24, "pixel " + x + "," + y);
 			}
 		}

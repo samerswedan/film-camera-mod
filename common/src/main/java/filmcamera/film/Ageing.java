@@ -4,9 +4,11 @@ import java.util.SplittableRandom;
 
 /**
  * Makes a developed picture into a print found years later, for watched prints: the whole sheet, a border of old paper
- * included, as one picture. The picture is laid into the paper (scaled to fit inside a border 7/142 of the width, as a
- * held print's), yellowed, its blacks lifted and its colour drained a little, its edge sinking into the paper; then the
+ * included, as one picture. The picture is laid into the paper (scaled to fit inside a border of 3 texels, close to a
+ * held print's 7/142), yellowed, its blacks lifted and its colour drained a little, its edge sinking into the paper; then the
  * print's own {@link Wear} is drawn over paper and picture alike (stains, creases, foxing) and torn away see-through.
+ * Where it is paper the print is drawn like a vanilla texture, on a grid of {@link #TEXELS} texels across: the border,
+ * the tears and the pale torn edges are flat texels; the picture inside stays fine.
  * Begun as a port of the explorer's ageing in the found photos' old {@code found_photos.py} (git history, efa8147),
  * at the strength of its first pictures, so the player in the picture stays easy to make out. The old script's faint
  * paper bloom (mottling) is left out, at the owner's request.
@@ -26,14 +28,30 @@ public final class Ageing {
 	private static final float[] TORN = {240, 234, 216};
 	/** No channel of an old print goes darker than this: its blacks have faded. */
 	private static final int FLOOR = 20;
-	private static final double HELD_MARGIN = 7, HELD_PRINT = 142;
+	/** The paper border, in texels: 3 of 64, close to the 7/142 of a held print. */
+	private static final int BORDER_TEXELS = 3;
 
 	private Ageing() {
 	}
 
 	/** How wide the paper border is on a print {@code size} pixels across. */
 	public static int border(int size) {
-		return (int) Math.round(size * HELD_MARGIN / HELD_PRINT);
+		return BORDER_TEXELS * texel(size);
+	}
+
+	/** The print is drawn on a grid of this many texels across, as a vanilla texture: tears and paper follow it. */
+	public static final int TEXELS = 64;
+
+	/** How many pixels across one texel is, on a print {@code size} pixels across. */
+	public static int texel(int size) {
+		return Math.max(1, size / TEXELS);
+	}
+
+	/** Whether pixel (x, y) of a print {@code size} across is torn away: the wear, read at the centre of its texel. */
+	public static boolean tornAt(Wear wear, int x, int y, int size) {
+		int texel = texel(size);
+		double across = (double) size / texel;
+		return wear.torn((x / texel + 0.5) / across, (y / texel + 0.5) / across);
 	}
 
 	public static int[] age(int[] argb, int size, long seed) {
@@ -55,24 +73,57 @@ public final class Ageing {
 		}
 		foxing(rnd, wear.foxing(), size, r, g, b);
 
-		boolean[] torn = new boolean[n];
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
-				torn[y * size + x] = wear.torn((x + 0.5) / size, (y + 0.5) / size);
+		// Paper, tears and torn edges are drawn on the texel grid, as a vanilla texture is; the picture stays fine.
+		int texel = texel(size), across = size / texel, border = border(size);
+		boolean[] torn = new boolean[across * across];
+		for (int ty = 0; ty < across; ty++) {
+			for (int tx = 0; tx < across; tx++) {
+				torn[ty * across + tx] = tornAt(wear, tx * texel, ty * texel, size);
 			}
 		}
-		tornEdges(rnd, torn, size, r, g, b);
-
 		int[] out = new int[n];
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
-				int i = y * size + x;
-				double grain = rnd.nextGaussian() * 5; // drawn for every pixel, so the grain doesn't shift with the tear
-				if (torn[i]) {
-					out[i] = 0;
+		for (int ty = 0; ty < across; ty++) {
+			for (int tx = 0; tx < across; tx++) {
+				int x0 = tx * texel, y0 = ty * texel;
+				if (torn[ty * across + tx]) {
+					continue; // stays see-through
+				}
+				boolean paper = x0 < border || x0 >= size - border || y0 < border || y0 >= size - border;
+				boolean edge = tornNear(torn, across, tx, ty);
+				if (paper || edge) {
+					// one flat colour: the texel's mean, a little noise, and the pale torn core along a tear
+					float mr = 0, mg = 0, mb = 0;
+					for (int y = y0; y < y0 + texel; y++) {
+						for (int x = x0; x < x0 + texel; x++) {
+							mr += r[y * size + x];
+							mg += g[y * size + x];
+							mb += b[y * size + x];
+						}
+					}
+					float count = texel * texel, jitter = (float) (rnd.nextGaussian() * 4);
+					mr = mr / count + jitter;
+					mg = mg / count + jitter;
+					mb = mb / count + jitter;
+					if (edge) {
+						mr += (TORN[0] - mr) * 0.55f;
+						mg += (TORN[1] - mg) * 0.55f;
+						mb += (TORN[2] - mb) * 0.55f;
+					}
+					int flat = 0xFF000000 | channel(mr) << 16 | channel(mg) << 8 | channel(mb);
+					for (int y = y0; y < y0 + texel; y++) {
+						for (int x = x0; x < x0 + texel; x++) {
+							out[y * size + x] = flat;
+						}
+					}
 					continue;
 				}
-				out[i] = 0xFF000000 | channel(r[i] + grain) << 16 | channel(g[i] + grain) << 8 | channel(b[i] + grain);
+				for (int y = y0; y < y0 + texel; y++) {
+					for (int x = x0; x < x0 + texel; x++) {
+						int i = y * size + x;
+						double grain = rnd.nextGaussian() * 5;
+						out[i] = 0xFF000000 | channel(r[i] + grain) << 16 | channel(g[i] + grain) << 8 | channel(b[i] + grain);
+					}
+				}
 			}
 		}
 		return out;
@@ -177,29 +228,17 @@ public final class Ageing {
 		}
 	}
 
-	/** Where the paper was torn its pale, fibrous core shows along the edge. */
-	private static void tornEdges(SplittableRandom rnd, boolean[] torn, int size, float[] r, float[] g, float[] b) {
-		float[] fibre = noise(rnd, size, 2, 1);
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
-				int i = y * size + x;
-				if (torn[i]) {
-					continue;
-				}
-				int near = 3;
-				for (int dy = -2; dy <= 2; dy++) {
-					for (int dx = -2; dx <= 2; dx++) {
-						int nx = x + dx, ny = y + dy;
-						if (nx >= 0 && ny >= 0 && nx < size && ny < size && torn[ny * size + nx]) {
-							near = Math.min(near, Math.max(Math.abs(dx), Math.abs(dy)));
-						}
-					}
-				}
-				if (near <= 2) {
-					blend(r, g, b, i, TORN, (near == 1 ? 0.55 : 0.2) * (0.6 + 0.4 * fibre[i]));
+	/** A texel next to a torn one (sides or corners): where the paper's pale core shows. */
+	private static boolean tornNear(boolean[] torn, int across, int tx, int ty) {
+		for (int dy = -1; dy <= 1; dy++) {
+			for (int dx = -1; dx <= 1; dx++) {
+				int nx = tx + dx, ny = ty + dy;
+				if (nx >= 0 && ny >= 0 && nx < across && ny < across && torn[ny * across + nx]) {
+					return true;
 				}
 			}
 		}
+		return false;
 	}
 
 	/** Foxing: small brown spots, sometimes gathered in a cluster. */

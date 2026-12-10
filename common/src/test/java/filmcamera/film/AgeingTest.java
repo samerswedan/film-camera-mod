@@ -40,7 +40,7 @@ class AgeingTest {
 			for (int y = 0; y < S; y++) {
 				for (int x = 0; x < S; x++) {
 					int alpha = out[y * S + x] >>> 24;
-					assertEquals(wear.torn((x + 0.5) / S, (y + 0.5) / S) ? 0 : 255, alpha, "seed " + seed + ": pixel " + x + "," + y);
+					assertEquals(Ageing.tornAt(wear, x, y, S) ? 0 : 255, alpha, "seed " + seed + ": pixel " + x + "," + y);
 				}
 			}
 		}
@@ -52,7 +52,7 @@ class AgeingTest {
 		int[] in = new int[S * S];
 		Arrays.fill(in, 0xFF000000);
 		int border = Ageing.border(S);
-		assertEquals(13, border, "7/142 of the width, as on a held print");
+		assertEquals(12, border, "three paper texels, close to the 7/142 of a held print");
 		for (long seed = 0; seed < 5; seed++) {
 			int[] out = Ageing.age(in, S, seed);
 			int paper = 0, sampled = 0;
@@ -71,6 +71,34 @@ class AgeingTest {
 			}
 			assertTrue(paper > sampled * 0.85, "seed " + seed + ": " + paper + " of " + sampled + " border pixels are paper");
 			assertTrue(luminance(out[(S / 2) * S + S / 2]) < 90, "seed " + seed + ": the black picture is inside");
+		}
+	}
+
+	/**
+	 * Drawn like a vanilla texture where it is paper: the print is a 64 x 64 grid of texels (4 x 4 pixels at 256), and
+	 * every texel of the border, and every torn or torn-edge texel, is one flat colour; tears follow the texels too.
+	 */
+	@Test
+	void thePaperAndTearsAreBlocky() {
+		int texel = S / 64, border = Ageing.border(S);
+		for (long seed = 0; seed < 6; seed++) {
+			int[] out = Ageing.age(scene(), S, seed);
+			for (int ty = 0; ty < 64; ty++) {
+				for (int tx = 0; tx < 64; tx++) {
+					int first = out[(ty * texel) * S + tx * texel];
+					boolean paper = tx * texel < border || tx * texel >= S - border || ty * texel < border || ty * texel >= S - border;
+					for (int y = 0; y < texel; y++) {
+						for (int x = 0; x < texel; x++) {
+							int p = out[(ty * texel + y) * S + tx * texel + x];
+							String at = "seed " + seed + ": texel " + tx + "," + ty;
+							assertEquals(first >>> 24, p >>> 24, at + " is torn or not all through");
+							if (paper) {
+								assertEquals(first, p, at + " is one flat colour");
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 
