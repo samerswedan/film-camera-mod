@@ -7,12 +7,17 @@ import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -76,6 +81,10 @@ public final class Viewpoints {
 		/** Leaves somewhere a few blocks above. */
 		boolean underLeaves(BlockPos pos);
 	}
+
+	/** The loaders' shared tags for glass: plain, stained and tinted glass, and their panes. */
+	private static final TagKey<Block> GLASS_BLOCKS = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "glass_blocks"));
+	private static final TagKey<Block> GLASS_PANES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "glass_panes"));
 
 	private record Candidate(Vec3 eye, double score) {
 	}
@@ -163,6 +172,21 @@ public final class Viewpoints {
 			@Override
 			public int light(BlockPos pos) {
 				return level.getMaxLocalRawBrightness(pos);
+			}
+
+			@Override
+			public boolean isGlass(BlockPos pos) {
+				BlockState state = level.getBlockState(pos);
+				return state.is(GLASS_BLOCKS) || state.is(GLASS_PANES);
+			}
+
+			/**
+			 * Nothing above that blocks movement (leaves aside): the heightmap, which follows block changes at once and
+			 * counts glass as a roof, where the level's own canSeeSky is full sky light, which glass lets through.
+			 */
+			@Override
+			public boolean canSeeSky(BlockPos pos) {
+				return pos.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
 			}
 
 			@Override

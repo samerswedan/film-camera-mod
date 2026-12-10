@@ -27,7 +27,8 @@ public final class ModGameTests {
 		TripodGameTest.class,
 		WatchedShotGameTest.class,
 		WatchedLootGameTest.class,
-		WatchedCommandsGameTest.class);
+		WatchedCommandsGameTest.class,
+		WatchedWindowGameTest.class);
 
 	private ModGameTests() {
 	}
