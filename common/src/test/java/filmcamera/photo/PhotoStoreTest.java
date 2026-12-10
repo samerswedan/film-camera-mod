@@ -135,6 +135,21 @@ class PhotoStoreTest {
 		assertFalse(img.getColorModel().hasAlpha());
 	}
 
+	@Test
+	void deleteRemovesRawAndDeveloped() {
+		var s = new PhotoStore(dir);
+		var raw = UUID.randomUUID();
+		var developed = UUID.randomUUID();
+		s.saveRaw(raw, gray());
+		s.saveRaw(developed, gray());
+		s.develop(developed, FilmLook.COLOR_WARM);
+		s.delete(raw);
+		s.delete(developed);
+		s.delete(UUID.randomUUID()); // nothing there: harmless
+		assertFalse(s.hasRaw(raw));
+		assertFalse(s.isDeveloped(developed));
+	}
+
 	static int[] gray() {
 		int[] px = new int[256 * 256];
 		Arrays.fill(px, 0xFF808080);

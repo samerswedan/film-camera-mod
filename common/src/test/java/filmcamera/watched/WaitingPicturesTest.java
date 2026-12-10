@@ -94,6 +94,19 @@ class WaitingPicturesTest {
 	}
 
 	@Test
+	void oldestAndCountLeaveTheListAlone() {
+		var waiting = new WaitingPictures();
+		assertEquals(Optional.empty(), waiting.oldest(A, OVERWORLD));
+		Picture first = picture(1, OVERWORLD);
+		waiting.add(A, picture(2, OVERWORLD));
+		waiting.add(A, first);
+		assertEquals(2, waiting.count(A, OVERWORLD));
+		assertEquals(Optional.of(first), waiting.oldest(A, OVERWORLD));
+		assertEquals(2, waiting.count(A, OVERWORLD));
+		assertEquals(0, waiting.count(A, NETHER));
+	}
+
+	@Test
 	void codecRoundTripKeepsEverything() {
 		var waiting = new WaitingPictures();
 		Picture a1 = picture(3, OVERWORLD), a2 = picture(7, NETHER), b1 = picture(4, OVERWORLD);
