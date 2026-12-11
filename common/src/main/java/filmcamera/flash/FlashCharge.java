@@ -22,6 +22,11 @@ public final class FlashCharge {
 		return Math.max(0, Math.min(dustAvailable, room / PER_DUST));
 	}
 
+	/** Whether a flash holding {@code charges} has room for one whole dust: if not, it counts as full. */
+	public static boolean canTakeDust(int charges) {
+		return dustToUse(charges, 1) > 0;
+	}
+
 	/** The charge after adding {@code dust} glowstone dust. */
 	public static int afterDust(int charges, int dust) {
 		return clamp(clamp(charges) + dust * PER_DUST);

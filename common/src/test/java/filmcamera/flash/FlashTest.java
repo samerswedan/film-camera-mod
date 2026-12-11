@@ -29,6 +29,22 @@ class FlashTest {
 	}
 
 	@Test
+	void fullMeansNoRoomForOneDust() {
+		assertTrue(FlashCharge.canTakeDust(28));
+		assertFalse(FlashCharge.canTakeDust(29));
+		assertFalse(FlashCharge.canTakeDust(32));
+	}
+
+	@Test
+	void wantsToFireIgnoresCharge() {
+		assertTrue(new AttachedFlash(0, FlashMode.ON).wantsToFireAt(15));
+		assertFalse(new AttachedFlash(0, FlashMode.ON).firesAt(15));
+		assertTrue(new AttachedFlash(0, FlashMode.AUTO).wantsToFireAt(3));
+		assertFalse(new AttachedFlash(0, FlashMode.AUTO).wantsToFireAt(12));
+		assertFalse(new AttachedFlash(5, FlashMode.OFF).wantsToFireAt(0));
+	}
+
+	@Test
 	void onlyWholeDustIsTaken() {
 		assertEquals(0, FlashCharge.dustToUse(30, 5), "two flashes of room is less than one dust");
 		assertEquals(1, FlashCharge.dustToUse(28, 5));
