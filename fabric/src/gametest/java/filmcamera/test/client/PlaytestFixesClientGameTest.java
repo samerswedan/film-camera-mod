@@ -115,6 +115,19 @@ public class PlaytestFixesClientGameTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			ctx.takeScreenshot("v11_viewfinder_opaque");
 
+			// --- At the eye, the camera slows you to the spyglass's pace, and you can't sprint ---
+			double startZ = ctx.computeOnClient(mc -> mc.player.getZ());
+			ctx.getInput().holdKey(o -> o.keySprint);
+			ctx.getInput().holdKey(o -> o.keyUp);
+			ctx.waitTicks(20);
+			double walked = Math.abs(ctx.computeOnClient(mc -> mc.player.getZ()) - startZ);
+			check(!ctx.computeOnClient(mc -> mc.player.isSprinting()), "no sprinting with the camera at the eye");
+			ctx.getInput().releaseKey(o -> o.keyUp);
+			ctx.getInput().releaseKey(o -> o.keySprint);
+			check(walked < 1.5, "the raised camera slows walking to the spyglass's pace (walked " + walked + " blocks in 20 ticks)");
+			server.runCommand("tp @a 0 -60 0 180 0");
+			ctx.waitTicks(5);
+
 			// --- Shutter blink (drawn just after the capture) ---
 			ctx.runOnClient(mc -> CameraInput.STATE.shotTaken(CameraInput.now() - 10));
 			ctx.takeScreenshot("v11_shutter_blink");

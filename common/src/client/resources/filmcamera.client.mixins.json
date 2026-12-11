@@ -20,6 +20,7 @@
     "NoReequipMixin",
     "PrintSwapMixin",
     "RaiseHandMixin",
+    "SlowWhileRaisedMixin",
     "TimerSkyMixin",
     "TimerTargetMixin",
     "TripodCameraMixin",
