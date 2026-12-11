@@ -73,6 +73,12 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			int charges = server.computeOnServer(s -> CameraItem.flash(player(s).getMainHandItem()).orElseThrow().charges());
 			check(charges == 7, "one flash used: " + charges);
 
+			// --- A dead flash says so, and the shot still goes ahead ---
+			server.runOnServer(s -> hand(s, camera(FlashMode.ON, 0)));
+			shootInHand(ctx, server);
+			String overlay = ctx.computeOnClient(mc -> overlayKey(mc.gui.hud));
+			check("filmcamera.flash.out_of_power".equals(overlay), "dead flash message: " + overlay);
+
 			// --- The flash mode key ---
 			ctx.getInput().pressKey(CameraInput.FLASH_MODE_KEY);
 			ctx.waitTicks(5);
@@ -247,6 +253,19 @@ public class FlashAndTripodClientGameTest implements FabricClientGameTest {
 			return sum / (image.getWidth() * image.getHeight());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** The translation key of the action-bar message showing now, or null. Read by reflection: tests only. */
+	private static String overlayKey(net.minecraft.client.gui.Hud hud) {
+		try {
+			java.lang.reflect.Field field = net.minecraft.client.gui.Hud.class.getDeclaredField("overlayMessageString");
+			field.setAccessible(true);
+			Object message = field.get(hud);
+			return message instanceof net.minecraft.network.chat.Component c
+				&& c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : null;
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
 		}
 	}
 

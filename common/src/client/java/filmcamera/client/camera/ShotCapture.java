@@ -81,7 +81,12 @@ public final class ShotCapture {
 		}
 		Vec3 lens = tripod.map(TripodView::lensPosition).orElse(client.player.getEyePosition());
 		Optional<AttachedFlash> flash = CameraItem.flash(camera);
-		if (flash.isPresent() && flash.get().firesAt(client.level.getMaxLocalRawBrightness(BlockPos.containing(lens)))) {
+		int brightness = client.level.getMaxLocalRawBrightness(BlockPos.containing(lens));
+		if (tripod.isEmpty() && flash.isPresent() && flash.get().charges() == 0 && flash.get().wantsToFireAt(brightness)) {
+			// The flash would have gone off: say why it didn't. The shot still goes ahead, without it.
+			client.gui.hud.setOverlayMessage(Component.translatable("filmcamera.flash.out_of_power"), false);
+		}
+		if (flash.isPresent() && flash.get().firesAt(brightness)) {
 			FlashShot.request(tripod, lit -> capture(tripod, lit));
 		} else {
 			capture(tripod, false);
