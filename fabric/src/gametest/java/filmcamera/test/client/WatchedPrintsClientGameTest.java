@@ -105,7 +105,9 @@ public class WatchedPrintsClientGameTest implements FabricClientGameTest {
 				check(!PhotoTextures.onPaper(ordinaryId, false).equals(PhotoTextures.get(ordinaryId)), "an ordinary one is mounted");
 				check(PrintLook.heldSheet(WatchedPrints.print(id, DAY)).equals(PhotoTextures.get(id)), "held, the sheet is its picture");
 				check(PrintLook.heldPicture(WatchedPrints.print(id, DAY)).equals(PrintLook.CLEAR), "with nothing drawn over it");
-				check(PrintLook.heldSheet(print(ordinary)).equals(PhotoTextures.PRINT_PAPER), "an ordinary print is held on paper");
+				check(PrintLook.heldSheet(print(ordinary)).equals(PhotoTextures.onPaper(ordinaryId, false)),
+					"an ordinary print is held as its whole sheet, photo laid into the paper");
+				check(PrintLook.heldPicture(print(ordinary)).equals(PrintLook.CLEAR), "with nothing pasted over it");
 				WornPhoto condition = new WornPhoto();
 				check(condition.get(WatchedPrints.print(id, DAY), null, null, 0, ItemDisplayContext.GUI), "worn icon for a watched print");
 				check(!condition.get(print(ordinary), null, null, 0, ItemDisplayContext.GUI), "own icon for an ordinary print");

@@ -17,38 +17,23 @@ public final class PrintLook {
 	private PrintLook() {
 	}
 
-	/** The print's picture, as drawn in your hand and on the photo screen. */
-	public static Identifier photo(ItemStack print) {
-		PhotoData photo = print.get(ModComponents.PHOTO);
-		if (photo == null || print.has(ModComponents.UNDEVELOPED)) {
-			return PhotoTextures.PLACEHOLDER;
-		}
-		Long since = print.get(ModComponents.DEVELOPING);
-		if (since == null) {
-			return PhotoTextures.get(photo.id());
-		}
-		return PhotoTextures.developing(photo.id(), since, PrintDevelopment.progress(false, since, gameTime()));
-	}
-
-	/** See-through: what a worn print in hand shows over its "map background", which is its whole picture. */
+	/** See-through: what a print in hand shows over its "map background", which is the whole sheet. */
 	public static final Identifier CLEAR = filmcamera.FilmCamera.id("textures/misc/clear.png");
 
-	/** What a print in hand shows on the held map: its picture, or nothing over a worn print's whole sheet. */
+	/** What a print in hand shows on the held map: nothing, for its "map background" is the whole sheet already. */
 	public static Identifier heldPicture(ItemStack print) {
-		return isWornAndDeveloped(print) ? CLEAR : photo(print);
+		return CLEAR;
 	}
 
-	/** What a print in hand is drawn on, edge to edge: its clean paper, or a worn print's own picture. */
+	/** What a print in hand is drawn on, edge to edge: the whole sheet, as {@link #onPaper(ItemStack)}. */
 	public static Identifier heldSheet(ItemStack print) {
-		return isWornAndDeveloped(print) ? photo(print) : PhotoTextures.PRINT_PAPER;
+		return onPaper(print);
 	}
 
-	private static boolean isWornAndDeveloped(ItemStack print) {
-		return WornPrints.isWorn(print.get(ModComponents.PHOTO)) && !print.has(ModComponents.UNDEVELOPED)
-			&& !print.has(ModComponents.DEVELOPING);
-	}
-
-	/** The print on its paper, as an item frame shows it. */
+	/**
+	 * The whole print, photo laid into its paper ({@link filmcamera.photo.PaperMount}), or a worn print's own picture,
+	 * which is its whole sheet: as it looks in hand, in a frame and on the photo screen.
+	 */
 	public static Identifier onPaper(ItemStack print) {
 		PhotoData photo = print.get(ModComponents.PHOTO);
 		if (photo == null || print.has(ModComponents.UNDEVELOPED)) {

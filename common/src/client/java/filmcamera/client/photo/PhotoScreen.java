@@ -28,7 +28,7 @@ public class PhotoScreen extends Screen {
 	private static final int NOTE = 0xFFA0A0A0;
 	private static final int NOTE_LINE = 10;
 
-	/** The picture to show, read every frame: a held print may still be developing in. Null once the print is gone. */
+	/** The whole print to show, read every frame: a held print may still be developing in. Null once the print is gone. */
 	private final Supplier<Identifier> photo;
 	/** The photo shown, read alongside {@link #photo}; it picks the paper and the note. */
 	private final Supplier<@Nullable PhotoData> data;
@@ -40,14 +40,14 @@ public class PhotoScreen extends Screen {
 
 	/** A developed print of the photo, on worn paper with its note if it is a watched one. */
 	public PhotoScreen(PhotoData photo) {
-		this(() -> PhotoTextures.get(photo.id()), () -> photo);
+		this(() -> PhotoTextures.onPaper(photo.id(), WornPrints.isWorn(photo)), () -> photo);
 	}
 
 	/** The print in a player's hand, as it looks right now; the screen closes if the print leaves the hand. */
 	public static PhotoScreen held(Supplier<ItemStack> print) {
 		return new PhotoScreen(() -> {
 			ItemStack stack = print.get();
-			return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO) ? PrintLook.photo(stack) : null;
+			return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO) ? PrintLook.onPaper(stack) : null;
 		}, () -> print.get().get(ModComponents.PHOTO));
 	}
 
@@ -66,14 +66,13 @@ public class PhotoScreen extends Screen {
 			return;
 		}
 		PhotoData shown = data.get();
-		boolean whole = WornPrints.isWorn(shown);
 		Optional<Component> note = shown == null ? Optional.empty() : WatchedPrints.note(shown);
 		// A note takes up to two lines under the print, so the print gives up that much room and moves up.
 		int noteRoom = note.isPresent() ? 2 * NOTE_LINE + 4 : 0;
 		int size = Math.max(32, Math.min(width, height - noteRoom) - 48);
 		int x = (width - size) / 2;
 		int y = (height - noteRoom - size) / 2;
-		PrintPaper.draw(graphics, picture, whole, x, y, size);
+		PrintPaper.draw(graphics, picture, x, y, size);
 		note.ifPresent(text -> {
 			int margin = PrintPaper.margin(size);
 			List<FormattedCharSequence> lines = font.split(text.copy().withStyle(ChatFormatting.ITALIC), size + 2 * margin);

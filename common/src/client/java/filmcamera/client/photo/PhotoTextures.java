@@ -247,9 +247,10 @@ public final class PhotoTextures {
 			developing.texture.upload();
 		}
 		NativeImage mounted = developing.onPaperTexture == null ? null : developing.onPaperTexture.getPixels();
-		if (mounted != null) {
+		Paper paper = paper(PRINT_PAPER);
+		if (mounted != null && paper != null) {
 			int[] pixels = pixels(mounted);
-			PaperMount.copyPhoto(blended, developing.width, pixels);
+			PaperMount.layPhoto(blended, developing.width, paper.pixels(), paper.width(), pixels);
 			write(pixels, mounted);
 			developing.onPaperTexture.upload();
 		}
