@@ -80,9 +80,14 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 
 Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely at who is in them, and from where: now and then one was taken through your own window.
 
+**How they're made.** Every 20 to 40 minutes of play (by default), the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and kept, and later turns up in a chest as a Strange Photograph. So the picture shows whatever your game draws at that moment, including other players nearby. Drawing it means rendering the world a second time in one frame, which can show as a brief hitch on a slower computer. Nothing is taken while a menu is open, the game is paused or a shader pack is on.
+
+- **Players** can turn it off in `config/filmcamera-client.json` on their own computer: set `allowWatchedPictures` to `false`. The game then says no, and the server doesn't ask again that visit.
+- **Server owners** can turn it off for everyone with `watchedPhotos` in `config/filmcamera.json` (see [Configuration](#configuration)).
+
 ### On a server
 
-The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`. Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
+The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`, up to `maxPhotoStorageMb` (1 GB by default): once the world's photos reach it, no new pictures are taken, players are told so, and the server log says why. Photos are never deleted by the mod, just as the game keeps every map it has made. Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
 
 ## Configuration
 
@@ -93,10 +98,17 @@ The mod has to be installed on the server and on every player's game. Photos are
 | `shotsPerRoll` | `16` | Shots on a newly loaded roll |
 | `shotCooldownMillis` | `1000` | Minimum time between two shots from one player |
 | `maxUploadsPerMinute` | `20` | Most shots one player can upload per minute |
-| `watchedPhotos` | `true` | Whether the old photographs found in chests are made at all. Off: none are made or found, and any already waiting are kept for when it is turned on again |
+| `maxPhotoStorageMb` | `1024` | Most disk the world's photos may use, in megabytes; `0` for no limit. Past it no new pictures are taken (players are told); photos already kept are never touched |
+| `watchedPhotos` | `true` | Whether Strange Photographs are made at all: whether the server asks players' games for hidden pictures of them (see [Found in chests](#found-in-chests)). Off: none are asked for or found, and any already waiting are kept for when it is turned on again |
 | `watchedMinMinutes` | `20` | Least time between two of them for one player, in minutes of play |
 | `watchedMaxMinutes` | `40` | Most time between two of them for one player |
 | `watchedChestOneIn` | `8` | About one structure chest in this many can hold one. Read when loot tables load: takes effect after `/reload` or a restart |
+
+`config/filmcamera-client.json` on each player's computer:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `allowWatchedPictures` | `true` | Whether servers may ask this game for hidden pictures of you for Strange Photographs. Off: the game says no, and the server doesn't ask again that visit |
 
 The sulfur and cinnabar items are taken from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can swap them.
 
