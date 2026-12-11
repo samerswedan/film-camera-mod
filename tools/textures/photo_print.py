@@ -12,7 +12,7 @@ inset = {}   # (side, position) -> how far the edge is bitten in
 for side in range(4):
     p = 3
     while p < N - 3:
-        if rnd.random() < 0.035:
+        if rnd.random() < 0.012:
             depth = 1
             length = 1
             for i in range(length):
@@ -44,7 +44,7 @@ for y in range(N):
             r = rnd.random(); c = PAPER[2] if r < 0.15 else PAPER[1] if r < 0.5 else PAPER[0]
         px[x, y] = c
 # a few short cracks running in from the edge
-for _ in range(2):
+for _ in range(1):
     side = rnd.randrange(4); pos = rnd.randrange(8, N - 8); length = 1
     for k in range(1, length + 1):
         x, y = {0: (pos, k), 1: (N - 1 - k, pos), 2: (pos, N - 1 - k), 3: (k, pos)}[side]
