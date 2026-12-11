@@ -179,6 +179,21 @@ public final class ModPayloads {
 		}
 	}
 
+	/** Client → server: the camera in this slot of my open menu has that slot highlighted (-1 none, 0 film, 1 flash). */
+	public record CameraHighlightPayload(int slot, int highlight) implements CustomPacketPayload {
+		public static final Type<CameraHighlightPayload> TYPE = new Type<>(FilmCamera.id("camera_highlight"));
+		public static final StreamCodec<ByteBuf, CameraHighlightPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CameraHighlightPayload::slot,
+			ByteBufCodecs.VAR_INT, CameraHighlightPayload::highlight,
+			CameraHighlightPayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Client → server: fire the flash of the camera in hand (or on that tripod) for the shot about to be taken. */
 	public record FlashPayload(Optional<BlockPos> tripod) implements CustomPacketPayload {
 		public static final Type<FlashPayload> TYPE = new Type<>(FilmCamera.id("flash"));
@@ -301,6 +316,7 @@ public final class ModPayloads {
 		Platform.get().serverbound(FlashPayload.TYPE, FlashPayload.CODEC);
 		Platform.get().clientbound(FlashLitPayload.TYPE, FlashLitPayload.CODEC);
 		Platform.get().serverbound(FlashModePayload.TYPE, FlashModePayload.CODEC);
+		Platform.get().serverbound(CameraHighlightPayload.TYPE, CameraHighlightPayload.CODEC);
 		Platform.get().clientbound(TripodViewPayload.TYPE, TripodViewPayload.CODEC);
 		Platform.get().serverbound(TripodAimPayload.TYPE, TripodAimPayload.CODEC);
 		Platform.get().serverbound(TripodTimerPayload.TYPE, TripodTimerPayload.CODEC);

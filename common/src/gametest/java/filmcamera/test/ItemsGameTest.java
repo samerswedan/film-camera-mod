@@ -8,13 +8,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 
 import filmcamera.FilmCamera;
+import filmcamera.camera.CameraSlot;
+import filmcamera.item.CameraHighlights;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.item.CameraItem;
@@ -103,6 +107,40 @@ public class ItemsGameTest {
 		helper.assertTrue(CameraItem.unloadFilm(new ItemStack(ModItems.CAMERA)).isEmpty(), "nothing to unload");
 		helper.succeed();
 	}
+
+	@ModGameTest
+	public void highlightPayloadSetsTheHighlight(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		CameraItem.loadFilm(camera, new ItemStack(ModItems.COLOR_FILM_ROLL));
+		player.getInventory().setItem(0, camera);
+		ItemStack stack = player.containerMenu.getSlot(HOTBAR_0).getItem();
+		CameraHighlights.apply(player, HOTBAR_0, CameraSlot.FILM.id());
+		helper.assertValueEqual(CameraItem.highlight(stack).orElse(null), CameraSlot.FILM, "film highlighted");
+		CameraHighlights.apply(player, HOTBAR_0, -1);
+		helper.assertTrue(CameraItem.highlight(stack).isEmpty(), "highlight cleared");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void badHighlightPayloadsAreIgnored(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		CameraItem.loadFilm(camera, new ItemStack(ModItems.COLOR_FILM_ROLL));
+		player.getInventory().setItem(0, camera);
+		player.getInventory().setItem(1, new ItemStack(Items.DIRT));
+		ItemStack stack = player.containerMenu.getSlot(HOTBAR_0).getItem();
+		CameraHighlights.apply(player, -5, 0);
+		CameraHighlights.apply(player, 9999, 0);
+		CameraHighlights.apply(player, HOTBAR_0, 7);
+		CameraHighlights.apply(player, HOTBAR_0 + 1, 0);
+		helper.assertTrue(stack.get(ModComponents.CAMERA_HIGHLIGHT) == null, "camera untouched");
+		helper.assertTrue(player.containerMenu.getSlot(HOTBAR_0 + 1).getItem().get(ModComponents.CAMERA_HIGHLIGHT) == null, "dirt untouched");
+		helper.succeed();
+	}
+
+	/** The first hotbar slot in the player's own inventory menu. */
+	private static final int HOTBAR_0 = 36;
 
 	@ModGameTest
 	public void recipesExist(GameTestHelper helper) {

@@ -9,6 +9,7 @@ import filmcamera.album.AlbumService;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
 import filmcamera.flash.ServerFlash;
+import filmcamera.item.CameraHighlights;
 import filmcamera.net.ModPayloads;
 import filmcamera.net.PhotoServing;
 import filmcamera.platform.Platform;
@@ -52,6 +53,7 @@ public final class FilmCamera {
 		AlbumService.register();
 		CameraPoseSync.register();
 		ServerFlash.register();
+		CameraHighlights.register();
 		TripodService.register();
 		PrintDeveloping.register();
 		LOGGER.info("Film Camera loaded");
