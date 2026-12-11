@@ -131,4 +131,15 @@ class ShotServiceTest {
 		assertTrue(s.begin(player, UUID.randomUUID(), 1, 10, 0, 5));
 		assertFalse(s.begin(player, UUID.randomUUID(), 1, 10, 500, 5));
 	}
+
+	/** Starting an upload says whether it went ahead, and if not, why. */
+	@Test
+	void startingSaysWhyAShotWasRefused() {
+		ShotService s = new ShotService(new UploadGuard(1000, 100));
+		assertEquals(ShotService.Begin.NO_FILM, s.start(player, UUID.randomUUID(), 1, 10, 0, 0));
+		assertEquals(ShotService.Begin.INVALID, s.start(player, UUID.randomUUID(), 7, 10, 0, 5));
+		assertEquals(ShotService.Begin.STARTED, s.start(player, UUID.randomUUID(), 1, 10, 0, 5));
+		assertEquals(ShotService.Begin.TOO_SOON, s.start(player, UUID.randomUUID(), 1, 10, 500, 5));
+		assertTrue(ShotService.Begin.TOO_SOON.tellsThePlayer() && !ShotService.Begin.INVALID.tellsThePlayer());
+	}
 }

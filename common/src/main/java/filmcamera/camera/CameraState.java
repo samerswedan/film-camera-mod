@@ -141,6 +141,14 @@ public final class CameraState {
 		return true;
 	}
 
+	/**
+	 * The shot's upload has gone out: the cooldown runs again from now, as the server times it from when the upload
+	 * arrives. A flash shot waits for its light before it is taken, so this keeps the next shot from arriving too soon.
+	 */
+	public void uploadSent(long nowMillis) {
+		lastShotMillis = Math.max(lastShotMillis, nowMillis);
+	}
+
 	/** The frame was captured: start the shutter blink and schedule the film advance. */
 	public void shotTaken(long nowMillis) {
 		shotTaken(nowMillis, false);

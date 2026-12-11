@@ -24,6 +24,7 @@ import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.net.Chunks;
+import filmcamera.net.ModPayloads;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import filmcamera.net.ModPayloads.ShotBeginPayload;
@@ -63,6 +64,11 @@ public final class ShotCapture {
 	public static void register() {
 		FlashShot.register();
 		ClientPlatform.get().receive(TripodFirePayload.TYPE, ShotCapture::timerShot);
+		ClientPlatform.get().receive(ModPayloads.ShotRefusedPayload.TYPE, payload -> {
+			Minecraft client = Minecraft.getInstance();
+			client.gui.hud.setOverlayMessage(Component.translatable(
+				payload.storageFull() ? "filmcamera.shot.storage_full" : "filmcamera.shot.not_ready"), false);
+		});
 		WatchedCapture.register();
 	}
 
@@ -231,6 +237,8 @@ public final class ShotCapture {
 			return;
 		}
 		UUID shotId = UUID.randomUUID();
+		// The server times the cooldown from when this arrives: run the camera's from now too.
+		CameraInput.STATE.uploadSent(System.currentTimeMillis());
 		sendChunks(png, (chunks, bytes) -> new ShotBeginPayload(shotId, chunks, bytes, tripod),
 			(index, data) -> new ShotChunkPayload(shotId, index, data));
 	}

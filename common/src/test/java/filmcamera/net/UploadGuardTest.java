@@ -34,4 +34,15 @@ class UploadGuardTest {
 		assertTrue(g.tryBegin(UUID.randomUUID(), 0));
 		assertTrue(g.tryBegin(UUID.randomUUID(), 0));
 	}
+
+	/** A refused upload says why, so the player can be told the camera wasn't ready. */
+	@Test
+	void aRefusalSaysWhy() {
+		var g = new UploadGuard(1000, 2);
+		var p = UUID.randomUUID();
+		org.junit.jupiter.api.Assertions.assertEquals(UploadGuard.Result.OK, g.check(p, 0));
+		org.junit.jupiter.api.Assertions.assertEquals(UploadGuard.Result.TOO_SOON, g.check(p, 500));
+		org.junit.jupiter.api.Assertions.assertEquals(UploadGuard.Result.OK, g.check(p, 1000));
+		org.junit.jupiter.api.Assertions.assertEquals(UploadGuard.Result.TOO_MANY, g.check(p, 5000));
+	}
 }

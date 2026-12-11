@@ -165,6 +165,21 @@ public final class ModPayloads {
 		}
 	}
 
+	/**
+	 * Server → client: the shot just uploaded wasn't taken, so the player isn't left thinking it was. {@code storageFull}:
+	 * the world can't keep more photos; otherwise the camera wasn't ready (too soon after the last shot, or too many).
+	 */
+	public record ShotRefusedPayload(boolean storageFull) implements CustomPacketPayload {
+		public static final Type<ShotRefusedPayload> TYPE = new Type<>(FilmCamera.id("shot_refused"));
+		public static final StreamCodec<ByteBuf, ShotRefusedPayload> CODEC =
+			ByteBufCodecs.BOOL.map(ShotRefusedPayload::new, ShotRefusedPayload::storageFull);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Server → client: this player has their camera up (or not), for the third-person pose. */
 	public record CameraPosePayload(int entityId, boolean raised) implements CustomPacketPayload {
 		public static final Type<CameraPosePayload> TYPE = new Type<>(FilmCamera.id("camera_pose"));
@@ -375,6 +390,7 @@ public final class ModPayloads {
 		Platform.get().serverbound(AlbumCaptionPayload.TYPE, AlbumCaptionPayload.CODEC);
 		Platform.get().clientbound(AlbumViewPayload.TYPE, AlbumViewPayload.CODEC);
 		Platform.get().serverbound(ShotBeginPayload.TYPE, ShotBeginPayload.CODEC);
+		Platform.get().clientbound(ShotRefusedPayload.TYPE, ShotRefusedPayload.CODEC);
 		Platform.get().serverbound(ShotChunkPayload.TYPE, ShotChunkPayload.CODEC);
 		Platform.get().serverbound(PhotoRequestPayload.TYPE, PhotoRequestPayload.CODEC);
 		Platform.get().clientbound(PhotoChunkPayload.TYPE, PhotoChunkPayload.CODEC);

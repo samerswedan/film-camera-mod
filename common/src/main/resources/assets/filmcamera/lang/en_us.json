@@ -19,6 +19,8 @@
   "filmcamera.develop.wrong_bath": "This film needs a different bath",
   "filmcamera.develop.needs_sulfur": "Add sulfur to the water first",
   "filmcamera.camera.no_film": "No film in the camera",
+  "filmcamera.shot.not_ready": "The camera wasn't ready: no picture taken",
+  "filmcamera.shot.storage_full": "This world can't keep any more photos",
   "filmcamera.camera.roll_full": "The roll is full",
   "filmcamera.tooltip.album_photos": "%s / %s photos",
   "filmcamera.album.title": "Photo Album",

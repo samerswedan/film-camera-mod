@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
 import filmcamera.item.CameraItem;
+import filmcamera.net.ModPayloads;
 import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.net.UploadGuard;
@@ -73,8 +74,12 @@ public final class ServerShotHandler {
 		Platform.get().receive(ShotBeginPayload.TYPE, (payload, player) -> {
 			int shotsLeft = ShotTarget.resolve(player, payload.tripod())
 				.flatMap(target -> CameraItem.loadedFilm(target.camera())).map(FilmRollContents::shotsLeft).orElse(0);
-			if (service.begin(player.getUUID(), payload.shotId(), payload.totalChunks(), payload.totalBytes(), System.currentTimeMillis(), shotsLeft)) {
+			ShotService.Begin begin = service.start(player.getUUID(), payload.shotId(), payload.totalChunks(), payload.totalBytes(),
+				System.currentTimeMillis(), shotsLeft);
+			if (begin == ShotService.Begin.STARTED) {
 				UPLOAD_TRIPODS.put(player.getUUID(), payload.tripod());
+			} else if (begin.tellsThePlayer()) {
+				Platform.get().send(player, new ModPayloads.ShotRefusedPayload(false));
 			}
 		});
 
