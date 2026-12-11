@@ -51,8 +51,10 @@ public class WatchedCaptureClientGameTest implements FabricClientGameTest {
 				"gamerule send_command_feedback false", "difficulty peaceful", "time set 6000", "weather clear",
 				"gamerule advance_time false", "gamerule advance_weather false",
 				// Something to stand among: trees beside the player, a wall far ahead.
+				// Trees grow to a random height, and a short oak's leaves (2 blocks out from the trunk) hang at head height:
+				// keep every trunk at least 3 blocks clear of the line from SPOT to the player, or they can hide the player.
 				"place feature minecraft:oak -4 -60 -3", "place feature minecraft:birch 6 -60 -6",
-				"place feature minecraft:oak 3 -60 5", "fill -10 -60 -30 10 -56 -30 minecraft:mossy_cobblestone",
+				"place feature minecraft:oak 5 -60 3", "fill -10 -60 -30 10 -56 -30 minecraft:mossy_cobblestone",
 				"tp @a 0.5 -60 0.5 180 0")) {
 				server.runCommand(command);
 			}
