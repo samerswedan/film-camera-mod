@@ -382,7 +382,7 @@ public class PrintGameTest {
 	@ModGameTest
 	public void breakingDropsTheTable(GameTestHelper helper) {
 		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
-		helper.destroyBlock(POS);
+		helper.getLevel().destroyBlock(helper.absolutePos(POS), true);   // broken by hand, with drops
 		helper.assertItemEntityPresent(ModBlocks.DARKROOM_TABLE.asItem(), POS, 2.0);
 		helper.succeed();
 	}
