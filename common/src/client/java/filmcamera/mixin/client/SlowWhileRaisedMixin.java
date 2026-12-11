@@ -6,15 +6,15 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.phys.Vec2;
 
+import filmcamera.camera.CameraState;
 import filmcamera.client.camera.CameraInput;
 
 /**
- * With the camera up you walk as you do looking through a spyglass: at the pace of an item in use, and without
- * sprinting. The camera is raised on the client alone (it never starts using the item), so vanilla's own slowdown
- * doesn't see it; this applies the same one. Movement is the client's to decide, so the server agrees.
+ * With the camera up you walk carefully, as with a spyglass but not as slowly ({@link CameraState#RAISED_WALK_SPEED}),
+ * and can't sprint. The camera is raised on the client alone (it never starts using the item), so vanilla's own
+ * item-use slowdown doesn't see it; this applies one of its own. Movement is the client's to decide, so the server agrees.
  */
 @Mixin(LocalPlayer.class)
 abstract class SlowWhileRaisedMixin {
@@ -25,7 +25,7 @@ abstract class SlowWhileRaisedMixin {
 
 	@ModifyReturnValue(method = "modifyInput", at = @At("RETURN"))
 	private Vec2 filmcamera$walkWithTheCameraUp(Vec2 input) {
-		return filmcamera$slowedByCamera() ? input.scale(UseEffects.DEFAULT.speedMultiplier()) : input;
+		return filmcamera$slowedByCamera() ? input.scale(CameraState.RAISED_WALK_SPEED) : input;
 	}
 
 	@ModifyReturnValue(method = "isSlowDueToUsingItem", at = @At("RETURN"))

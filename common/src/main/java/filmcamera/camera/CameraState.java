@@ -14,6 +14,8 @@ public final class CameraState {
 	public static final long COOLDOWN_MILLIS = 1_100;
 	/** Time to bring the camera from the hand to the eye (and back). */
 	public static final long RAISE_MILLIS = 250;
+	/** Walking speed with the camera at the eye: a careful walk, gentler than the spyglass's crawl (0.2). */
+	public static final float RAISED_WALK_SPEED = 0.5F;
 	/** The shutter blink: fully black for the first third, then fading. */
 	public static final long BLINK_MILLIS = 120;
 	/** With the flash, the screen goes white instead, and fades a little slower. */
