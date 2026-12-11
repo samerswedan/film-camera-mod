@@ -25,7 +25,9 @@ A server and its players all use the same loader.
 | Flash | Glass pane at top centre; iron ingot, redstone lamp, iron ingot in the middle; iron ingot at bottom centre |
 | Tripod | Iron ingot at top centre; three sticks in the middle row; one stick in each bottom corner |
 
-Load film by picking up a roll and clicking it onto the camera in your inventory. Fit a flash the same way, and it shows on the camera. Right-click the camera in your inventory with an empty cursor to take the roll out; with no roll in, the same click takes the flash off.
+The camera loads like a bundle. Pick up a roll and click it onto the camera in your inventory, or pick up the camera and click it onto the roll. A flash goes on the same way, and it shows on the camera. Hover over the camera to see what's inside: the film slot shows the shots left, and the flash slot shows the flashes left. An empty slot shows a grey outline of what goes there.
+
+To take something out, right-click the camera with an empty cursor. A plain right-click takes out a fresh roll or a finished one, otherwise the flash. It never takes out a roll you've started shooting, because opening the camera exposes the film: a partly shot roll comes out exposed, and its unshot frames are lost. To take one out anyway, **scroll** over the camera to highlight its film slot (as you pick an item in a bundle), then right-click. The tooltip warns you first. Scrolling also highlights the flash slot.
 
 ### 2. Shoot
 
@@ -37,7 +39,7 @@ There is no preview. You find out what you got when you develop the roll.
 
 ### Flash
 
-A flash runs on **glowstone dust**: click dust onto the flash (or onto a camera with a flash on it) in your inventory. Each dust is 4 flashes, and a flash holds 32. A new flash is empty.
+A flash runs on **glowstone dust**. Dust goes into a flash, or into a camera with a flash on it, the same way film goes into the camera: click it on in your inventory, or click the camera onto the dust. Each dust is 4 flashes, and a flash holds 32. A flash takes only whole dust, so it counts as full from 29 flashes. A new flash is empty. If you shoot when the flash should fire but it has no charge, the shot goes ahead without it and the screen says *Flash is out of power*.
 
 Press **G** (*Flash Mode* in Controls) while holding the camera to switch the flash between **Off**, **Auto** and **On**. Auto fires only in the dark, where the light is below 8: caves, unlit rooms and at night. The viewfinder shows the mode and the flashes left next to the focal length.
 
@@ -172,6 +174,25 @@ The flash (an old flashbulb's pop and fizz) couldn't be recorded, so `tools/soun
 ```
 python tools/sounds/timer_and_no_film.py tools/sounds/clean common/src/main/resources/assets/filmcamera/sounds/camera
 ```
+
+### Loading sounds
+
+Loading and unloading the camera have their own sounds. Until they're recorded on the Brownie, each one plays a vanilla bundle sound as a stand-in:
+
+| Sound event | Plays when | Stand-in |
+|-------------|------------|----------|
+| `camera.load_film` | a roll goes in | bundle insert |
+| `camera.unload_film` | a roll comes out | bundle remove |
+| `camera.attach_flash` | a flash goes on | bundle insert |
+| `camera.remove_flash` | a flash comes off | bundle remove |
+| `camera.charge_flash` | glowstone dust goes into a flash | bundle insert |
+| `camera.refuse` | the camera won't take what was clicked onto it | bundle full |
+
+To use your own recordings, no code changes are needed:
+
+1. Record and export them as above (mono OGG Vorbis), and put them in `common/src/main/resources/assets/filmcamera/sounds/camera/`, for example `load_film1.ogg`.
+2. In `common/src/main/resources/assets/filmcamera/sounds.json`, replace the event's stand-in, `{"name": "minecraft:item.bundle.insert", "type": "event"}`, with your files, for example `{"name": "filmcamera:camera/load_film1", "volume": 0.6}`. List several takes to have the game pick one at random.
+3. Rebuild with `./gradlew build`.
 
 ## Credits
 
