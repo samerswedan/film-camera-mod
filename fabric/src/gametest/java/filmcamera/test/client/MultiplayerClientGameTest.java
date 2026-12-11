@@ -62,6 +62,9 @@ public class MultiplayerClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (!ClientTests.selected(this)) {
+			return;
+		}
 		dedicatedServer(ctx);
 		restart(ctx);
 	}

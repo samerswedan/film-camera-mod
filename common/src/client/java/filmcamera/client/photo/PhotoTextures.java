@@ -14,6 +14,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 
 import filmcamera.FilmCamera;
@@ -42,6 +43,8 @@ public final class PhotoTextures {
 	private static final Map<UUID, DynamicTexture> ON_PAPER_TEXTURES = new HashMap<>();
 	private static int[] paperPixels;
 	private static int paperSize;
+	private static int[] foundPaperPixels;
+	private static int foundPaperSize;
 	/** The colour of unexposed print paper, ARGB. */
 	private static final int PAPER = 0xFFF4F0E5;
 	/** How often a developing print's picture is re-blended, at most. */
@@ -119,19 +122,49 @@ public final class PhotoTextures {
 		if (photo.equals(PLACEHOLDER)) {
 			return PRINT_PAPER;
 		}
+		if (photo.equals(FoundPrints.BLANK)) {
+			return FoundPrints.PAPER;
+		}
 		Identifier mounted = ON_PAPER.get(id);
 		if (mounted != null) {
 			return mounted;
+		}
+		if (FoundPrints.isFound(id)) {
+			return mountFound(id, photo);
 		}
 		DynamicTexture texture = TEXTURES.get(id);
 		NativeImage image = texture == null ? null : texture.getPixels();
 		if (image == null || image.getWidth() != image.getHeight() || !loadPaper()) {
 			return photo;
 		}
-		int size = PaperMount.size(image.getWidth());
+		return mount(id, pixels(image), image.getWidth(), paperPixels, paperSize);
+	}
+
+	/** A found photo's picture, read from the mod's files, laid on the worn paper; torn pixels stay see-through. */
+	private static Identifier mountFound(UUID id, Identifier picture) {
+		ResourceManager resources = Minecraft.getInstance().getResourceManager();
+		try (InputStream photoIn = resources.open(picture); NativeImage image = NativeImage.read(photoIn)) {
+			if (foundPaperPixels == null) {
+				try (InputStream paperIn = resources.open(FoundPrints.PAPER); NativeImage paper = NativeImage.read(paperIn)) {
+					foundPaperSize = paper.getWidth();
+					foundPaperPixels = pixels(paper);
+				}
+			}
+			if (image.getWidth() != image.getHeight()) {
+				return FoundPrints.PAPER;
+			}
+			return mount(id, pixels(image), image.getWidth(), foundPaperPixels, foundPaperSize);
+		} catch (IOException e) {
+			FilmCamera.LOGGER.warn("Couldn't lay found photo {} on its paper", picture, e);
+			return FoundPrints.PAPER;
+		}
+	}
+
+	private static Identifier mount(UUID id, int[] photoPixels, int photoSize, int[] paper, int paperWidth) {
+		int size = PaperMount.size(photoSize);
 		NativeImage mountedImage = new NativeImage(size, size, false);
-		write(PaperMount.mount(pixels(image), image.getWidth(), paperPixels, paperSize), mountedImage);
-		mounted = FilmCamera.id("photo_on_paper/" + id);
+		write(PaperMount.mount(photoPixels, photoSize, paper, paperWidth), mountedImage);
+		Identifier mounted = FilmCamera.id("photo_on_paper/" + id);
 		DynamicTexture mountedTexture = new DynamicTexture(() -> "filmcamera photo on paper " + id, mountedImage);
 		Minecraft.getInstance().getTextureManager().register(mounted, mountedTexture);
 		ON_PAPER.put(id, mounted);
@@ -301,6 +334,10 @@ public final class PhotoTextures {
 
 	private static Identifier resolve(UUID id) {
 		clearIfLeft();
+		Optional<Identifier> found = FoundPrints.picture(id);
+		if (found.isPresent()) {
+			return found.get();
+		}
 		Identifier loaded = LOADED.get(id);
 		if (loaded != null) {
 			return loaded;
@@ -388,6 +425,8 @@ public final class PhotoTextures {
 		TEXTURES.clear();
 		ON_PAPER_TEXTURES.clear();
 		paperPixels = null;
+		foundPaperPixels = null;
+		FoundPrints.clear();
 		for (Developing developing : DEVELOPING.values()) {
 			release(developing);
 		}

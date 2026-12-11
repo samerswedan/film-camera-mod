@@ -71,3 +71,19 @@ jar {
 		rename { "${it}_$projectName" }
 	}
 }
+
+// ./gradlew :fabric:runClientGameTest -PclientTests=FoundPrints,PhotoView runs only the client tests whose class names
+// start with one of those (each test asks ClientTests.selected); without it, all of them run.
+tasks.named("runClientGameTest") {
+	def only = providers.gradleProperty("clientTests")
+	if (only.isPresent()) {
+		systemProperty "filmcamera.clientTests", only.get()
+	}
+	// Found photos' scenes (FoundScenesClientGameTest): -PshootFoundScenes=survey or =shoot; raw shots go to
+	// tools/textures/found_shots.
+	def scenes = providers.gradleProperty("shootFoundScenes")
+	if (scenes.isPresent()) {
+		systemProperty "filmcamera.shootFoundScenes", scenes.get()
+		systemProperty "filmcamera.foundShots", rootProject.file("tools/textures/found_shots").absolutePath
+	}
+}

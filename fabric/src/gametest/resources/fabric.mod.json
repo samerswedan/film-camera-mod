@@ -22,7 +22,9 @@
       "filmcamera.test.client.LeavingWorldClientGameTest",
       "filmcamera.test.client.FlashAndTripodClientGameTest",
       "filmcamera.test.client.TripodMultiplayerClientGameTest",
-      "filmcamera.test.client.CameraTooltipClientGameTest"
+      "filmcamera.test.client.CameraTooltipClientGameTest",
+      "filmcamera.test.client.FoundPrintsClientGameTest",
+      "filmcamera.test.client.FoundScenesClientGameTest"
     ]
   }
 }

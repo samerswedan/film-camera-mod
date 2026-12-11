@@ -7,6 +7,10 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
@@ -22,6 +26,7 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -86,6 +91,23 @@ public final class FabricPlatform implements Platform {
 	@Override
 	public void onStartTracking(BiConsumer<Entity, ServerPlayer> listener) {
 		EntityTrackingEvents.START_TRACKING.register(listener::accept);
+	}
+
+	@Override
+	public void onLootTableLoad(BiConsumer<ResourceKey<LootTable>, LootTableEditor> listener) {
+		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+			listener.accept(key, new LootTableEditor() {
+				@Override
+				public void addPool(LootPool pool) {
+					table.pool(pool);
+				}
+
+				@Override
+				public void addToEveryPool(LootPoolEntryContainer.Builder<?> entry) {
+					table.modifyPools(pool -> pool.add(entry));
+				}
+			});
+		});
 	}
 
 	@Override

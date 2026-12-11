@@ -55,5 +55,7 @@
   "filmcamera.subtitle.remove_flash": "Flash detached",
   "filmcamera.subtitle.charge_flash": "Flash charged",
   "filmcamera.subtitle.refuse": "Camera won't take it",
-  "filmcamera.tripod.in_use": "Someone is already looking through this tripod"
+  "filmcamera.tripod.in_use": "Someone is already looking through this tripod",
+  "filmcamera.found.explorer_1.note": "Found the first plate wedged under a rail cart. A city I've never seen.",
+  "filmcamera.found.explorer_5.note": "Third night below. The lanterns we left keep going out."
 }

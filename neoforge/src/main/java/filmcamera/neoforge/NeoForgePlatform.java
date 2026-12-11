@@ -38,7 +38,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.neoforge.event.LootTableLoadEvent;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 
+import filmcamera.mixin.LootPoolAccessor;
+import filmcamera.mixin.LootTableAccessor;
 import filmcamera.platform.ModContent;
 import filmcamera.platform.Platform;
 import filmcamera.platform.Registrar;
@@ -144,6 +150,30 @@ public final class NeoForgePlatform implements Platform {
 	@Override
 	public void onServerTickEnd(Consumer<MinecraftServer> listener) {
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> listener.accept(event.getServer()));
+	}
+
+	@Override
+	public void onLootTableLoad(BiConsumer<ResourceKey<LootTable>, LootTableEditor> listener) {
+		NeoForge.EVENT_BUS.addListener(LootTableLoadEvent.class, event -> {
+			LootTable table = event.getTable();
+			listener.accept(event.getKey(), new LootTableEditor() {
+				@Override
+				public void addPool(LootPool pool) {
+					table.addPool(pool);
+				}
+
+				@Override
+				public void addToEveryPool(LootPoolEntryContainer.Builder<?> entry) {
+					LootPoolEntryContainer built = entry.build();
+					for (LootPool pool : ((LootTableAccessor) table).filmcamera$pools()) {
+						LootPoolAccessor access = (LootPoolAccessor) pool;
+						List<LootPoolEntryContainer> entries = new ArrayList<>(access.filmcamera$entries());
+						entries.add(built);
+						access.filmcamera$setEntries(List.copyOf(entries));
+					}
+				}
+			});
+		});
 	}
 
 	@Override
