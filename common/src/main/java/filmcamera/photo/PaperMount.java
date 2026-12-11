@@ -51,8 +51,10 @@ public final class PaperMount {
 		int n = size(photoSize), m = margin(photoSize);
 		double scale = photoSize / 256.0;
 		int reach = (int) Math.ceil(2 * scale);
-		for (int y = m - reach; y < n - m + reach; y++) {
-			for (int x = m - reach; x < n - m + reach; x++) {
+		// the soft edge reaches past the photo, but never off the sheet: a tiny photo has next to no margin
+		int from = Math.max(0, m - reach), to = Math.min(n, n - m + reach);
+		for (int y = from; y < to; y++) {
+			for (int x = from; x < to; x++) {
 				int i = y * n + x;
 				int base = paperAt(paper, paperSize, n, x, y);
 				int inside = Math.min(Math.min(x - m, n - 1 - m - x), Math.min(y - m, n - 1 - m - y));

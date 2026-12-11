@@ -125,6 +125,16 @@ class PaperMountTest {
 		assertEquals(0xFF, mounted[(101 + m) * n + 101 + m] >>> 24);
 	}
 
+	/** A photo of any size mounts without running off the sheet, however little margin it gets. */
+	@Test
+	void anySizeOfPhotoMounts() {
+		for (int size = 1; size <= 40; size++) {
+			int[] photo = new int[size * size];
+			Arrays.fill(photo, PHOTO);
+			assertEquals(PaperMount.size(size) * PaperMount.size(size), PaperMount.mount(photo, size, new int[] {PAPER_A}, 1).length);
+		}
+	}
+
 	private static int[] filled(int argb) {
 		int[] px = new int[SIZE * SIZE];
 		Arrays.fill(px, argb);
