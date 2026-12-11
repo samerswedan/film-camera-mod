@@ -74,6 +74,10 @@ public final class ServerShotHandler {
 		Platform.get().receive(ShotBeginPayload.TYPE, (payload, player) -> {
 			int shotsLeft = ShotTarget.resolve(player, payload.tripod())
 				.flatMap(target -> CameraItem.loadedFilm(target.camera())).map(FilmRollContents::shotsLeft).orElse(0);
+			if (!ServerPhotos.hasRoom(player.level().getServer())) {
+				Platform.get().send(player, new ModPayloads.ShotRefusedPayload(true));
+				return;
+			}
 			ShotService.Begin begin = service.start(player.getUUID(), payload.shotId(), payload.totalChunks(), payload.totalBytes(),
 				System.currentTimeMillis(), shotsLeft);
 			if (begin == ShotService.Begin.STARTED) {

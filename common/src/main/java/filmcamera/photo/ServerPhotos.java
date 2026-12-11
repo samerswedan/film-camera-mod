@@ -20,6 +20,24 @@ public final class ServerPhotos {
 		return STORES.computeIfAbsent(server, s -> new PhotoStore(root(s)));
 	}
 
+	private static final Map<MinecraftServer, Boolean> WARNED_FULL = Collections.synchronizedMap(new WeakHashMap<>());
+
+	/**
+	 * Whether the world has room for another photo under {@code maxPhotoStorageMb}. The first time it hasn't, the
+	 * server owner is told in the log.
+	 */
+	public static boolean hasRoom(MinecraftServer server) {
+		int limitMb = filmcamera.FilmCamera.config().maxPhotoStorageMb;
+		PhotoStore store = get(server);
+		boolean room = store.hasRoom(limitMb * 1024L * 1024L);
+		if (!room && WARNED_FULL.put(server, true) == null) {
+			filmcamera.FilmCamera.LOGGER.warn("Film Camera: this world's photos have reached maxPhotoStorageMb ({} MB, using {} MB);"
+				+ " no new pictures will be taken until the limit is raised in config/filmcamera.json or photo files are removed",
+				limitMb, store.usedBytes() / (1024 * 1024));
+		}
+		return room;
+	}
+
 	/** The background developer for this server. */
 	public static PhotoDeveloper developer(MinecraftServer server) {
 		return DEVELOPERS.computeIfAbsent(server, s -> new PhotoDeveloper());

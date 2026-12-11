@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 
 import filmcamera.film.Ageing;
 import filmcamera.film.FilmLook;
@@ -22,10 +24,42 @@ public final class PhotoStore {
 
 	private final Path root;
 	private final Path rawDir;
+	/** Bytes of photo files on disk, raw and developed: counted once at start, then kept up as files come and go. */
+	private final AtomicLong used = new AtomicLong();
 
 	public PhotoStore(Path root) {
 		this.root = root;
 		this.rawDir = root.resolve("raw");
+		used.set(sizeOfPhotos(root) + sizeOfPhotos(rawDir));
+	}
+
+	/** How much disk the photos use, in bytes. */
+	public long usedBytes() {
+		return used.get();
+	}
+
+	/** Whether there is room for another photo under a limit of {@code limitBytes}; 0 or less is no limit. */
+	public boolean hasRoom(long limitBytes) {
+		return limitBytes <= 0 || used.get() < limitBytes;
+	}
+
+	private static long sizeOfPhotos(Path dir) {
+		if (!Files.isDirectory(dir)) {
+			return 0;
+		}
+		try (Stream<Path> files = Files.list(dir)) {
+			return files.filter(f -> f.getFileName().toString().endsWith(".png")).mapToLong(PhotoStore::sizeOf).sum();
+		} catch (IOException e) {
+			return 0;
+		}
+	}
+
+	private static long sizeOf(Path file) {
+		try {
+			return Files.isRegularFile(file) ? Files.size(file) : 0;
+		} catch (IOException e) {
+			return 0;
+		}
 	}
 
 	public synchronized void saveRaw(UUID id, int[] argb) {
@@ -64,22 +98,14 @@ public final class PhotoStore {
 			developed = Ageing.age(developed, PhotoImages.SIZE, seed);
 		}
 		write(developedPath(id), PhotoImages.encodePng(developed));
-		try {
-			Files.deleteIfExists(raw);
-		} catch (IOException e) {
-			// The developed file exists, so a leftover raw file is harmless.
-		}
+		remove(raw); // the developed file exists, so a leftover raw file would be harmless
 		return DevelopResult.DEVELOPED;
 	}
 
 	/** Removes a photo's files, raw and developed, if they exist. */
 	public synchronized void delete(UUID id) {
-		try {
-			Files.deleteIfExists(rawPath(id));
-			Files.deleteIfExists(developedPath(id));
-		} catch (IOException e) {
-			// A leftover file is harmless: nothing refers to it any more.
-		}
+		remove(rawPath(id));
+		remove(developedPath(id));
 	}
 
 	public synchronized boolean hasRaw(UUID id) {
@@ -110,7 +136,20 @@ public final class PhotoStore {
 		return root.resolve(id + ".png");
 	}
 
-	private static void write(Path target, byte[] data) {
+	/** Deletes a file if it is there, counting the space it frees. A file that can't be deleted is left, harmless. */
+	private void remove(Path file) {
+		long size = sizeOf(file);
+		try {
+			if (Files.deleteIfExists(file)) {
+				used.addAndGet(-size);
+			}
+		} catch (IOException e) {
+			// Nothing refers to it any more: a leftover file is harmless.
+		}
+	}
+
+	private void write(Path target, byte[] data) {
+		long replaced = sizeOf(target);
 		try {
 			Files.createDirectories(target.getParent());
 			Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
@@ -120,6 +159,7 @@ public final class PhotoStore {
 			} catch (AtomicMoveNotSupportedException e) {
 				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
 			}
+			used.addAndGet(data.length - replaced);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

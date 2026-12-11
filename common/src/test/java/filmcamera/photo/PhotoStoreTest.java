@@ -168,4 +168,32 @@ class PhotoStoreTest {
 		ImageIO.write(img, "png", out);
 		return out.toByteArray();
 	}
+
+	/** The store keeps count of how much disk its photos use, raw and developed, and of what was already there. */
+	@Test
+	void itCountsTheSpaceItsPhotosUse() throws IOException {
+		var s = new PhotoStore(dir);
+		assertEquals(0, s.usedBytes());
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		long raw = Files.size(dir.resolve("raw").resolve(id + ".png"));
+		assertEquals(raw, s.usedBytes());
+		assertEquals(DevelopResult.DEVELOPED, s.develop(id, FilmLook.COLOR_WARM));
+		long developed = Files.size(dir.resolve(id + ".png"));
+		assertEquals(developed, s.usedBytes(), "the raw file went when it was developed");
+		assertEquals(developed, new PhotoStore(dir).usedBytes(), "a new store counts what's on disk");
+		s.delete(id);
+		assertEquals(0, s.usedBytes());
+	}
+
+	/** Past its limit the store has no room for more photos; no limit (0 or less) always has room. */
+	@Test
+	void ithasNoRoomPastItsLimit() {
+		var s = new PhotoStore(dir);
+		assertTrue(s.hasRoom(1));
+		s.saveRaw(UUID.randomUUID(), gray());
+		assertFalse(s.hasRoom(s.usedBytes()));
+		assertTrue(s.hasRoom(s.usedBytes() + 1));
+		assertTrue(s.hasRoom(0));
+	}
 }

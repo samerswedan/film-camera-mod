@@ -138,7 +138,8 @@ public final class WatchedShots {
 			return Optional.empty();
 		}
 		MinecraftServer server = player.level().getServer();
-		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))) {
+		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))
+			|| !filmcamera.photo.ServerPhotos.hasRoom(server)) {
 			return Optional.empty();
 		}
 		Optional<WatchedSpot> spot = picker.apply(player);
