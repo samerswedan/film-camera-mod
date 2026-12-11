@@ -102,6 +102,60 @@ class PhotoStoreTest {
 		assertFalse(Arrays.equals(gray(), out), "developed photo should differ from the raw capture");
 	}
 
+	@Test
+	void agedDevelopKeepsWhatIsTornSeeThrough() throws IOException {
+		var s = new PhotoStore(dir);
+		var id = UUID.randomUUID();
+		s.saveRaw(id, gray());
+		assertEquals(DevelopResult.DEVELOPED, s.develop(id, FilmLook.COLOR_WARM, true));
+		BufferedImage img = ImageIO.read(new java.io.ByteArrayInputStream(s.developedPng(id).orElseThrow()));
+		filmcamera.film.Wear wear = filmcamera.film.Wear.of(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
+		int size = img.getWidth();
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				boolean torn = filmcamera.film.Ageing.tornAt(wear, x, y, size);
+				assertEquals(torn ? 0 : 255, img.getRGB(x, y) >>> 24, "pixel " + x + "," + y);
+			}
+		}
+	}
+
+	@Test
+	void agedDiffersFromPlainAndPlainIsUnchanged() {
+		var plainId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+		var plain = new PhotoStore(dir.resolve("a"));
+		plain.saveRaw(plainId, gray());
+		plain.develop(plainId, FilmLook.COLOR_WARM);
+		var aged = new PhotoStore(dir.resolve("b"));
+		aged.saveRaw(plainId, gray());
+		aged.develop(plainId, FilmLook.COLOR_WARM, true);
+		var explicit = new PhotoStore(dir.resolve("c"));
+		explicit.saveRaw(plainId, gray());
+		explicit.develop(plainId, FilmLook.COLOR_WARM, false);
+		assertArrayEquals(plain.developedPng(plainId).orElseThrow(), explicit.developedPng(plainId).orElseThrow());
+		assertFalse(Arrays.equals(plain.developedPng(plainId).orElseThrow(), aged.developedPng(plainId).orElseThrow()));
+	}
+
+	@Test
+	void opaquePhotosStillEncodeWithoutAlpha() throws IOException {
+		BufferedImage img = ImageIO.read(new java.io.ByteArrayInputStream(PhotoImages.encodePng(gray())));
+		assertFalse(img.getColorModel().hasAlpha());
+	}
+
+	@Test
+	void deleteRemovesRawAndDeveloped() {
+		var s = new PhotoStore(dir);
+		var raw = UUID.randomUUID();
+		var developed = UUID.randomUUID();
+		s.saveRaw(raw, gray());
+		s.saveRaw(developed, gray());
+		s.develop(developed, FilmLook.COLOR_WARM);
+		s.delete(raw);
+		s.delete(developed);
+		s.delete(UUID.randomUUID()); // nothing there: harmless
+		assertFalse(s.hasRaw(raw));
+		assertFalse(s.isDeveloped(developed));
+	}
+
 	static int[] gray() {
 		int[] px = new int[256 * 256];
 		Arrays.fill(px, 0xFF808080);

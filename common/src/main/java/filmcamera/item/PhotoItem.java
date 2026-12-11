@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
-import filmcamera.found.FoundPhotos;
+import filmcamera.watched.WatchedPrints;
 import filmcamera.photo.PhotoData;
 import filmcamera.print.PrintDeveloping;
 import filmcamera.registry.ModComponents;
@@ -23,6 +23,16 @@ import filmcamera.registry.ModComponents;
 public class PhotoItem extends Item {
 	public PhotoItem(Item.Properties properties) {
 		super(properties);
+	}
+
+	/** A watched print, found in a chest, is a Strange Photograph. */
+	@Override
+	public Component getName(ItemStack stack) {
+		PhotoData photo = stack.get(ModComponents.PHOTO);
+		if (photo != null && photo.watched()) {
+			return Component.translatable("item.filmcamera.strange_photo");
+		}
+		return super.getName(stack);
 	}
 
 	/** A print whose fade is over becomes an ordinary print, wherever it is in the inventory. */
@@ -37,7 +47,7 @@ public class PhotoItem extends Item {
 		PhotoData photo = stack.get(ModComponents.PHOTO);
 		if (photo != null) {
 			builder.accept(Component.translatable("filmcamera.film_type." + photo.type().serializedName()).withStyle(ChatFormatting.GRAY));
-			FoundPhotos.note(photo.id()).ifPresent(note -> builder.accept(note.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)));
+			WatchedPrints.note(photo).ifPresent(note -> builder.accept(note.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)));
 		} else {
 			builder.accept(Component.translatable("filmcamera.tooltip.blank_photo").withStyle(ChatFormatting.GRAY));
 		}

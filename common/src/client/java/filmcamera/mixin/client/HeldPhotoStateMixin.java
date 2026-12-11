@@ -22,7 +22,7 @@ abstract class HeldPhotoStateMixin {
 	private void filmcamera$photo(LocalPlayer player, ItemStack itemStack, MapRenderState state, CallbackInfoReturnable<Boolean> cir) {
 		PhotoData photo = itemStack.is(ModItems.PHOTO) ? itemStack.get(ModComponents.PHOTO) : null;
 		if (photo != null) {
-			state.texture = PrintLook.photo(itemStack);
+			state.texture = PrintLook.heldPicture(itemStack);
 			state.decorations.clear();
 			cir.setReturnValue(true);
 		}

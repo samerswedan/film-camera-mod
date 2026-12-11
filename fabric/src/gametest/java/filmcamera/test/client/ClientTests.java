@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 /**
  * Which client tests this run is for. Each test starts with {@code if (!ClientTests.selected(this)) return;}; a run
- * started with {@code -PclientTests=FoundPrints,PhotoView} keeps only the tests whose class names start with one of
+ * started with {@code -PclientTests=WatchedPrints,PhotoView} keeps only the tests whose class names start with one of
  * those, so a change can be checked without the whole suite. Without the property every test runs.
  */
 final class ClientTests {

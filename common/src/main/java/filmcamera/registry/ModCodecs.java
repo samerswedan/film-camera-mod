@@ -46,12 +46,14 @@ public final class ModCodecs {
 
 	public static final Codec<PhotoData> PHOTO = RecordCodecBuilder.create(i -> i.group(
 		UUIDUtil.CODEC.fieldOf("id").forGetter(PhotoData::id),
-		FILM_TYPE.fieldOf("type").forGetter(PhotoData::type)
+		FILM_TYPE.fieldOf("type").forGetter(PhotoData::type),
+		Codec.INT.optionalFieldOf("watched_day").forGetter(PhotoData::watchedDay)
 	).apply(i, PhotoData::new));
 
 	public static final StreamCodec<ByteBuf, PhotoData> PHOTO_STREAM = StreamCodec.composite(
 		UUIDUtil.STREAM_CODEC, PhotoData::id,
 		FILM_TYPE_STREAM, PhotoData::type,
+		ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), PhotoData::watchedDay,
 		PhotoData::new
 	);
 

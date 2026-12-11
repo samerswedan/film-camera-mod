@@ -7,6 +7,7 @@
   "item.filmcamera.developed_bw_film": "Developed Black & White Film",
   "item.filmcamera.developed_color_film": "Developed Colour Film",
   "item.filmcamera.photo": "Photograph",
+  "item.filmcamera.strange_photo": "Strange Photograph",
   "item.filmcamera.album": "Photo Album",
   "block.filmcamera.darkroom_table": "Darkroom Table",
   "block.filmcamera.bw_developer_cauldron": "Black & White Developer Bath",
@@ -56,6 +57,5 @@
   "filmcamera.subtitle.charge_flash": "Flash charged",
   "filmcamera.subtitle.refuse": "Camera won't take it",
   "filmcamera.tripod.in_use": "Someone is already looking through this tripod",
-  "filmcamera.found.explorer_1.note": "Found the first plate wedged under a rail cart. A city I've never seen.",
-  "filmcamera.found.explorer_5.note": "Third night below. The lanterns we left keep going out."
+  "filmcamera.watched.note": "Day %s"
 }

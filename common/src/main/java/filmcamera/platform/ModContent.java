@@ -30,7 +30,8 @@ public final class ModContent {
 		Map.entry(Registries.BLOCK, ModBlocks::register),
 		Map.entry(Registries.BLOCK_ENTITY_TYPE, ModBlockEntities::register),
 		Map.entry(Registries.MENU, ModMenus::register),
-		Map.entry(Registries.ITEM, ModItems::register));
+		Map.entry(Registries.ITEM, ModItems::register),
+		Map.entry(Registries.LOOT_FUNCTION_TYPE, filmcamera.watched.WatchedLoot::registerFunction));
 
 	/** Registers everything now, in order. */
 	public static void registerAll(Registrar registrar) {

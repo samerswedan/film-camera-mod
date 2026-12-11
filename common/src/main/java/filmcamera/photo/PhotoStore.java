@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.UUID;
 
+import filmcamera.film.Ageing;
 import filmcamera.film.FilmLook;
 import filmcamera.film.FilmProcessor;
 
@@ -36,6 +37,14 @@ public final class PhotoStore {
 	 * and serving must not wait on it. File writes are atomic moves, so readers never see a partial file.
 	 */
 	public DevelopResult develop(UUID id, FilmLook look) {
+		return develop(id, look, false);
+	}
+
+	/**
+	 * As {@link #develop(UUID, FilmLook)}; when {@code aged}, the picture is then aged ({@link Ageing}) with the
+	 * same seed, as a watched picture is, and its torn corner is kept see-through in the PNG.
+	 */
+	public DevelopResult develop(UUID id, FilmLook look, boolean aged) {
 		if (Files.exists(developedPath(id))) {
 			return DevelopResult.ALREADY_DEVELOPED;
 		}
@@ -51,6 +60,9 @@ public final class PhotoStore {
 		}
 		long seed = id.getMostSignificantBits() ^ id.getLeastSignificantBits();
 		int[] developed = FilmProcessor.develop(pixels, PhotoImages.SIZE, look, seed);
+		if (aged) {
+			developed = Ageing.age(developed, PhotoImages.SIZE, seed);
+		}
 		write(developedPath(id), PhotoImages.encodePng(developed));
 		try {
 			Files.deleteIfExists(raw);
@@ -58,6 +70,16 @@ public final class PhotoStore {
 			// The developed file exists, so a leftover raw file is harmless.
 		}
 		return DevelopResult.DEVELOPED;
+	}
+
+	/** Removes a photo's files, raw and developed, if they exist. */
+	public synchronized void delete(UUID id) {
+		try {
+			Files.deleteIfExists(rawPath(id));
+			Files.deleteIfExists(developedPath(id));
+		} catch (IOException e) {
+			// A leftover file is harmless: nothing refers to it any more.
+		}
 	}
 
 	public synchronized boolean hasRaw(UUID id) {

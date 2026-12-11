@@ -17,6 +17,16 @@ public final class FilmCameraConfig {
 	public int shotsPerRoll = 16;
 	public long shotCooldownMillis = 1000;
 	public int maxUploadsPerMinute = 20;
+	/** Whether the game now and then takes a picture of each player, unseen, that may turn up later in a chest. */
+	public boolean watchedPhotos = true;
+	/** The least and most time between two watched pictures of one player, in minutes of play. */
+	public int watchedMinMinutes = 20;
+	public int watchedMaxMinutes = 40;
+	/**
+	 * One structure chest in this many gets a watched-picture roll. Read when loot tables load: a change takes effect
+	 * on /reload or a restart.
+	 */
+	public int watchedChestOneIn = 8;
 
 	/** Reads the file, writing defaults if it is missing. Bad JSON falls back to defaults (and leaves the file alone). */
 	public static FilmCameraConfig load(Path file) {
@@ -47,5 +57,8 @@ public final class FilmCameraConfig {
 		shotsPerRoll = Math.clamp(shotsPerRoll, 1, FilmRollContents.MAX_FRAMES);
 		shotCooldownMillis = Math.max(0, shotCooldownMillis);
 		maxUploadsPerMinute = Math.max(1, maxUploadsPerMinute);
+		watchedMinMinutes = Math.max(1, watchedMinMinutes);
+		watchedMaxMinutes = Math.max(watchedMinMinutes, watchedMaxMinutes);
+		watchedChestOneIn = Math.max(1, watchedChestOneIn);
 	}
 }

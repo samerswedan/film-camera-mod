@@ -76,9 +76,9 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 - **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
 - Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back. Albums also go in a **chiseled bookshelf** like any book.
 
-### Found photographs
+### Found in chests
 
-Someone came through these places with a camera before you did, and long before them, someone else. Old photographs turn up now and then in the chests of ancient cities, abandoned mineshafts, shipwrecks and ruined portals, and very rarely you can brush one out of the suspicious gravel at trail ruins or the suspicious sand at desert pyramids. They are prints like your own, already old: faded, stained and torn, on worn paper with a corner missing. They go into albums and item frames like any print. Some have a line written on the back, shown when you look at them. Resource packs can replace the pictures (`assets/filmcamera/textures/photo/found/`) and the notes (the `filmcamera.found.*.note` lines in the language file).
+Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely at who is in them, and from where: now and then one was taken through your own window.
 
 ### On a server
 
@@ -93,6 +93,10 @@ The mod has to be installed on the server and on every player's game. Photos are
 | `shotsPerRoll` | `16` | Shots on a newly loaded roll |
 | `shotCooldownMillis` | `1000` | Minimum time between two shots from one player |
 | `maxUploadsPerMinute` | `20` | Most shots one player can upload per minute |
+| `watchedPhotos` | `true` | Whether the old photographs found in chests are made at all. Off: none are made or found, and any already waiting are kept for when it is turned on again |
+| `watchedMinMinutes` | `20` | Least time between two of them for one player, in minutes of play |
+| `watchedMaxMinutes` | `40` | Most time between two of them for one player |
+| `watchedChestOneIn` | `8` | About one structure chest in this many can hold one. Read when loot tables load: takes effect after `/reload` or a restart |
 
 The sulfur and cinnabar items are taken from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can swap them.
 
@@ -115,6 +119,19 @@ Needs a JDK 25 installed. Gradle itself can run on any Java it supports: `gradle
 The jars are in `fabric/build/libs/` and `neoforge/build/libs/`. `./gradlew build` builds and tests both loaders, so it takes longer than `:fabric:build`. The client checks (`:fabric:runClientGameTest`, `:neoforge:runClientAudit`) open a game window and run only when asked.
 
 Shared code is in `common/`, which is compiled against plain Minecraft with no mod loader, so a loader call there doesn't compile; it reaches the loader through `filmcamera.platform`. Each loader's entry points and its side of that interface are in `fabric/` and `neoforge/`. Before releasing the NeoForge jar, play through `docs/neoforge-checklist.md`.
+
+### Development commands
+
+In a development run (`runClient`, the test runs; never in a released jar), game masters get commands for playing through the photographs found in chests without waiting:
+
+```
+/filmcamera watched take [player]    take a picture of the player now (needs a lit spot with a hidden view of them)
+/filmcamera watched list [player]    their waiting pictures, per dimension, with day and age
+/filmcamera watched ripen [player]   make their waiting pictures a day older, so chests can give them
+/filmcamera watched give [player]    their oldest picture from this dimension as a print, whatever its age
+```
+
+With `watchedChestOneIn` set to `1` in the config, every listed structure chest tries for one (`/place structure` makes fresh ones).
 
 ## Replacing the camera model
 

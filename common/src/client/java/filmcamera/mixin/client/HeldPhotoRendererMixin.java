@@ -11,19 +11,17 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.item.ItemStack;
 
-import filmcamera.FilmCamera;
-import filmcamera.client.photo.FoundPrints;
+import filmcamera.client.photo.PrintLook;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 /**
  * A photo in hand is held like a map: two-handed and tilting with your view when the other hand is free,
- * one-handed otherwise, on a white print border instead of map paper.
+ * one-handed otherwise, on a white print border instead of map paper; a worn print, whose picture is its whole sheet,
+ * on that picture.
  */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class HeldPhotoRendererMixin {
-	private static final RenderType FILMCAMERA_PRINT = RenderTypes.text(FilmCamera.id("textures/misc/photo_print.png"));
-	private static final RenderType FILMCAMERA_FOUND_PRINT = RenderTypes.text(FoundPrints.PAPER);
 
 	private static boolean filmcamera$isPhoto(ItemStack stack) {
 		return stack.is(ModItems.PHOTO) && stack.has(ModComponents.PHOTO);
@@ -44,6 +42,6 @@ abstract class HeldPhotoRendererMixin {
 		if (!filmcamera$isPhoto(itemStack)) {
 			return background;
 		}
-		return FoundPrints.isFound(itemStack.get(ModComponents.PHOTO).id()) ? FILMCAMERA_FOUND_PRINT : FILMCAMERA_PRINT;
+		return RenderTypes.text(PrintLook.heldSheet(itemStack));
 	}
 }

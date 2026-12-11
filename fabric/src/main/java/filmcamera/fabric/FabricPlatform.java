@@ -33,6 +33,11 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+
+import com.mojang.brigadier.CommandDispatcher;
+
+import net.minecraft.commands.CommandSourceStack;
 
 import filmcamera.platform.Platform;
 
@@ -41,6 +46,16 @@ public final class FabricPlatform implements Platform {
 	@Override
 	public Path configDir() {
 		return FabricLoader.getInstance().getConfigDir();
+	}
+
+	@Override
+	public boolean isDevelopment() {
+		return FabricLoader.getInstance().isDevelopmentEnvironment();
+	}
+
+	@Override
+	public void onRegisterCommands(Consumer<CommandDispatcher<CommandSourceStack>> listener) {
+		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> listener.accept(dispatcher));
 	}
 
 	@Override

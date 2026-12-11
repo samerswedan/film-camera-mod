@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 
 import net.minecraft.resources.Identifier;
 
-import filmcamera.found.FoundLoot;
 import filmcamera.album.AlbumService;
 import filmcamera.config.FilmCameraConfig;
 import filmcamera.develop.DeveloperInteractions;
@@ -57,7 +56,11 @@ public final class FilmCamera {
 		CameraHighlights.register();
 		TripodService.register();
 		PrintDeveloping.register();
-		FoundLoot.register();
+		filmcamera.watched.WatchedShots.register();
+		filmcamera.watched.WatchedLoot.register();
+		if (platform.isDevelopment()) {
+			platform.onRegisterCommands(filmcamera.watched.WatchedCommands::register);
+		}
 		LOGGER.info("Film Camera loaded");
 	}
 }

@@ -11,6 +11,7 @@
     "ContainerScreenMouseActionsMixin",
     "WorldRenderedMixin",
     "GlobalSettingsAccessor",
+    "BlockOutlineAccessor",
     "HeldPhotoRendererMixin",
     "HeldPhotoStateMixin",
     "HideHandMixin",
