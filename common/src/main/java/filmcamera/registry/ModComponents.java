@@ -3,6 +3,7 @@ package filmcamera.registry;
 import java.util.function.UnaryOperator;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -14,7 +15,6 @@ import net.minecraft.resources.ResourceKey;
 import filmcamera.FilmCamera;
 import filmcamera.platform.Registrar;
 import filmcamera.album.AlbumContents;
-import filmcamera.camera.CameraSlot;
 import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.photo.PhotoData;
@@ -38,8 +38,13 @@ public final class ModComponents {
 	/** The flash fitted to a camera. Absent when there is none. */
 	public static DataComponentType<AttachedFlash> FLASH;
 
-	/** The camera slot highlighted by scrolling over it in an inventory. Synced but never saved; absent when none. */
-	public static DataComponentType<CameraSlot> CAMERA_HIGHLIGHT;
+	/**
+	 * The camera slot highlighted by scrolling over it in an inventory, as a {@link CameraSlot#id()}; absent when none.
+	 * Sent in full over the network, but its codec writes nothing and reads back -1 (none), as vanilla leaves a bundle's
+	 * selected item out of its codec: never saved, and clicks can hash it (the client hashes every component it can't
+	 * leave out, and crashes on one with no codec).
+	 */
+	public static DataComponentType<Integer> CAMERA_HIGHLIGHT;
 
 	/** A loose flash unit's charge. */
 	public static DataComponentType<Integer> FLASH_CHARGE;
@@ -59,8 +64,7 @@ public final class ModComponents {
 		ALBUM = component(registrar, "album", b -> b.persistent(ModCodecs.ALBUM).networkSynchronized(ModCodecs.ALBUM_STREAM));
 		FLASH = component(registrar, "flash", b -> b.persistent(ModCodecs.ATTACHED_FLASH).networkSynchronized(ModCodecs.ATTACHED_FLASH_STREAM));
 		FLASH_CHARGE = component(registrar, "flash_charge", b -> b.persistent(ModCodecs.FLASH_CHARGE).networkSynchronized(ModCodecs.FLASH_CHARGE_STREAM));
-		CAMERA_HIGHLIGHT = component(registrar, "camera_highlight", b -> b.networkSynchronized(
-			ByteBufCodecs.VAR_INT.map(id -> CameraSlot.byId(id).orElse(CameraSlot.FILM), CameraSlot::id)));
+		CAMERA_HIGHLIGHT = component(registrar, "camera_highlight", b -> b.persistent(MapCodec.unitCodec(-1)).networkSynchronized(ByteBufCodecs.VAR_INT));
 		UNDEVELOPED = component(registrar, "undeveloped", b -> b.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 		DEVELOPING = component(registrar, "developing", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
 	}

@@ -19,12 +19,13 @@ public final class CameraHighlights {
 	}
 
 	public static void register() {
-		Platform.get().receive(CameraHighlightPayload.TYPE, (p, sender) -> apply(sender, p.slot(), p.highlight()));
+		Platform.get().receive(CameraHighlightPayload.TYPE, (p, sender) -> apply(sender, p.containerId(), p.slot(), p.highlight()));
 	}
 
-	public static void apply(ServerPlayer player, int slot, int highlight) {
+	/** Sets the highlight on the camera in {@code slot} of the menu {@code containerId}, if that menu is still the open one. */
+	public static void apply(ServerPlayer player, int containerId, int slot, int highlight) {
 		AbstractContainerMenu menu = player.containerMenu;
-		if (slot < 0 || slot >= menu.slots.size() || highlight < -1 || highlight > 1) {
+		if (menu.containerId != containerId || slot < 0 || slot >= menu.slots.size() || highlight < -1 || highlight > 1) {
 			return;
 		}
 		ItemStack stack = menu.getSlot(slot).getItem();

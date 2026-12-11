@@ -179,10 +179,14 @@ public final class ModPayloads {
 		}
 	}
 
-	/** Client → server: the camera in this slot of my open menu has that slot highlighted (-1 none, 0 film, 1 flash). */
-	public record CameraHighlightPayload(int slot, int highlight) implements CustomPacketPayload {
+	/**
+	 * Client → server: the camera in this slot of my open menu (named, so a message for a menu that has just closed is
+	 * dropped) has that slot highlighted (-1 none, 0 film, 1 flash).
+	 */
+	public record CameraHighlightPayload(int containerId, int slot, int highlight) implements CustomPacketPayload {
 		public static final Type<CameraHighlightPayload> TYPE = new Type<>(FilmCamera.id("camera_highlight"));
 		public static final StreamCodec<ByteBuf, CameraHighlightPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CameraHighlightPayload::containerId,
 			ByteBufCodecs.VAR_INT, CameraHighlightPayload::slot,
 			ByteBufCodecs.VAR_INT, CameraHighlightPayload::highlight,
 			CameraHighlightPayload::new

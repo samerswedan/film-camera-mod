@@ -144,17 +144,18 @@ public class CameraItem extends Item {
 
 	/** The highlighted slot, but only if it holds something: a stale highlight on an emptied slot counts as none. */
 	public static Optional<CameraSlot> highlight(ItemStack camera) {
-		CameraSlot slot = camera.get(ModComponents.CAMERA_HIGHLIGHT);
-		if (slot == null) {
+		Optional<CameraSlot> highlighted = CameraSlot.byId(camera.getOrDefault(ModComponents.CAMERA_HIGHLIGHT, -1));
+		if (highlighted.isEmpty()) {
 			return Optional.empty();
 		}
+		CameraSlot slot = highlighted.get();
 		boolean filled = slot == CameraSlot.FILM ? loadedFilm(camera).isPresent() : flash(camera).isPresent();
 		return filled ? Optional.of(slot) : Optional.empty();
 	}
 
 	public static void setHighlight(ItemStack camera, Optional<CameraSlot> slot) {
 		if (slot.isPresent()) {
-			camera.set(ModComponents.CAMERA_HIGHLIGHT, slot.get());
+			camera.set(ModComponents.CAMERA_HIGHLIGHT, slot.get().id());
 		} else {
 			camera.remove(ModComponents.CAMERA_HIGHLIGHT);
 		}

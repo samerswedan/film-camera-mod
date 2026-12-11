@@ -6,6 +6,7 @@ import org.joml.Vector2i;
 
 import net.minecraft.client.ScrollWheelHandler;
 import net.minecraft.client.gui.ItemSlotMouseAction;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +24,14 @@ import filmcamera.registry.ModComponents;
  */
 public final class CameraMouseActions implements ItemSlotMouseAction {
 	private final ScrollWheelHandler scrollWheelHandler = new ScrollWheelHandler();
+	private final AbstractContainerMenu menu;
+	/** The creative screen sets slots from the client itself, and its slot numbers aren't the server's: no messages. */
+	private final boolean creative;
+
+	public CameraMouseActions(AbstractContainerMenu menu, boolean creative) {
+		this.menu = menu;
+		this.creative = creative;
+	}
 
 	@Override
 	public boolean matches(Slot slot) {
@@ -58,17 +67,27 @@ public final class CameraMouseActions implements ItemSlotMouseAction {
 		}
 	}
 
-	private static void clear(Slot slot) {
+	/**
+	 * Clears every highlighted camera in the menu. Called as the screen closes, before vanilla closes the menu: vanilla
+	 * stops hovering only afterwards, when the server would no longer know which menu the slot was in.
+	 */
+	public void clearAll() {
+		for (Slot slot : menu.slots) {
+			clear(slot);
+		}
+	}
+
+	private void clear(Slot slot) {
 		ItemStack stack = slot.getItem();
 		if (stack.getItem() instanceof CameraItem && stack.has(ModComponents.CAMERA_HIGHLIGHT)) {
 			highlight(stack, slot.index, Optional.empty());
 		}
 	}
 
-	private static void highlight(ItemStack camera, int slotIndex, Optional<CameraSlot> slot) {
+	private void highlight(ItemStack camera, int slotIndex, Optional<CameraSlot> slot) {
 		CameraItem.setHighlight(camera, slot);
-		if (ClientPlatform.get().canSend(CameraHighlightPayload.TYPE)) {
-			ClientPlatform.get().sendToServer(new CameraHighlightPayload(slotIndex, slot.map(CameraSlot::id).orElse(-1)));
+		if (!creative && ClientPlatform.get().canSend(CameraHighlightPayload.TYPE)) {
+			ClientPlatform.get().sendToServer(new CameraHighlightPayload(menu.containerId, slotIndex, slot.map(CameraSlot::id).orElse(-1)));
 		}
 	}
 }

@@ -9,7 +9,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import com.google.common.hash.HashCode;
+
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.HashedPatchMap;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.HashOps;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
@@ -147,9 +152,9 @@ public class ItemsGameTest {
 		CameraItem.loadFilm(camera, new ItemStack(ModItems.COLOR_FILM_ROLL));
 		player.getInventory().setItem(0, camera);
 		ItemStack stack = player.containerMenu.getSlot(HOTBAR_0).getItem();
-		CameraHighlights.apply(player, HOTBAR_0, CameraSlot.FILM.id());
+		CameraHighlights.apply(player, player.containerMenu.containerId, HOTBAR_0, CameraSlot.FILM.id());
 		helper.assertValueEqual(CameraItem.highlight(stack).orElse(null), CameraSlot.FILM, "film highlighted");
-		CameraHighlights.apply(player, HOTBAR_0, -1);
+		CameraHighlights.apply(player, player.containerMenu.containerId, HOTBAR_0, -1);
 		helper.assertTrue(CameraItem.highlight(stack).isEmpty(), "highlight cleared");
 		helper.succeed();
 	}
@@ -162,12 +167,51 @@ public class ItemsGameTest {
 		player.getInventory().setItem(0, camera);
 		player.getInventory().setItem(1, new ItemStack(Items.DIRT));
 		ItemStack stack = player.containerMenu.getSlot(HOTBAR_0).getItem();
-		CameraHighlights.apply(player, -5, 0);
-		CameraHighlights.apply(player, 9999, 0);
-		CameraHighlights.apply(player, HOTBAR_0, 7);
-		CameraHighlights.apply(player, HOTBAR_0 + 1, 0);
+		CameraHighlights.apply(player, player.containerMenu.containerId, -5, 0);
+		CameraHighlights.apply(player, player.containerMenu.containerId, 9999, 0);
+		CameraHighlights.apply(player, player.containerMenu.containerId, HOTBAR_0, 7);
+		CameraHighlights.apply(player, player.containerMenu.containerId, HOTBAR_0 + 1, 0);
 		helper.assertTrue(stack.get(ModComponents.CAMERA_HIGHLIGHT) == null, "camera untouched");
 		helper.assertTrue(player.containerMenu.getSlot(HOTBAR_0 + 1).getItem().get(ModComponents.CAMERA_HIGHLIGHT) == null, "dirt untouched");
+		helper.succeed();
+	}
+
+	/** A highlight sent for a menu that has since closed is ignored, not applied to the open menu's slot of that number. */
+	@ModGameTest
+	public void highlightForAnotherMenuIsIgnored(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		CameraItem.loadFilm(camera, new ItemStack(ModItems.COLOR_FILM_ROLL));
+		player.getInventory().setItem(0, camera);
+		CameraHighlights.apply(player, player.containerMenu.containerId + 7, HOTBAR_0, CameraSlot.FILM.id());
+		helper.assertTrue(CameraItem.highlight(player.containerMenu.getSlot(HOTBAR_0).getItem()).isEmpty(), "ignored");
+		helper.succeed();
+	}
+
+	/**
+	 * The client hashes every stack a click changes with each component's codec, and the server compares the hash with
+	 * its own copy. A highlighted camera must hash (a component without a codec crashes the client) and match.
+	 */
+	@ModGameTest
+	public void highlightedCameraHashes(GameTestHelper helper) {
+		var ops = helper.getLevel().registryAccess().createSerializationContext(HashOps.CRC32C_INSTANCE);
+		HashedPatchMap.HashGenerator hasher = component -> ((HashCode) component.encodeValue(ops).getOrThrow()).asInt();
+		ItemStack highlighted = FlashGameTest.cameraWithFlash(12, FlashMode.AUTO);
+		CameraItem.setHighlight(highlighted, Optional.of(CameraSlot.FLASH));
+		HashedPatchMap hash = HashedPatchMap.create(highlighted.getComponentsPatch(), hasher);
+		helper.assertTrue(hash.matches(highlighted.copy().getComponentsPatch(), hasher), "server copy matches");
+		helper.succeed();
+	}
+
+	/** A highlight is never saved: a camera loaded from disk has none. */
+	@ModGameTest
+	public void highlightIsNotSaved(GameTestHelper helper) {
+		var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ItemStack camera = FlashGameTest.cameraWithFlash(12, FlashMode.AUTO);
+		CameraItem.setHighlight(camera, Optional.of(CameraSlot.FILM));
+		ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, camera).getOrThrow()).getOrThrow();
+		helper.assertTrue(CameraItem.highlight(loaded).isEmpty(), "no highlight after loading");
+		helper.assertTrue(CameraItem.flash(loaded).isPresent(), "flash kept");
 		helper.succeed();
 	}
 

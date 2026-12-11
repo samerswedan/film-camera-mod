@@ -118,7 +118,7 @@ public class FlashGameTest {
 	public void highlightOnEmptySlotIsIgnored(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = cameraWithStartedRoll(2);
-		camera.set(ModComponents.CAMERA_HIGHLIGHT, CameraSlot.FLASH);
+		camera.set(ModComponents.CAMERA_HIGHLIGHT, CameraSlot.FLASH.id());
 		helper.assertTrue(CameraItem.highlight(camera).isEmpty(), "no flash to highlight");
 		helper.assertTrue(click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player).isEmpty(), "nothing comes out");
 		helper.assertTrue(CameraItem.loadedFilm(camera).isPresent(), "roll still in");
