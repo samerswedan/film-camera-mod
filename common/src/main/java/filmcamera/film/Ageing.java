@@ -16,7 +16,10 @@ import java.util.SplittableRandom;
  * <p>Pure Java: no Minecraft imports. Deterministic for equal input and seed.
  */
 public final class Ageing {
+	/** Old paper. The player's print paper ({@link PaperTexture}) is toned from {@link #FRESH} towards this. */
 	private static final float[] PAPER = {226, 213, 180};
+	/** The main tone of the fresh print paper, as {@code tools/textures/photo_print.py} draws it. */
+	private static final float[] FRESH = {239, 232, 216};
 	private static final float[] GRIME = {150, 128, 88};
 	private static final float[] STAIN_RIM = {140, 108, 58};
 	private static final float[] STAIN_INSIDE = {170, 140, 80};
@@ -25,7 +28,8 @@ public final class Ageing {
 	private static final float[] CREASE_LIGHT = {214, 200, 168};
 	private static final float[] CREASE_SHADOW = {30, 24, 14};
 	private static final float[] FOXING = {140, 100, 50};
-	private static final float[] TORN = {240, 234, 216};
+	/** The fresh paper's dark edge, aged: a tear is outlined in it, as the sheet's own edge is. */
+	private static final float[] OUTLINE = {149, 136, 109};
 	/** No channel of an old print goes darker than this: its blacks have faded. */
 	private static final int FLOOR = 20;
 	/** The paper border, in texels: 3 of 64, close to the 7/142 of a held print. */
@@ -47,11 +51,21 @@ public final class Ageing {
 		return Math.max(1, size / TEXELS);
 	}
 
-	/** Whether pixel (x, y) of a print {@code size} across is torn away: the wear, read at the centre of its texel. */
+	/**
+	 * Whether pixel (x, y) of a print {@code size} across is torn away: nicked in the print paper, or torn by the wear,
+	 * read at the centre of its texel.
+	 */
 	public static boolean tornAt(Wear wear, int x, int y, int size) {
 		int texel = texel(size);
 		double across = (double) size / texel;
-		return wear.torn((x / texel + 0.5) / across, (y / texel + 0.5) / across);
+		int tx = x / texel, ty = y / texel;
+		return PaperTexture.nicked(paperTexel(tx, across), paperTexel(ty, across))
+			|| wear.torn((tx + 0.5) / across, (ty + 0.5) / across);
+	}
+
+	/** The print paper's texel under texel {@code t} of a print {@code across} texels wide. */
+	private static int paperTexel(int t, double across) {
+		return Math.clamp((int) (t * TEXELS / across), 0, TEXELS - 1);
 	}
 
 	public static int[] age(int[] argb, int size, long seed) {
@@ -91,7 +105,7 @@ public final class Ageing {
 				boolean paper = x0 < border || x0 >= size - border || y0 < border || y0 >= size - border;
 				boolean edge = tornNear(torn, across, tx, ty);
 				if (paper || edge) {
-					// one flat colour: the texel's mean, a little noise, and the pale torn core along a tear
+					// one flat colour: the texel's mean, a little noise, and outlined along a tear
 					float mr = 0, mg = 0, mb = 0;
 					for (int y = y0; y < y0 + texel; y++) {
 						for (int x = x0; x < x0 + texel; x++) {
@@ -105,9 +119,9 @@ public final class Ageing {
 					mg = mg / count + jitter;
 					mb = mb / count + jitter;
 					if (edge) {
-						mr += (TORN[0] - mr) * 0.55f;
-						mg += (TORN[1] - mg) * 0.55f;
-						mb += (TORN[2] - mb) * 0.55f;
+						mr += (OUTLINE[0] - mr) * 0.7f;
+						mg += (OUTLINE[1] - mg) * 0.7f;
+						mb += (OUTLINE[2] - mb) * 0.7f;
 					}
 					int flat = 0xFF000000 | channel(mr) << 16 | channel(mg) << 8 | channel(mb);
 					for (int y = y0; y < y0 + texel; y++) {
@@ -129,8 +143,9 @@ public final class Ageing {
 		return out;
 	}
 
-	/** Old paper: unevenly toned, with a fine fibre and grubby edges. */
+	/** The print paper, gone old: toned yellow, unevenly, with a fine fibre and grubby edges. */
 	private static void paper(SplittableRandom rnd, int size, float[] r, float[] g, float[] b) {
+		int[] fresh = PaperTexture.texels();
 		float[] tone = noise(rnd, size, 90, 2);
 		float[] fibre = noise(rnd, size, 3, 2);
 		float[] grime = noise(rnd, size, 24, 2);
@@ -138,9 +153,10 @@ public final class Ageing {
 			for (int x = 0; x < size; x++) {
 				int i = y * size + x;
 				double shade = (tone[i] - 0.5) * 16 + (fibre[i] - 0.5) * 8;
-				r[i] = (float) (PAPER[0] + shade);
-				g[i] = (float) (PAPER[1] + shade);
-				b[i] = (float) (PAPER[2] + shade * 1.2);
+				int f = fresh[(y * TEXELS / size) * TEXELS + x * TEXELS / size];
+				r[i] = (float) (((f >> 16) & 255) * PAPER[0] / FRESH[0] + shade);
+				g[i] = (float) (((f >> 8) & 255) * PAPER[1] / FRESH[1] + shade);
+				b[i] = (float) ((f & 255) * PAPER[2] / FRESH[2] + shade * 1.2);
 				double edge = Math.min(Math.min(x, size - 1 - x), Math.min(y, size - 1 - y));
 				blend(r, g, b, i, GRIME, clamp01(1 - edge / (size * 0.025)) * (0.1 + 0.3 * grime[i]));
 			}
