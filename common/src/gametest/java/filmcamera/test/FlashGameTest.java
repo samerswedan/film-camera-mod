@@ -1,6 +1,7 @@
 package filmcamera.test;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -8,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import filmcamera.camera.CameraSlot;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.flash.AttachedFlash;
@@ -63,9 +66,9 @@ public class FlashGameTest {
 		helper.succeed();
 	}
 
-	/** Getting the film out is one click: the film comes out first, and the flash only once there is no film. */
+	/** A plain right-click takes a fresh roll out before the flash. */
 	@ModGameTest
-	public void filmComesOutBeforeTheFlash(GameTestHelper helper) {
+	public void plainRightClickTakesAFreshRollBeforeTheFlash(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		ItemStack camera = cameraWithFlash(4, FlashMode.ON);
 		ItemStack first = click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player);
@@ -74,6 +77,131 @@ public class FlashGameTest {
 		ItemStack second = click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player);
 		helper.assertTrue(second.is(ModItems.FLASH), "then the flash");
 		helper.succeed();
+	}
+
+	static ItemStack cameraWithStartedRoll(int frames) {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		FilmRollContents film = FilmRollContents.empty(FilmType.COLOR, 16);
+		for (int i = 0; i < frames; i++) {
+			film = film.withFrame(UUID.randomUUID());
+		}
+		camera.set(ModComponents.LOADED_FILM, film);
+		return camera;
+	}
+
+	/** A plain right-click never opens the camera on a partly shot roll: the flash comes off, then nothing. */
+	@ModGameTest
+	public void plainRightClickLeavesAStartedRoll(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = cameraWithStartedRoll(1);
+		camera.set(ModComponents.FLASH, new AttachedFlash(4, FlashMode.ON));
+		helper.assertTrue(click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player).is(ModItems.FLASH), "flash first");
+		helper.assertTrue(click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player).isEmpty(), "then nothing");
+		helper.assertValueEqual(CameraItem.loadedFilm(camera).orElseThrow().frames().size(), 1, "roll still in");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void highlightedStartedRollComesOutExposed(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = cameraWithStartedRoll(3);
+		FilmRollContents film = CameraItem.loadedFilm(camera).orElseThrow();
+		CameraItem.setHighlight(camera, Optional.of(CameraSlot.FILM));
+		ItemStack out = click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player);
+		helper.assertTrue(out.is(ModItems.EXPOSED_COLOR_FILM_ROLL), "exposed roll");
+		helper.assertValueEqual(out.get(ModComponents.FILM_ROLL), film, "frames kept");
+		helper.assertTrue(camera.get(ModComponents.CAMERA_HIGHLIGHT) == null, "highlight cleared");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void highlightOnEmptySlotIsIgnored(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = cameraWithStartedRoll(2);
+		camera.set(ModComponents.CAMERA_HIGHLIGHT, CameraSlot.FLASH);
+		helper.assertTrue(CameraItem.highlight(camera).isEmpty(), "no flash to highlight");
+		helper.assertTrue(click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player).isEmpty(), "nothing comes out");
+		helper.assertTrue(CameraItem.loadedFilm(camera).isPresent(), "roll still in");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void refusedCameraItemsDontSwap(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack loaded = cameraWithFlash(29, FlashMode.AUTO);
+		ItemStack exposed = new ItemStack(ModItems.EXPOSED_COLOR_FILM_ROLL);
+		helper.assertTrue(handled(loaded, exposed, ClickAction.PRIMARY, player), "exposed roll claimed");
+		helper.assertValueEqual(click(loaded, exposed, ClickAction.PRIMARY, player), exposed, "exposed roll stays on the cursor");
+		ItemStack dust = new ItemStack(Items.GLOWSTONE_DUST, 5);
+		helper.assertTrue(handled(loaded, dust, ClickAction.PRIMARY, player), "dust claimed");
+		helper.assertValueEqual(dust.getCount(), 5, "full flash takes no dust");
+		helper.assertValueEqual(CameraItem.flash(loaded).orElseThrow().charges(), 29, "charge unchanged");
+		ItemStack plain = new ItemStack(ModItems.CAMERA);
+		ItemStack moreDust = new ItemStack(Items.GLOWSTONE_DUST, 3);
+		helper.assertTrue(handled(plain, moreDust, ClickAction.PRIMARY, player), "dust claimed without flash");
+		helper.assertValueEqual(moreDust.getCount(), 3, "no flash, no dust used");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void unrelatedItemsStillSwap(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = cameraWithFlash(4, FlashMode.ON);
+		helper.assertFalse(handled(camera, new ItemStack(Items.STICK), ClickAction.PRIMARY, player), "stick onto camera swaps");
+		helper.assertFalse(clickWith(camera, new ItemStack(Items.STICK), ClickAction.PRIMARY, player), "camera onto stick swaps");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void carriedCameraTakesFromSlots(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		ItemStack rolls = new ItemStack(ModItems.BW_FILM_ROLL, 3);
+		helper.assertTrue(clickWith(camera, rolls, ClickAction.PRIMARY, player), "roll claimed");
+		helper.assertValueEqual(rolls.getCount(), 2, "one roll taken");
+		helper.assertValueEqual(CameraItem.loadedFilm(camera).orElseThrow().type(), FilmType.BLACK_AND_WHITE, "B&W loaded");
+		ItemStack flash = flash(8);
+		helper.assertTrue(clickWith(camera, flash, ClickAction.PRIMARY, player), "flash claimed");
+		helper.assertTrue(flash.isEmpty(), "flash taken");
+		helper.assertValueEqual(CameraItem.flash(camera).orElseThrow().charges(), 8, "charge carried");
+		ItemStack dust = new ItemStack(Items.GLOWSTONE_DUST, 64);
+		helper.assertTrue(clickWith(camera, dust, ClickAction.PRIMARY, player), "dust claimed");
+		helper.assertValueEqual(dust.getCount(), 58, "six dust used");
+		helper.assertValueEqual(CameraItem.flash(camera).orElseThrow().charges(), 32, "full");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void lockedSlotChangesNothing(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = cameraWithStartedRoll(0);
+		Slot locked = new Slot(new SimpleContainer(1), 0, 0, 0) {
+			@Override
+			public boolean allowModification(Player p) {
+				return false;
+			}
+		};
+		ItemStack[] cursor = {new ItemStack(ModItems.FLASH)};
+		SlotAccess access = SlotAccess.of(() -> cursor[0], stack -> cursor[0] = stack);
+		camera.getItem().overrideOtherStackedOnMe(camera, cursor[0], locked, ClickAction.PRIMARY, player, access);
+		helper.assertTrue(CameraItem.flash(camera).isEmpty(), "no flash fitted");
+		cursor[0] = ItemStack.EMPTY;
+		camera.getItem().overrideOtherStackedOnMe(camera, cursor[0], locked, ClickAction.SECONDARY, player, access);
+		helper.assertTrue(cursor[0].isEmpty() && CameraItem.loadedFilm(camera).isPresent(), "roll stays in");
+		helper.succeed();
+	}
+
+	static boolean handled(ItemStack target, ItemStack carried, ClickAction action, ServerPlayer player) {
+		ItemStack[] cursor = {carried};
+		return target.getItem().overrideOtherStackedOnMe(target, carried, new Slot(new SimpleContainer(1), 0, 0, 0), action, player,
+			SlotAccess.of(() -> cursor[0], stack -> cursor[0] = stack));
+	}
+
+	/** Clicks the carried {@code camera} onto {@code inSlot} in an inventory slot. Returns whether the camera claimed the click. */
+	static boolean clickWith(ItemStack camera, ItemStack inSlot, ClickAction action, ServerPlayer player) {
+		SimpleContainer container = new SimpleContainer(1);
+		container.setItem(0, inSlot);
+		return camera.getItem().overrideStackedOnOther(camera, new Slot(container, 0, 0, 0), action, player);
 	}
 
 	@ModGameTest

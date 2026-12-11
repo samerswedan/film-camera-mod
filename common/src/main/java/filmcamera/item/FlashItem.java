@@ -16,6 +16,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 import filmcamera.flash.FlashCharge;
 import filmcamera.registry.ModComponents;
+import filmcamera.registry.ModSounds;
 
 /**
  * A flash unit. Click it onto a camera to fit it; click glowstone dust onto it to charge it (each dust is
@@ -57,6 +58,7 @@ public class FlashItem extends Item {
 			return false;
 		}
 		self.set(ModComponents.FLASH_CHARGE, charged);
+		CameraItem.play(player, ModSounds.CHARGE_FLASH);
 		carried.set(other);
 		return true;
 	}

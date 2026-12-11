@@ -13,10 +13,13 @@ import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 import filmcamera.FilmCamera;
+import filmcamera.camera.CameraSlot;
+import filmcamera.camera.CameraSlots;
 import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.registry.ModComponents;
@@ -24,9 +27,9 @@ import filmcamera.registry.ModItems;
 import filmcamera.registry.ModSounds;
 
 /**
- * The camera. Film is loaded bundle-style: click a fresh roll onto the camera in the inventory. A flash is fitted the
- * same way, and glowstone dust clicked onto a camera with a flash charges it. Right-click the camera in its slot with
- * an empty cursor to take the roll out; with no roll in, the same click takes the flash off.
+ * The camera. It loads like a bundle: click a fresh roll, a flash or glowstone dust onto it (or it onto them) in an
+ * inventory. Scrolling over it highlights a slot, and a right-click with an empty cursor takes out the highlighted
+ * slot; with nothing highlighted, only a fresh or finished roll, or else the flash, comes out, never a partly shot roll.
  */
 public class CameraItem extends Item {
 	private final Supplier<SoundEvent> shutter;
@@ -137,40 +140,114 @@ public class CameraItem extends Item {
 		return exposed;
 	}
 
+	/** The highlighted slot, but only if it holds something: a stale highlight on an emptied slot counts as none. */
+	public static Optional<CameraSlot> highlight(ItemStack camera) {
+		CameraSlot slot = camera.get(ModComponents.CAMERA_HIGHLIGHT);
+		if (slot == null) {
+			return Optional.empty();
+		}
+		boolean filled = slot == CameraSlot.FILM ? loadedFilm(camera).isPresent() : flash(camera).isPresent();
+		return filled ? Optional.of(slot) : Optional.empty();
+	}
+
+	public static void setHighlight(ItemStack camera, Optional<CameraSlot> slot) {
+		if (slot.isPresent()) {
+			camera.set(ModComponents.CAMERA_HIGHLIGHT, slot.get());
+		} else {
+			camera.remove(ModComponents.CAMERA_HIGHLIGHT);
+		}
+	}
+
+	/** Whether the camera answers a click with {@code other}: film at any stage, a flash or glowstone dust. */
+	public static boolean isCameraRelated(ItemStack other) {
+		return other.getItem() instanceof FilmRollItem || other.getItem() instanceof FlashItem || other.is(Items.GLOWSTONE_DUST);
+	}
+
+	/** What {@link #insert} took. */
+	public enum Insert { FILM, FLASH, DUST, REFUSED }
+
+	/** Takes {@code other} into the camera if it fits, shrinking it by what was taken. */
+	public static Insert insert(ItemStack camera, ItemStack other) {
+		if (other.getItem() instanceof FlashItem) {
+			return fitFlash(camera, other) ? Insert.FLASH : Insert.REFUSED;
+		}
+		if (other.is(Items.GLOWSTONE_DUST)) {
+			return chargeFlash(camera, other) ? Insert.DUST : Insert.REFUSED;
+		}
+		int before = other.getCount();
+		loadFilm(camera, other);
+		return other.getCount() != before ? Insert.FILM : Insert.REFUSED;
+	}
+
+	/**
+	 * Takes out what a right-click with an empty cursor takes (see {@link CameraSlots#toTake}) and clears the highlight.
+	 * Returns {@link ItemStack#EMPTY} if nothing comes out.
+	 */
+	public static ItemStack takeOut(ItemStack camera) {
+		Optional<CameraSlot> slot = CameraSlots.toTake(highlight(camera), CameraSlots.roll(loadedFilm(camera)), flash(camera).isPresent());
+		setHighlight(camera, Optional.empty());
+		if (slot.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		return slot.get() == CameraSlot.FILM ? unloadFilm(camera) : removeFlash(camera);
+	}
+
 	@Override
 	public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, Slot slot, ClickAction action, Player player, SlotAccess carried) {
+		if (action == ClickAction.PRIMARY && other.isEmpty()) {
+			setHighlight(self, Optional.empty());
+			return false;
+		}
+		if (action == ClickAction.PRIMARY && isCameraRelated(other)) {
+			Insert result = slot.allowModification(player) ? insert(self, other) : Insert.REFUSED;
+			play(player, insertSound(result));
+			carried.set(other);
+			return true;
+		}
 		if (action == ClickAction.SECONDARY && other.isEmpty()) {
-			ItemStack out = unloadFilm(self);
+			if (!slot.allowModification(player)) {
+				play(player, ModSounds.REFUSE);
+				return true;
+			}
+			boolean hadFilm = loadedFilm(self).isPresent();
+			ItemStack out = takeOut(self);
 			if (out.isEmpty()) {
-				out = removeFlash(self);
+				play(player, ModSounds.REFUSE);
+			} else {
+				play(player, hadFilm && loadedFilm(self).isEmpty() ? ModSounds.UNLOAD_FILM : ModSounds.REMOVE_FLASH);
+				carried.set(out);
 			}
-			if (out.isEmpty()) {
-				return false;
-			}
-			carried.set(out);
-			return true;
-		}
-		if (action == ClickAction.PRIMARY && other.getItem() instanceof FlashItem) {
-			if (!fitFlash(self, other)) {
-				return false;
-			}
-			carried.set(other);
-			return true;
-		}
-		if (action == ClickAction.PRIMARY && chargeFlash(self, other)) {
-			carried.set(other);
-			return true;
-		}
-		if (action == ClickAction.PRIMARY && other.getItem() instanceof FilmRollItem) {
-			int before = other.getCount();
-			ItemStack left = loadFilm(self, other);
-			if (left.getCount() == before) {
-				return false;
-			}
-			carried.set(left);
 			return true;
 		}
 		return false;
+	}
+
+	@Override
+	public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction action, Player player) {
+		ItemStack other = slot.getItem();
+		if (action != ClickAction.PRIMARY || !isCameraRelated(other)) {
+			return false;
+		}
+		Insert result = slot.allowModification(player) ? insert(self, other) : Insert.REFUSED;
+		if (result != Insert.REFUSED) {
+			slot.setChanged();
+		}
+		play(player, insertSound(result));
+		return true;
+	}
+
+	private static SoundEvent insertSound(Insert result) {
+		return switch (result) {
+			case FILM -> ModSounds.LOAD_FILM;
+			case FLASH -> ModSounds.ATTACH_FLASH;
+			case DUST -> ModSounds.CHARGE_FLASH;
+			case REFUSED -> ModSounds.REFUSE;
+		};
+	}
+
+	/** Plays a loading sound to the player, as the bundle plays its own. */
+	static void play(Player player, SoundEvent sound) {
+		player.playSound(sound, 0.8F, 0.8F + player.level().getRandom().nextFloat() * 0.4F);
 	}
 
 	@Override

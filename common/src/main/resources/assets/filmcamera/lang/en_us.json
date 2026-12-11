@@ -48,5 +48,11 @@
   "filmcamera.subtitle.timer": "Self-timer whirs",
   "filmcamera.subtitle.flash": "Flash goes off",
   "filmcamera.subtitle.no_film": "Camera clicks empty",
+  "filmcamera.subtitle.load_film": "Camera loaded",
+  "filmcamera.subtitle.unload_film": "Camera unloaded",
+  "filmcamera.subtitle.attach_flash": "Flash attached",
+  "filmcamera.subtitle.remove_flash": "Flash detached",
+  "filmcamera.subtitle.charge_flash": "Flash charged",
+  "filmcamera.subtitle.refuse": "Camera won't take it",
   "filmcamera.tripod.in_use": "Someone is already looking through this tripod"
 }

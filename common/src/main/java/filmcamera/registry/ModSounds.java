@@ -28,12 +28,32 @@ public final class ModSounds {
 	/** A dry fire: the shutter lever pressed with no film in, or a full roll. Heard only by the player. */
 	public static SoundEvent NO_FILM;
 
+	// Loading and unloading. Bundle sounds stand in (see sounds.json) until the owner records the Brownie's own.
+	/** A roll going into the camera. */
+	public static SoundEvent LOAD_FILM;
+	/** A roll coming out of the camera. */
+	public static SoundEvent UNLOAD_FILM;
+	/** A flash fitted to the camera. */
+	public static SoundEvent ATTACH_FLASH;
+	/** A flash taken off the camera. */
+	public static SoundEvent REMOVE_FLASH;
+	/** Glowstone dust going into a flash. */
+	public static SoundEvent CHARGE_FLASH;
+	/** The camera won't take what was clicked onto it. */
+	public static SoundEvent REFUSE;
+
 	public static void register(Registrar registrar) {
 		SHUTTER = sound(registrar, "camera.shutter");
 		ADVANCE = sound(registrar, "camera.advance");
 		TIMER = sound(registrar, "camera.timer");
 		FLASH = sound(registrar, "camera.flash");
 		NO_FILM = sound(registrar, "camera.no_film");
+		LOAD_FILM = sound(registrar, "camera.load_film");
+		UNLOAD_FILM = sound(registrar, "camera.unload_film");
+		ATTACH_FLASH = sound(registrar, "camera.attach_flash");
+		REMOVE_FLASH = sound(registrar, "camera.remove_flash");
+		CHARGE_FLASH = sound(registrar, "camera.charge_flash");
+		REFUSE = sound(registrar, "camera.refuse");
 	}
 
 	private static SoundEvent sound(Registrar registrar, String name) {

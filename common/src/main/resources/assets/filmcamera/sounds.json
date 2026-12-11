@@ -107,5 +107,59 @@
         "volume": 0.6
       }
     ]
+  },
+  "camera.load_film": {
+    "subtitle": "filmcamera.subtitle.load_film",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.insert",
+        "type": "event"
+      }
+    ]
+  },
+  "camera.unload_film": {
+    "subtitle": "filmcamera.subtitle.unload_film",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.remove_one",
+        "type": "event"
+      }
+    ]
+  },
+  "camera.attach_flash": {
+    "subtitle": "filmcamera.subtitle.attach_flash",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.insert",
+        "type": "event"
+      }
+    ]
+  },
+  "camera.remove_flash": {
+    "subtitle": "filmcamera.subtitle.remove_flash",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.remove_one",
+        "type": "event"
+      }
+    ]
+  },
+  "camera.charge_flash": {
+    "subtitle": "filmcamera.subtitle.charge_flash",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.insert",
+        "type": "event"
+      }
+    ]
+  },
+  "camera.refuse": {
+    "subtitle": "filmcamera.subtitle.refuse",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.insert_fail",
+        "type": "event"
+      }
+    ]
   }
 }
