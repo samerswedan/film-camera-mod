@@ -2,6 +2,7 @@ package filmcamera.client.platform;
 
 import java.util.ServiceLoader;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -13,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -74,6 +77,9 @@ public interface ClientPlatform {
 	/** Opens {@code factory}'s screen for menus of {@code type}, read once it is registered. */
 	<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void menuScreen(Supplier<MenuType<M>> type,
 		ScreenFactory<M, S> factory);
+
+	/** Draws tooltip images of {@code type}, as returned by {@code Item.getTooltipImage}, with {@code factory}'s component. */
+	<T extends TooltipComponent> void tooltipComponent(Class<T> type, Function<T, ClientTooltipComponent> factory);
 
 	@FunctionalInterface
 	interface ScreenFactory<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> {

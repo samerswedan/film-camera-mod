@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -13,6 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
@@ -21,6 +23,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -30,6 +33,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -70,6 +74,7 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 	private static final List<Consumer<RegisterMenuScreensEvent>> SCREENS = new ArrayList<>();
 	private static final List<Consumer<RegisterConditionalItemModelPropertyEvent>> MODEL_CONDITIONS = new ArrayList<>();
 	private static final List<KeyMapping> KEY_MAPPINGS = new ArrayList<>();
+	private static final List<Consumer<RegisterClientTooltipComponentFactoriesEvent>> TOOLTIPS = new ArrayList<>();
 	private static final List<Consumer<EntityRenderersEvent.RegisterRenderers>> RENDERERS = new ArrayList<>();
 
 	/** The attack key's state, for {@link #onAttackKey}. */
@@ -81,6 +86,7 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 		modBus.addListener(RegisterColorHandlersEvent.BlockTintSources.class, event -> TINTS.forEach(tint -> tint.accept(event)));
 		modBus.addListener(RegisterMenuScreensEvent.class, event -> SCREENS.forEach(screen -> screen.accept(event)));
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> KEY_MAPPINGS.forEach(event::register));
+		modBus.addListener(RegisterClientTooltipComponentFactoriesEvent.class, event -> TOOLTIPS.forEach(tooltip -> tooltip.accept(event)));
 		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> RENDERERS.forEach(renderer -> renderer.accept(event)));
 		modBus.addListener(RegisterConditionalItemModelPropertyEvent.class,
 			event -> MODEL_CONDITIONS.forEach(condition -> condition.accept(event)));
@@ -182,5 +188,10 @@ public final class NeoForgeClientPlatform implements ClientPlatform {
 	public <E extends BlockEntity, S extends BlockEntityRenderState> void blockEntityRenderer(Supplier<BlockEntityType<E>> type,
 		BlockEntityRendererProvider<E, S> provider) {
 		RENDERERS.add(event -> event.registerBlockEntityRenderer(type.get(), provider));
+	}
+
+	@Override
+	public <T extends TooltipComponent> void tooltipComponent(Class<T> type, Function<T, ClientTooltipComponent> factory) {
+		TOOLTIPS.add(event -> event.register(type, factory));
 	}
 }
