@@ -65,10 +65,11 @@ public final class WatchedCapture {
 			return;
 		}
 		Minecraft client = Minecraft.getInstance();
-		// a shader pack draws the world its own way, which the hidden view doesn't go through: ask again later
+		// A shader pack draws the world its own way, which the hidden view doesn't go through: ask again later. Not in a
+		// development game, so what a picture taken with shaders on looks like can be tried there.
 		boolean busy = client.player == null || client.isPaused()
 			|| (client.gui.screen() != null && !(client.gui.screen() instanceof ChatScreen)) || isPending()
-			|| filmcamera.client.compat.ShaderPacks.inUse();
+			|| filmcamera.client.compat.ShaderPacks.inUse() && !filmcamera.platform.Platform.get().isDevelopment();
 		if (busy) {
 			ClientPlatform.get().sendToServer(new WatchedBusyPayload(request.requestId()));
 			return;
