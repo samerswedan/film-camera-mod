@@ -8,6 +8,7 @@
     "CameraToEyeExtractMixin",
     "CameraToEyeLayerMixin",
     "CameraToEyeStateMixin",
+    "ContainerScreenMouseActionsMixin",
     "WorldRenderedMixin",
     "GlobalSettingsAccessor",
     "HeldPhotoRendererMixin",

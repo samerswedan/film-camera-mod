@@ -57,6 +57,23 @@ public class CameraTooltipClientGameTest implements FabricClientGameTest {
 			ctx.takeScreenshot("camera_tooltip_empty");
 			hoverHotbar(ctx, 2);
 			ctx.takeScreenshot("camera_tooltip_highlight");
+
+			// Scrolling down over a camera highlights film, then flash; moving off clears it. The server must agree.
+			server.runOnServer(s -> player(s).getInventory().setItem(3, loadedCameraWithFlash()));
+			ctx.waitTicks(5);
+			hoverHotbar(ctx, 3);
+			ctx.getInput().scroll(-1);
+			ctx.waitTicks(5);
+			check(server.computeOnServer(s -> CameraItem.highlight(player(s).getInventory().getItem(3))).equals(Optional.of(CameraSlot.FILM)),
+				"first scroll highlights film");
+			ctx.takeScreenshot("camera_tooltip_scrolled");
+			ctx.getInput().scroll(-1);
+			ctx.waitTicks(5);
+			check(server.computeOnServer(s -> CameraItem.highlight(player(s).getInventory().getItem(3))).equals(Optional.of(CameraSlot.FLASH)),
+				"second scroll highlights the flash");
+			hoverHotbar(ctx, 5);
+			ctx.waitTicks(5);
+			check(server.computeOnServer(s -> CameraItem.highlight(player(s).getInventory().getItem(3))).isEmpty(), "moving off clears it");
 			ctx.setScreen(() -> null);
 		}
 	}
@@ -71,6 +88,20 @@ public class CameraTooltipClientGameTest implements FabricClientGameTest {
 		camera.set(ModComponents.LOADED_FILM, film);
 		camera.set(ModComponents.FLASH, new AttachedFlash(0, FlashMode.AUTO));
 		return camera;
+	}
+
+	/** A fresh colour roll and a charged flash. */
+	private static ItemStack loadedCameraWithFlash() {
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		camera.set(ModComponents.LOADED_FILM, FilmRollContents.empty(FilmType.COLOR, 16));
+		camera.set(ModComponents.FLASH, new AttachedFlash(20, FlashMode.AUTO));
+		return camera;
+	}
+
+	static void check(boolean ok, String what) {
+		if (!ok) {
+			throw new AssertionError("Check failed: " + what);
+		}
 	}
 
 	/** Puts the cursor over hotbar slot {@code index} of the open survival inventory. */
