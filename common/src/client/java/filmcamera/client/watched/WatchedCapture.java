@@ -60,9 +60,15 @@ public final class WatchedCapture {
 	 * chat) is open or the game is paused: the picture would show the player standing still in a menu.
 	 */
 	private static void onRequest(WatchedRequestPayload request) {
+		if (!filmcamera.client.FilmCameraClient.config().allowWatchedPictures) {
+			ClientPlatform.get().sendToServer(new filmcamera.net.ModPayloads.WatchedDeclinedPayload(request.requestId()));
+			return;
+		}
 		Minecraft client = Minecraft.getInstance();
+		// a shader pack draws the world its own way, which the hidden view doesn't go through: ask again later
 		boolean busy = client.player == null || client.isPaused()
-			|| (client.gui.screen() != null && !(client.gui.screen() instanceof ChatScreen)) || isPending();
+			|| (client.gui.screen() != null && !(client.gui.screen() instanceof ChatScreen)) || isPending()
+			|| filmcamera.client.compat.ShaderPacks.inUse();
 		if (busy) {
 			ClientPlatform.get().sendToServer(new WatchedBusyPayload(request.requestId()));
 			return;

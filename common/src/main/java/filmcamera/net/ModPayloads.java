@@ -339,6 +339,18 @@ public final class ModPayloads {
 	}
 
 	/** Client → server: not now (a screen is open or the game is paused); ask again later. */
+	/** Client → server: this player has watched pictures turned off in their game; don't ask again this visit. */
+	public record WatchedDeclinedPayload(UUID requestId) implements CustomPacketPayload {
+		public static final Type<WatchedDeclinedPayload> TYPE = new Type<>(FilmCamera.id("watched_declined"));
+		public static final StreamCodec<ByteBuf, WatchedDeclinedPayload> CODEC =
+			UUIDUtil.STREAM_CODEC.map(WatchedDeclinedPayload::new, WatchedDeclinedPayload::requestId);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record WatchedBusyPayload(UUID requestId) implements CustomPacketPayload {
 		public static final Type<WatchedBusyPayload> TYPE = new Type<>(FilmCamera.id("watched_busy"));
 		public static final StreamCodec<ByteBuf, WatchedBusyPayload> CODEC =
@@ -406,6 +418,7 @@ public final class ModPayloads {
 		Platform.get().clientbound(TripodFirePayload.TYPE, TripodFirePayload.CODEC);
 		Platform.get().clientbound(WatchedRequestPayload.TYPE, WatchedRequestPayload.CODEC);
 		Platform.get().serverbound(WatchedBusyPayload.TYPE, WatchedBusyPayload.CODEC);
+		Platform.get().serverbound(WatchedDeclinedPayload.TYPE, WatchedDeclinedPayload.CODEC);
 		Platform.get().serverbound(WatchedBeginPayload.TYPE, WatchedBeginPayload.CODEC);
 		Platform.get().serverbound(WatchedChunkPayload.TYPE, WatchedChunkPayload.CODEC);
 	}

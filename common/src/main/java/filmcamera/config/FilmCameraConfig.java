@@ -40,6 +40,7 @@ public final class FilmCameraConfig {
 			try {
 				config = GSON.fromJson(Files.readString(file), FilmCameraConfig.class);
 			} catch (IOException | JsonParseException e) {
+				filmcamera.FilmCamera.LOGGER.warn("Film Camera: couldn't read {}, using the defaults: {}", file, e.getMessage());
 				config = null;
 			}
 		} else {

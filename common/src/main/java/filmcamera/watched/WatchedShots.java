@@ -20,6 +20,7 @@ import filmcamera.FilmCamera;
 import filmcamera.film.FilmLook;
 import filmcamera.film.FilmType;
 import filmcamera.net.ModPayloads.WatchedBeginPayload;
+import filmcamera.net.ModPayloads;
 import filmcamera.net.ModPayloads.WatchedBusyPayload;
 import filmcamera.net.ModPayloads.WatchedChunkPayload;
 import filmcamera.net.ModPayloads.WatchedRequestPayload;
@@ -55,6 +56,8 @@ public final class WatchedShots {
 		Permit permit;
 		/** The last picture kept of this player was taken through a window: the next one won't be. */
 		boolean lastWasWindow;
+		/** The player's game has turned watched pictures off: they aren't asked again until they next join. */
+		boolean declined;
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
@@ -73,6 +76,7 @@ public final class WatchedShots {
 	public static void register() {
 		Platform platform = Platform.get();
 		platform.receive(WatchedBusyPayload.TYPE, (payload, player) -> busy(player, payload.requestId()));
+		platform.receive(ModPayloads.WatchedDeclinedPayload.TYPE, (payload, player) -> declined(player, payload.requestId()));
 		platform.receive(WatchedBeginPayload.TYPE, (payload, player) ->
 			begin(player, payload.requestId(), payload.totalChunks(), payload.totalBytes()));
 		platform.receive(WatchedChunkPayload.TYPE, (payload, player) ->
@@ -124,6 +128,9 @@ public final class WatchedShots {
 			return Optional.empty();
 		}
 		State state = state(player, now);
+		if (state.declined) {
+			return Optional.empty();
+		}
 		if (state.permit != null) {
 			if (now <= state.permit.untilTick()) {
 				return Optional.empty();
@@ -200,6 +207,16 @@ public final class WatchedShots {
 			}
 		}
 		return Viewpoints.pick(world, player.position(), player.getYRot(), RANDOM).map(pos -> new WatchedSpot(pos, false));
+	}
+
+	/** The player's game has watched pictures turned off: forget the request and don't ask them again this visit. */
+	public static void declined(ServerPlayer player, UUID requestId) {
+		State state = STATES.get(player.getUUID());
+		if (state == null || state.permit == null || !state.permit.requestId().equals(requestId)) {
+			return;
+		}
+		state.permit = null;
+		state.declined = true;
 	}
 
 	/** The player's game can't take it now: forget the request and ask again in a minute. */

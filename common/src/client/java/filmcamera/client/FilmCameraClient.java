@@ -34,10 +34,19 @@ public final class FilmCameraClient {
 	private static final int BW_DEVELOPER_TINT = 0xFFC3AA51;
 	private static final int COLOR_DEVELOPER_TINT = 0xFFCD5B32;
 
+	private static filmcamera.config.FilmCameraClientConfig config = new filmcamera.config.FilmCameraClientConfig();
+
 	private FilmCameraClient() {
 	}
 
+	/** The player's own settings ({@code config/filmcamera-client.json}). */
+	public static filmcamera.config.FilmCameraClientConfig config() {
+		return config;
+	}
+
 	public static void init() {
+		config = filmcamera.config.FilmCameraClientConfig.load(
+			filmcamera.platform.Platform.get().configDir().resolve("filmcamera-client.json"));
 		ClientPlatform platform = ClientPlatform.get();
 		PhotoTextures.register();
 		CameraInput.register();

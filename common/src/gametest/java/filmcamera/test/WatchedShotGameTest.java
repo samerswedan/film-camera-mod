@@ -127,6 +127,21 @@ public class WatchedShotGameTest {
 		helper.succeed();
 	}
 
+	/** A player whose game says no to watched pictures isn't asked again, however long they play. */
+	@ModGameTest
+	public void aPlayerWhoDeclinesIsNotAskedAgain(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		WatchedShots.makeDueForTests(player, now(helper));
+		var request = WatchedShots.attempt(player, now(helper), ALWAYS);
+		helper.assertTrue(request.isPresent(), "control: asked once");
+		WatchedShots.declined(player, request.get().requestId());
+		for (int i = 0; i < 5; i++) {
+			WatchedShots.makeDueForTests(player, now(helper));
+			helper.assertTrue(WatchedShots.attempt(player, now(helper), ALWAYS).isEmpty(), "not asked again, attempt " + i);
+		}
+		helper.succeed();
+	}
+
 	@ModGameTest
 	public void withTheDimensionsListFullNothingIsAskedFor(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
