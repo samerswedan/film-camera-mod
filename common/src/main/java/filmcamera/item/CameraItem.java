@@ -11,6 +11,7 @@ import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,6 +23,7 @@ import filmcamera.camera.CameraSlot;
 import filmcamera.camera.CameraSlots;
 import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
+import filmcamera.flash.FlashCharge;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 import filmcamera.registry.ModSounds;
@@ -251,18 +253,23 @@ public class CameraItem extends Item {
 	}
 
 	@Override
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+		return Optional.of(new CameraTooltip(loadedFilm(stack), flash(stack), highlight(stack)));
+	}
+
+	/** The slots show what is inside (see {@link CameraTooltip}); these lines add only the flash's setting and warnings. */
+	@Override
 	@SuppressWarnings("deprecation")
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		Optional<FilmRollContents> film = loadedFilm(stack);
-		if (film.isEmpty()) {
-			builder.accept(Component.translatable("filmcamera.tooltip.no_film").withStyle(ChatFormatting.GRAY));
-		} else {
-			FilmRollContents f = film.get();
-			builder.accept(Component.translatable("filmcamera.film_type." + f.type().serializedName()).withStyle(ChatFormatting.GRAY));
-			builder.accept(Component.translatable("filmcamera.tooltip.shots_left", f.shotsLeft(), f.capacity()).withStyle(ChatFormatting.GRAY));
+		flash(stack).ifPresent(flash -> {
+			builder.accept(Component.translatable("filmcamera.tooltip.flash_mode",
+				Component.translatable("filmcamera.flash_mode." + flash.mode().serializedName())).withStyle(ChatFormatting.GRAY));
+			if (FlashCharge.canTakeDust(flash.charges())) {
+				builder.accept(Component.translatable("filmcamera.tooltip.uses_glowstone").withStyle(ChatFormatting.GRAY));
+			}
+		});
+		if (highlight(stack).equals(Optional.of(CameraSlot.FILM)) && CameraSlots.roll(loadedFilm(stack)) == CameraSlots.Roll.STARTED) {
+			builder.accept(Component.translatable("filmcamera.tooltip.opening_exposes").withStyle(ChatFormatting.RED));
 		}
-		flash(stack).ifPresent(flash -> builder.accept(Component.translatable("filmcamera.tooltip.camera_flash",
-			Component.translatable("filmcamera.flash_mode." + flash.mode().serializedName()), flash.charges(), filmcamera.flash.FlashCharge.MAX)
-			.withStyle(ChatFormatting.GRAY)));
 	}
 }

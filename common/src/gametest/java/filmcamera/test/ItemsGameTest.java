@@ -2,6 +2,7 @@ package filmcamera.test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.core.registries.Registries;
@@ -18,7 +19,9 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 import filmcamera.FilmCamera;
 import filmcamera.camera.CameraSlot;
+import filmcamera.flash.FlashMode;
 import filmcamera.item.CameraHighlights;
+import filmcamera.item.CameraTooltip;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
 import filmcamera.item.CameraItem;
@@ -30,7 +33,7 @@ public class ItemsGameTest {
 	/** Tooltips say what state an item is in, never how to use it: the translation keys of each line. */
 	@ModGameTest
 	public void tooltipsShowStateNotInstructions(GameTestHelper helper) {
-		helper.assertValueEqual(tooltipKeys(new ItemStack(ModItems.CAMERA)), List.of("filmcamera.tooltip.no_film"), "empty camera");
+		helper.assertValueEqual(tooltipKeys(new ItemStack(ModItems.CAMERA)), List.of(), "empty camera");
 		for (var exposed : List.of(ModItems.EXPOSED_BW_FILM_ROLL, ModItems.EXPOSED_COLOR_FILM_ROLL)) {
 			ItemStack roll = new ItemStack(exposed);
 			FilmType type = ((FilmRollItem) exposed).type();
@@ -38,6 +41,35 @@ public class ItemsGameTest {
 			helper.assertValueEqual(tooltipKeys(roll), List.of("filmcamera.film_type." + type.serializedName(), "filmcamera.tooltip.frames"),
 				"exposed " + type.serializedName() + " film");
 		}
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void cameraTooltipLines(GameTestHelper helper) {
+		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(12, FlashMode.AUTO)),
+			List.of("filmcamera.tooltip.flash_mode", "filmcamera.tooltip.uses_glowstone"), "flash with room");
+		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(30, FlashMode.AUTO)),
+			List.of("filmcamera.tooltip.flash_mode"), "full flash");
+		ItemStack started = FlashGameTest.cameraWithStartedRoll(2);
+		helper.assertValueEqual(tooltipKeys(started), List.of(), "started roll, nothing highlighted");
+		CameraItem.setHighlight(started, Optional.of(CameraSlot.FILM));
+		helper.assertValueEqual(tooltipKeys(started), List.of("filmcamera.tooltip.opening_exposes"), "started roll highlighted");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void cameraTooltipImageCarriesContents(GameTestHelper helper) {
+		ItemStack camera = FlashGameTest.cameraWithFlash(12, FlashMode.ON);
+		helper.assertValueEqual(camera.getItem().getTooltipImage(camera).orElse(null),
+			new CameraTooltip(CameraItem.loadedFilm(camera), CameraItem.flash(camera), Optional.empty()), "contents");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void looseFlashTooltip(GameTestHelper helper) {
+		helper.assertValueEqual(tooltipKeys(FlashGameTest.flash(0)),
+			List.of("filmcamera.tooltip.flash_charge", "filmcamera.tooltip.uses_glowstone"), "empty flash");
+		helper.assertValueEqual(tooltipKeys(FlashGameTest.flash(32)), List.of("filmcamera.tooltip.flash_charge"), "full flash");
 		helper.succeed();
 	}
 

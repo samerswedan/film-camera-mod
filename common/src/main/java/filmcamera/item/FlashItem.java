@@ -19,8 +19,8 @@ import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModSounds;
 
 /**
- * A flash unit. Click it onto a camera to fit it; click glowstone dust onto it to charge it (each dust is
- * {@link FlashCharge#PER_DUST} flashes).
+ * A flash unit. It goes onto a camera like an item into a bundle, and glowstone dust goes into it the same way (each
+ * dust is {@link FlashCharge#PER_DUST} flashes).
  */
 public class FlashItem extends Item {
 	public FlashItem(Item.Properties properties) {
@@ -67,5 +67,8 @@ public class FlashItem extends Item {
 	@SuppressWarnings("deprecation")
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(Component.translatable("filmcamera.tooltip.flash_charge", charges(stack), FlashCharge.MAX).withStyle(ChatFormatting.GRAY));
+		if (FlashCharge.canTakeDust(charges(stack))) {
+			builder.accept(Component.translatable("filmcamera.tooltip.uses_glowstone").withStyle(ChatFormatting.GRAY));
+		}
 	}
 }
