@@ -19,7 +19,7 @@ A server and its players all use the same loader.
 |---|---|
 | Film Camera | Planks, gold ingot, planks on top; planks, spyglass, planks in the middle; three planks at the bottom (any kind of planks) |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
-| Colour Film (×2) | Paper + dried kelp + iron nugget + red, green and blue dye (shapeless) |
+| Colour Film (×2) | Paper + dried kelp + iron nugget + cyan, magenta and yellow dye (shapeless): the colours real colour film forms when developed |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
 | Photo Album | Book + leather (shapeless) |
 | Flash | Glass pane at top centre; iron ingot, redstone lamp, iron ingot in the middle; iron ingot at bottom centre |

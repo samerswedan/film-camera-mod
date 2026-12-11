@@ -5,9 +5,9 @@
     "minecraft:paper",
     "minecraft:dried_kelp",
     "minecraft:iron_nugget",
-    "minecraft:red_dye",
-    "minecraft:green_dye",
-    "minecraft:blue_dye"
+    "minecraft:cyan_dye",
+    "minecraft:magenta_dye",
+    "minecraft:yellow_dye"
   ],
   "result": {
     "id": "filmcamera:color_film_roll",

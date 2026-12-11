@@ -338,4 +338,36 @@ public class ItemsGameTest {
 		helper.assertTrue(made.isEmpty(), "lever, iron, button / iron, spyglass, iron / _, iron, _ is no longer a recipe");
 		helper.succeed();
 	}
+
+	private static final Item PAPER = net.minecraft.world.item.Items.PAPER;
+	private static final Item KELP = net.minecraft.world.item.Items.DRIED_KELP;
+	private static final Item NUGGET = net.minecraft.world.item.Items.IRON_NUGGET;
+
+	private static Item dye(net.minecraft.world.item.DyeColor color) {
+		return net.minecraft.world.item.Items.DYE.pick(color);
+	}
+
+	/** Colour film carries the cyan, magenta and yellow its layers turn into when developed, as real colour film does. */
+	@ModGameTest
+	public void colourFilmTakesCyanMagentaAndYellow(GameTestHelper helper) {
+		var made = craft(helper,
+			PAPER, KELP, NUGGET,
+			dye(net.minecraft.world.item.DyeColor.CYAN), dye(net.minecraft.world.item.DyeColor.MAGENTA),
+			dye(net.minecraft.world.item.DyeColor.YELLOW),
+			null, null, null);
+		helper.assertTrue(made.isPresent() && made.get().is(ModItems.COLOR_FILM_ROLL) && made.get().getCount() == 2,
+			"paper, dried kelp, iron nugget, cyan, magenta and yellow dye make two colour film");
+		helper.succeed();
+	}
+
+	@ModGameTest
+	public void redGreenAndBlueNoLongerMakeColourFilm(GameTestHelper helper) {
+		var made = craft(helper,
+			PAPER, KELP, NUGGET,
+			dye(net.minecraft.world.item.DyeColor.RED), dye(net.minecraft.world.item.DyeColor.GREEN),
+			dye(net.minecraft.world.item.DyeColor.BLUE),
+			null, null, null);
+		helper.assertTrue(made.isEmpty(), "the old red, green and blue recipe makes nothing");
+		helper.succeed();
+	}
 }
