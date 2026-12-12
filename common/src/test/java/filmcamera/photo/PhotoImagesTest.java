@@ -1,5 +1,6 @@
 package filmcamera.photo;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -59,5 +60,29 @@ class PhotoImagesTest {
 		java.util.Arrays.fill(px, 0xFF336699);
 		int[] back = PhotoImages.decodePng(PhotoImages.encodePng(px));
 		assertTrue(java.util.Arrays.equals(px, back));
+	}
+
+	@Test
+	void enlargedPhotoIsTheSameOneInBiggerSquares() throws IOException {
+		int[] px = new int[PhotoImages.SIZE * PhotoImages.SIZE];
+		for (int i = 0; i < px.length; i++) {
+			px[i] = 0xFF000000 | i * 37;
+		}
+		px[0] = 0;   // a torn corner
+		java.awt.image.BufferedImage large = javax.imageio.ImageIO.read(
+			new java.io.ByteArrayInputStream(PhotoImages.enlarge(PhotoImages.encodePng(px), 4)));
+		assertEquals(1024, large.getWidth());
+		assertEquals(1024, large.getHeight());
+		for (int y = 0; y < 1024; y++) {
+			for (int x = 0; x < 1024; x++) {
+				assertEquals(px[y / 4 * 256 + x / 4], large.getRGB(x, y), x + "," + y);
+			}
+		}
+	}
+
+	@Test
+	void onlyPhotosAreEnlarged() throws IOException {
+		byte[] bomb = hugeHeaderPng(20000, 20000);
+		assertThrows(IllegalArgumentException.class, () -> PhotoImages.enlarge(bomb, 4));
 	}
 }

@@ -73,7 +73,7 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 
 ### 5. Show them off
 
-- **Right-click a photo** to look at it full-screen.
+- **Right-click a photo** to look at it full-screen. The button in the bottom right corner saves it to your computer, as a 1024×1024 picture in the game's `screenshots` folder, and chat links to the file.
 - Put a photo in an **item frame** or **glow item frame**. It fills the frame like a map, and you can turn it by clicking the frame.
 - **Right-click a Photo Album** to open it. *Add photo* moves the first photo in your inventory into the album (16 photos at most). Each photo gets a caption, and *Remove* gives the photo back. A photo's custom name (from an anvil) becomes its caption when it is added.
 - Put the album on a **lectern**. Anyone who right-clicks the lectern can page through it, but nobody can change it there. **Sneak + right-click** with an empty hand takes the album back. Albums also go in a **chiseled bookshelf** like any book.

@@ -41,6 +41,31 @@ public final class PhotoImages {
 	 * enormous is refused without allocating for it.
 	 */
 	public static int[] decodePng(byte[] png) {
+		int[] px = read(png);
+		for (int i = 0; i < px.length; i++) {
+			px[i] |= 0xFF000000;
+		}
+		return px;
+	}
+
+	/**
+	 * The photo as a PNG {@code times} as wide and high, every pixel a square of them, so it looks outside the game as it
+	 * does in it instead of tiny or smeared. See-through pixels stay see-through. Refuses what {@link #decodePng} does.
+	 */
+	public static byte[] enlarge(byte[] png, int times) {
+		int[] px = read(png);
+		int size = SIZE * times;
+		int[] large = new int[size * size];
+		for (int y = 0, i = 0; y < size; y++) {
+			for (int x = 0; x < size; x++, i++) {
+				large[i] = px[y / times * SIZE + x / times];
+			}
+		}
+		return encode(large, size);
+	}
+
+	/** The PNG's ARGB pixels as they are, see-through ones too. */
+	private static int[] read(byte[] png) {
 		BufferedImage img;
 		try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(png))) {
 			Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("png");
@@ -67,11 +92,7 @@ public final class PhotoImages {
 		if (img == null || img.getWidth() != SIZE || img.getHeight() != SIZE) {
 			throw new IllegalArgumentException("Not a readable image");
 		}
-		int[] px = img.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
-		for (int i = 0; i < px.length; i++) {
-			px[i] |= 0xFF000000;
-		}
-		return px;
+		return img.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
 	}
 
 	/**
@@ -82,6 +103,10 @@ public final class PhotoImages {
 		if (argb.length != SIZE * SIZE) {
 			throw new IllegalArgumentException("Expected " + (SIZE * SIZE) + " pixels, got " + argb.length);
 		}
+		return encode(argb, SIZE);
+	}
+
+	private static byte[] encode(int[] argb, int size) {
 		boolean opaque = true;
 		for (int p : argb) {
 			if ((p >>> 24) != 255) {
@@ -89,8 +114,8 @@ public final class PhotoImages {
 				break;
 			}
 		}
-		BufferedImage img = new BufferedImage(SIZE, SIZE, opaque ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
-		img.setRGB(0, 0, SIZE, SIZE, argb, 0, SIZE);
+		BufferedImage img = new BufferedImage(size, size, opaque ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
+		img.setRGB(0, 0, size, size, argb, 0, size);
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try {
 			ImageIO.write(img, "png", out);

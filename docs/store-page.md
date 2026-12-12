@@ -44,6 +44,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 - **Developing** in a cauldron of water with sulfur, or sulfur and cinnabar for colour, from the sulfur caves added in 26.2
 - A **darkroom table** that shows the roll as a strip of negative film: pick a frame and print it on paper, as many times as you like
 - Prints you can hold like a map, view full-screen, hang in **item frames** and **glow item frames**, or keep in a **photo album** with captions
+- **Save a photo to your computer** with one click, to share it outside the game
 - Albums go on **lecterns** for others to page through, and in **chiseled bookshelves**
 - Every new print develops in from blank paper the first time someone holds it
 - **Strange Photographs** turn up in old chests. Look closely
@@ -165,6 +166,7 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 > - Developing in sulfur, or sulfur and cinnabar, baths made from water cauldrons
 > - Darkroom table with a strip of negatives for printing
 > - Prints that can be held, viewed full-screen, framed, or kept in photo albums with captions
+> - Save photos to your computer as picture files
 > - Albums on lecterns and in chiseled bookshelves
 > - Strange Photographs found in structure chests
 > - Multiplayer: photos stored on the server and shared with every player, with a disk limit and cleanup commands for server owners

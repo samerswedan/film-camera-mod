@@ -452,6 +452,18 @@ public final class PhotoTextures {
 		return CACHE.state(id);
 	}
 
+	/** The photo's PNG as the server sent it, once it has arrived and shows. Does not start a request. */
+	public static Optional<byte[]> png(UUID id) {
+		clearIfLeft();
+		return TEXTURES.containsKey(id) ? CACHE.png(id) : Optional.empty();
+	}
+
+	/** Whether {@link #png} has the photo. */
+	public static boolean hasArrived(UUID id) {
+		clearIfLeft();
+		return TEXTURES.containsKey(id);
+	}
+
 	public static void clear() {
 		for (Map<UUID, Identifier> map : List.of(LOADED, NEGATIVES, ON_PAPER)) {
 			for (Identifier location : map.values()) {
