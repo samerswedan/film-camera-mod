@@ -16,14 +16,16 @@ import net.minecraft.world.phys.Vec3;
 
 import filmcamera.registry.ModSounds;
 import filmcamera.FilmCamera;
+import filmcamera.client.compat.ShaderPacks;
 import filmcamera.client.platform.ClientPlatform;
-import filmcamera.client.tripod.TimerTarget;
+import filmcamera.client.tripod.ShownFrame;
 import filmcamera.client.tripod.TripodView;
 import filmcamera.client.watched.WatchedCapture;
 import filmcamera.film.FilmRollContents;
 import filmcamera.flash.AttachedFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.net.Chunks;
+import filmcamera.net.ModPayloads;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import filmcamera.net.ModPayloads.ShotBeginPayload;
@@ -48,6 +50,12 @@ public final class ShotCapture {
 	}
 
 	private static TimerShot pendingTimerShot;
+	/** A self-timer that ran out while another shot was being taken: its frame is taken straight after. */
+	private static TripodFirePayload waitingTimer;
+	/** A self-timer's shot is under way, from the timer running out until its frame is taken. */
+	private static boolean takingTimerShot;
+	/** The player shot while a self-timer's was under way: theirs is taken straight after. */
+	private static boolean waitingShot;
 
 	/**
 	 * How many frames meant for the screen were drawn from a hidden pose (a self-timer's or a watched picture's). Must
@@ -63,6 +71,16 @@ public final class ShotCapture {
 	public static void register() {
 		FlashShot.register();
 		ClientPlatform.get().receive(TripodFirePayload.TYPE, ShotCapture::timerShot);
+		ClientPlatform.get().receive(ModPayloads.ShotRefusedPayload.TYPE, payload -> {
+			Minecraft client = Minecraft.getInstance();
+			client.gui.hud.setOverlayMessage(Component.translatable(
+				payload.storageFull() ? "filmcamera.shot.storage_full" : "filmcamera.shot.not_ready"), false);
+		});
+		ClientPlatform.get().onDisconnect(() -> {
+			waitingTimer = null;
+			takingTimerShot = false;
+			waitingShot = false;
+		});
 		WatchedCapture.register();
 	}
 
@@ -71,7 +89,11 @@ public final class ShotCapture {
 	}
 
 	static void shoot(Minecraft client) {
-		if (client.player == null || client.level == null || isCapturing()) {
+		if (client.player == null || client.level == null) {
+			return;
+		}
+		if (isCapturing()) {
+			waitingShot |= takingTimerShot;
 			return;
 		}
 		Optional<BlockPos> tripod = TripodView.viewingPos();
@@ -103,11 +125,17 @@ public final class ShotCapture {
 		}
 	}
 
-	/** The server says a self-timer ran out: take one frame from that tripod, once its flash (if any) shows. */
+	/**
+	 * The server says a self-timer ran out: take one frame from that tripod, once its flash (if any) shows. If another
+	 * shot is being taken just then, the timer's follows it.
+	 */
 	private static void timerShot(TripodFirePayload payload) {
 		if (isCapturing()) {
+			waitingTimer = payload;
 			return;
 		}
+		waitingTimer = null;
+		takingTimerShot = true;
 		FlashShot.awaitLight(payload.lights(), lit ->
 			pendingTimerShot = new TimerShot(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm(), lit));
 	}
@@ -123,11 +151,21 @@ public final class ShotCapture {
 		if (TripodView.isCapturing()) {
 			hiddenFramesShownForTests++;
 		}
+		if (waitingTimer != null && !isCapturing()) {
+			timerShot(waitingTimer);
+		}
 		TimerShot timerShot = pendingTimerShot;
 		if (timerShot != null) {
 			pendingTimerShot = null;
+			takingTimerShot = false;
 			takeTimerShot(client, timerShot);
 			return;
+		}
+		if (waitingShot && !isCapturing()) {
+			waitingShot = false;
+			if (CameraInput.STATE.isFullyRaised(CameraInput.now()) && CameraInput.activeCamera(client).getItem() instanceof CameraItem) {
+				shoot(client);
+			}
 		}
 		if (WatchedCapture.onWorldRendered(client)) {
 			return;
@@ -141,7 +179,7 @@ public final class ShotCapture {
 		try {
 			Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
 				try (image) {
-					upload(image, tripod);
+					upload(image, tripod, false);
 				} catch (RuntimeException e) {
 					FilmCamera.LOGGER.warn("Couldn't process a shot", e);
 				}
@@ -157,35 +195,45 @@ public final class ShotCapture {
 	/** Takes a self-timer's frame from its tripod, as {@link #renderHidden} draws it, and uploads it for that tripod. */
 	private static void takeTimerShot(Minecraft client, TimerShot shot) {
 		Optional<BlockPos> tripod = Optional.of(shot.pos());
-		renderHidden(client, TripodView.lensPosition(shot.pos()), shot.yaw(), shot.pitch(), shot.focalMm(), image -> upload(image, tripod));
+		renderHidden(client, TripodView.lensPosition(shot.pos()), shot.yaw(), shot.pitch(), shot.focalMm(), image -> upload(image, tripod, true));
 	}
 
 	/**
 	 * Draws one frame of the world from {@code pos}, looking this way through a lens of {@code focalMm}, with the
 	 * player's own body drawn, and hands it to {@code done} (which needn't close it). Called inside the normal frame once
-	 * the player's own view is drawn: the world is drawn again into an off-screen frame buffer ({@link TimerTarget}) the
-	 * player never sees and read back, then the camera and the snapshot of what to draw are put back to the player's view
-	 * for the rest of the frame (the HUD, post effects). Like vanilla's panorama screenshots, which draw several views in
-	 * one frame.
+	 * the player's own view is drawn: that view is set aside ({@link ShownFrame}), the world is drawn again over it and read
+	 * back, then the player's view, the camera and the snapshot of what to draw are put back for the rest of the frame (the
+	 * HUD, post effects), so the picture never reaches the screen. Like vanilla's panorama screenshots, which draw several
+	 * views in one frame.
+	 *
+	 * <p>A shader pack's motion blur smears the picture along the way from the last view drawn to this one. So with a pack
+	 * on, the picture's view is drawn twice and the second kept, and the player's view is drawn once more, unseen, so their
+	 * next frame isn't smeared either.
 	 */
 	public static void renderHidden(Minecraft client, Vec3 pos, float yaw, float pitch, int focalMm, Consumer<NativeImage> done) {
 		var renderer = client.gameRenderer;
 		boolean outline = ((filmcamera.mixin.client.BlockOutlineAccessor) renderer).filmcamera$renderBlockOutline();
+		var main = renderer.mainRenderTarget();
+		boolean shaderPack = ShaderPacks.inUse();
+		try {
+			ShownFrame.save(main);
+		} catch (RuntimeException e) {
+			// without a copy to put back, the picture would reach the screen
+			FilmCamera.LOGGER.warn("Couldn't take a hidden frame", e);
+			return;
+		}
 		TripodView.beginCapture(pos, yaw, pitch, focalMm);
 		try {
 			// The block the player is looking at is theirs alone: its outline isn't drawn into the picture.
 			renderer.setRenderBlockOutline(false);
-			renderer.update(client.getDeltaTracker());
-			renderer.extract(client.getDeltaTracker(), true);
-			updateGlobalSettings(renderer);
-			var target = TimerTarget.begin(renderer.mainRenderTarget());
-			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
-				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
+			if (shaderPack) {
+				drawView(client, main);
+			}
+			drawView(client, main);
 			if (((filmcamera.mixin.client.BlockOutlineAccessor) renderer).filmcamera$shouldRenderBlockOutline()) {
 				hiddenFramesWithOutlineForTests++;
 			}
-			renderer.renderLevel();
-			Screenshot.takeScreenshot(target, image -> {
+			Screenshot.takeScreenshot(main, image -> {
 				try (image) {
 					done.accept(image);
 				} catch (RuntimeException e) {
@@ -195,17 +243,35 @@ public final class ShotCapture {
 		} catch (RuntimeException e) {
 			FilmCamera.LOGGER.warn("Couldn't take a hidden frame", e);
 		} finally {
-			TimerTarget.end();
 			TripodView.endCapture();
 			renderer.setRenderBlockOutline(outline);
 			try {
-				renderer.update(client.getDeltaTracker());
-				renderer.extract(client.getDeltaTracker(), true);
-				updateGlobalSettings(renderer);
+				if (shaderPack) {
+					drawView(client, main);
+				}
+				prepareView(client);
 			} catch (RuntimeException e) {
 				FilmCamera.LOGGER.warn("Couldn't restore the view after a hidden frame", e);
+			} finally {
+				ShownFrame.restore(main);
 			}
 		}
+	}
+
+	/** Draws the world into {@code main} as the camera now stands, over whatever was there. */
+	private static void drawView(Minecraft client, com.mojang.blaze3d.pipeline.RenderTarget main) {
+		prepareView(client);
+		com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
+			.clearColorAndDepthTextures(main.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), main.getDepthTexture(), 0.0);
+		client.gameRenderer.renderLevel();
+	}
+
+	/** Places the camera and takes a new snapshot of what to draw: each draw uses the snapshot's entities up. */
+	private static void prepareView(Minecraft client) {
+		var renderer = client.gameRenderer;
+		renderer.update(client.getDeltaTracker());
+		renderer.extract(client.getDeltaTracker(), true);
+		updateGlobalSettings(renderer);
 	}
 
 	/**
@@ -225,12 +291,16 @@ public final class ShotCapture {
 			state.optionsRenderState.textureFiltering == net.minecraft.client.TextureFilteringMethod.RGSS);
 	}
 
-	private static void upload(NativeImage frame, Optional<BlockPos> tripod) {
+	private static void upload(NativeImage frame, Optional<BlockPos> tripod, boolean timer) {
 		byte[] png = PhotoImages.encodePng(toPhotoPixels(frame));
 		if (!ClientPlatform.get().canSend(ShotBeginPayload.TYPE)) {
 			return;
 		}
 		UUID shotId = UUID.randomUUID();
+		if (!timer) {
+			// The server times the cooldown from when this arrives: run the camera's from now too. A self-timer's shot has none.
+			CameraInput.STATE.uploadSent(System.currentTimeMillis());
+		}
 		sendChunks(png, (chunks, bytes) -> new ShotBeginPayload(shotId, chunks, bytes, tripod),
 			(index, data) -> new ShotChunkPayload(shotId, index, data));
 	}

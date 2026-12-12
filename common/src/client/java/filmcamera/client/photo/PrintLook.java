@@ -46,6 +46,11 @@ public final class PrintLook {
 		return PhotoTextures.developingOnPaper(photo.id(), since, PrintDevelopment.progress(false, since, gameTime()));
 	}
 
+	/** Whether the print has come up all the way, rather than being blank or still developing in. */
+	public static boolean isDeveloped(ItemStack print) {
+		return PrintDevelopment.progress(print.has(ModComponents.UNDEVELOPED), print.get(ModComponents.DEVELOPING), gameTime()) >= 1;
+	}
+
 	/** The client world's game time, smoothed between ticks; far ahead (so developed) when there is no world. */
 	private static double gameTime() {
 		Minecraft minecraft = Minecraft.getInstance();

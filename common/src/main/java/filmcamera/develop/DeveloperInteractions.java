@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
@@ -17,6 +18,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -81,6 +83,10 @@ public final class DeveloperInteractions {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		if (stack.is(Items.BUCKET)) {
+			pourAway(level, pos, player);
+			return InteractionResult.SUCCESS;
+		}
 		if (!(stack.getItem() instanceof FilmRollItem roll) || roll.stage() != FilmRollItem.Stage.EXPOSED) {
 			return null;
 		}
@@ -127,6 +133,17 @@ public final class DeveloperInteractions {
 		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(next));
 		level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.8F, 1.4F);
 		stack.consume(1, player);
+	}
+
+	/** An empty bucket tips the bath out, however full it is, and stays empty: developer can't be carried. */
+	private static void pourAway(Level level, BlockPos pos, Player player) {
+		if (level.isClientSide()) {
+			return;
+		}
+		level.setBlockAndUpdate(pos, Blocks.CAULDRON.defaultBlockState());
+		level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
+		level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+		player.awardStat(Stats.USE_CAULDRON);
 	}
 
 	private static void tell(Player player, Level level, String key) {

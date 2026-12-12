@@ -377,4 +377,21 @@ public class PrintGameTest {
 		helper.assertItemEntityPresent(Items.PAPER, POS, 2.0);
 		helper.succeed();
 	}
+
+	/** Broken, the table drops itself as well as what was in it, so the paper, lamp and planks aren't lost. */
+	@ModGameTest
+	public void breakingDropsTheTable(GameTestHelper helper) {
+		helper.setBlock(POS, ModBlocks.DARKROOM_TABLE);
+		helper.getLevel().destroyBlock(helper.absolutePos(POS), true);   // broken by hand, with drops
+		helper.assertItemEntityPresent(ModBlocks.DARKROOM_TABLE.asItem(), POS, 2.0);
+		helper.succeed();
+	}
+
+	/** Made mostly of planks, the table is quickest to break with an axe. */
+	@ModGameTest
+	public void theTableIsMinedWithAnAxe(GameTestHelper helper) {
+		helper.assertTrue(ModBlocks.DARKROOM_TABLE.defaultBlockState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE),
+			"the darkroom table is in mineable/axe");
+		helper.succeed();
+	}
 }

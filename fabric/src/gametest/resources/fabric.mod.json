@@ -10,6 +10,7 @@
     ],
     "fabric-client-gametest": [
       "filmcamera.test.client.ItemsLookClientGameTest",
+      "filmcamera.test.client.TranslationsClientGameTest",
       "filmcamera.test.client.BathsLookClientGameTest",
       "filmcamera.test.client.PhotoViewClientGameTest",
       "filmcamera.test.client.DarkroomLookClientGameTest",
@@ -21,11 +22,13 @@
       "filmcamera.test.client.LensClientGameTest",
       "filmcamera.test.client.LeavingWorldClientGameTest",
       "filmcamera.test.client.FlashAndTripodClientGameTest",
+      "filmcamera.test.client.SelfTimerClientGameTest",
       "filmcamera.test.client.TripodMultiplayerClientGameTest",
       "filmcamera.test.client.CameraTooltipClientGameTest",
       "filmcamera.test.client.WatchedPrintsClientGameTest",
       "filmcamera.test.client.WatchedCaptureClientGameTest",
-      "filmcamera.test.client.WatchedShotClientGameTest"
+      "filmcamera.test.client.WatchedShotClientGameTest",
+      "filmcamera.test.client.ShaderPackClientGameTest"
     ]
   }
 }

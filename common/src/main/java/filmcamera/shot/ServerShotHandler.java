@@ -1,9 +1,12 @@
 package filmcamera.shot;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -20,16 +23,52 @@ import net.minecraft.world.item.ItemStack;
 import filmcamera.FilmCamera;
 import filmcamera.film.FilmRollContents;
 import filmcamera.item.CameraItem;
+import filmcamera.net.ModPayloads;
 import filmcamera.net.ModPayloads.ShotBeginPayload;
 import filmcamera.net.ModPayloads.ShotChunkPayload;
 import filmcamera.net.UploadGuard;
+import filmcamera.photo.PhotoImages;
 import filmcamera.photo.ServerPhotos;
 import filmcamera.registry.ModComponents;
 import filmcamera.platform.Platform;
+import filmcamera.tripod.TripodService;
 
 /** Receives shot uploads and records finished shots on the roll in the player's camera. */
 public final class ServerShotHandler {
-	private static ShotService service;
+	/** The shots players take themselves. */
+	private static Uploads shots;
+	/**
+	 * Self-timers' shots, apart from their owners' own: one ran out on its own time, so a shot in hand just before or after
+	 * neither holds it back nor replaces it. The timer's permission (TripodService) allows one each.
+	 */
+	private static Uploads timerShots;
+
+	/** Uploads in flight, one per player, and the tripod each is for, if any, as its ShotBeginPayload said. */
+	private record Uploads(ShotService service, Map<UUID, Optional<BlockPos>> tripods) {
+		Uploads(UploadGuard guard) {
+			this(new ShotService(guard), new HashMap<>());
+		}
+
+		ShotService.Begin start(ServerPlayer player, ShotBeginPayload payload, int shotsLeft) {
+			ShotService.Begin begin = service.start(player.getUUID(), payload.shotId(), payload.totalChunks(), payload.totalBytes(),
+				System.currentTimeMillis(), shotsLeft);
+			if (begin == ShotService.Begin.STARTED) {
+				tripods.put(player.getUUID(), payload.tripod());
+			}
+			return begin;
+		}
+
+		/** Adds a chunk to the upload it belongs to, if that is one of these, and records the shot once it is whole. */
+		void chunk(ServerPlayer player, ShotChunkPayload payload) {
+			service.chunk(player.getUUID(), payload.shotId(), payload.index(), payload.data()).ifPresent(png ->
+				complete(player, () -> PhotoImages.decodePng(png), tripods.getOrDefault(player.getUUID(), Optional.empty())));
+		}
+
+		void forget(UUID player) {
+			service.disconnect(player);
+			tripods.remove(player);
+		}
+	}
 
 	private ServerShotHandler() {
 	}
@@ -40,9 +79,6 @@ public final class ServerShotHandler {
 	/** {@code at} is where the advance sounds: a tripod's lens, or empty for the player's own camera. */
 	private record PendingAdvance(UUID player, int dueTick, Optional<Vec3> at, SoundEvent sound) {
 	}
-
-	/** The tripod each player's upload in flight is for, if any, as their ShotBeginPayload said. */
-	private static final java.util.Map<UUID, Optional<BlockPos>> UPLOAD_TRIPODS = new java.util.HashMap<>();
 
 	private static final List<PendingAdvance> PENDING_ADVANCES = new ArrayList<>();
 
@@ -68,28 +104,36 @@ public final class ServerShotHandler {
 	}
 
 	public static void register() {
-		service = new ShotService(new UploadGuard(FilmCamera.config().shotCooldownMillis, FilmCamera.config().maxUploadsPerMinute));
+		shots = new Uploads(new UploadGuard(FilmCamera.config().shotCooldownMillis, FilmCamera.config().maxUploadsPerMinute));
+		timerShots = new Uploads(new UploadGuard(0, FilmCamera.config().maxUploadsPerMinute));
 
 		Platform.get().receive(ShotBeginPayload.TYPE, (payload, player) -> {
 			int shotsLeft = ShotTarget.resolve(player, payload.tripod())
 				.flatMap(target -> CameraItem.loadedFilm(target.camera())).map(FilmRollContents::shotsLeft).orElse(0);
-			if (service.begin(player.getUUID(), payload.shotId(), payload.totalChunks(), payload.totalBytes(), System.currentTimeMillis(), shotsLeft)) {
-				UPLOAD_TRIPODS.put(player.getUUID(), payload.tripod());
+			if (!ServerPhotos.hasRoom(player.level().getServer())) {
+				Platform.get().send(player, new ModPayloads.ShotRefusedPayload(true));
+				return;
+			}
+			boolean timer = payload.tripod().isPresent() && TripodService.hasPermit(player, payload.tripod().get());
+			if ((timer ? timerShots : shots).start(player, payload, shotsLeft).tellsThePlayer()) {
+				Platform.get().send(player, new ModPayloads.ShotRefusedPayload(false));
 			}
 		});
 
 		Platform.get().receive(ShotChunkPayload.TYPE, (payload, player) -> {
-			service.chunk(player.getUUID(), payload.shotId(), payload.index(), payload.data())
-				.ifPresent(pixels -> complete(player, pixels, UPLOAD_TRIPODS.getOrDefault(player.getUUID(), Optional.empty())));
+			// Only the one with this shot's id takes it.
+			shots.chunk(player, payload);
+			timerShots.chunk(player, payload);
 		});
 
 		Platform.get().onServerTickEnd(server -> {
-			service.tick(System.currentTimeMillis());
+			shots.service().tick(System.currentTimeMillis());
+			timerShots.service().tick(System.currentTimeMillis());
 			advanceFilm(server);
 		});
 		Platform.get().onPlayerLeft(left -> {
-			service.disconnect(left.getUUID());
-			UPLOAD_TRIPODS.remove(left.getUUID());
+			shots.forget(left.getUUID());
+			timerShots.forget(left.getUUID());
 		});
 	}
 
@@ -106,8 +150,13 @@ public final class ServerShotHandler {
 
 	/** As {@link #complete(ServerPlayer, int[])}, for the camera on the tripod at {@code tripod} if one is given. */
 	public static Optional<UUID> complete(ServerPlayer player, int[] pixels, Optional<BlockPos> tripod) {
+		return complete(player, () -> pixels, tripod);
+	}
+
+	/** As above; the pixels are made, and the photo saved, in the background. */
+	private static Optional<UUID> complete(ServerPlayer player, Supplier<int[]> pixels, Optional<BlockPos> tripod) {
 		// A self-timer's shot: its shutter already went when the timer ran out, and nobody is at the camera to wind it on.
-		boolean timerShot = tripod.isPresent() && filmcamera.tripod.TripodService.hasPermit(player, tripod.get());
+		boolean timerShot = tripod.isPresent() && TripodService.hasPermit(player, tripod.get());
 		Optional<ShotTarget> target = ShotTarget.resolve(player, tripod);
 		if (target.isEmpty()) {
 			return Optional.empty();
@@ -118,12 +167,14 @@ public final class ServerShotHandler {
 			return Optional.empty();
 		}
 		UUID frameId = UUID.randomUUID();
-		ServerPhotos.get(player.level().getServer()).saveRaw(frameId, pixels);
+		MinecraftServer server = player.level().getServer();
+		ServerPhotos.developer(server).save(ServerPhotos.get(server), frameId, pixels,
+			e -> FilmCamera.LOGGER.error("A photo {} took couldn't be saved; its frame {} will be blank", player.getPlainTextName(), frameId, e));
 		camera.set(ModComponents.LOADED_FILM, film.get().withFrame(frameId));
 		target.get().changed();
 		int due = player.level().getServer().getTickCount() + ADVANCE_DELAY_TICKS;
 		if (timerShot) {
-			filmcamera.tripod.TripodService.permitUsed(player, tripod.get());
+			TripodService.permitUsed(player, tripod.get());
 			return Optional.of(frameId);
 		}
 		SoundEvent shutter = CameraItem.shutterSound(camera);

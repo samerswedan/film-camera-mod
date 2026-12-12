@@ -72,6 +72,30 @@ class PhotoCacheTest {
 	}
 
 	@Test
+	void trimForgetsTheLongestUnusedButNotOnesInUse() {
+		AtomicLong now = new AtomicLong(1_000);
+		PhotoCache c = new PhotoCache(now::get);
+		UUID[] ids = new UUID[4];
+		byte[] png = png(100);
+		for (int i = 0; i < ids.length; i++) {
+			ids[i] = UUID.randomUUID();
+			now.incrementAndGet();
+			c.shouldRequest(ids[i]);
+			c.onChunk(ids[i], 0, 1, png.length, png);
+		}
+		c.trim(400, id -> false);
+		assertEquals(State.READY, c.state(ids[0]), "they all fit");
+		now.incrementAndGet();
+		c.png(ids[1]);
+		c.trim(200, id -> id.equals(ids[0]));
+		assertEquals(State.READY, c.state(ids[0]), "in use");
+		assertEquals(State.READY, c.state(ids[1]), "used most recently");
+		assertEquals(State.NONE, c.state(ids[2]));
+		assertEquals(State.NONE, c.state(ids[3]));
+		assertTrue(c.shouldRequest(ids[2]), "asked for again when wanted");
+	}
+
+	@Test
 	void unrequestedChunksIgnored() {
 		PhotoCache c = new PhotoCache();
 		UUID id = UUID.randomUUID();
@@ -99,6 +123,31 @@ class PhotoCacheTest {
 		assertFalse(c.shouldRequest(id));
 		now.addAndGet(2);
 		assertTrue(c.shouldRequest(id), "a request with no answer is asked again");
+	}
+
+	/** The server answers only so many at once, so the rest wait here and are asked for as soon as one is answered. */
+	@Test
+	void asksForOnlyAsManyAsTheServerTakes() {
+		AtomicLong now = new AtomicLong(1_000);
+		PhotoCache c = new PhotoCache(now::get);
+		UUID[] wall = new UUID[PhotoCache.MAX_WAITING + 2];
+		for (int i = 0; i < wall.length; i++) {
+			wall[i] = UUID.randomUUID();
+			assertEquals(i < PhotoCache.MAX_WAITING, c.shouldRequest(wall[i]), "photo " + i);
+		}
+		UUID next = wall[PhotoCache.MAX_WAITING];
+		UUID last = wall[PhotoCache.MAX_WAITING + 1];
+		assertEquals(State.NONE, c.state(next), "not asked for yet");
+		byte[] png = png(10);
+		c.onChunk(wall[0], 0, 1, png.length, png);
+		assertTrue(c.shouldRequest(next), "one arrived, so the next is asked for at once");
+		assertFalse(c.shouldRequest(last));
+		c.onMissing(wall[1]);
+		assertTrue(c.shouldRequest(last), "a missing one makes room too");
+		UUID another = UUID.randomUUID();
+		assertFalse(c.shouldRequest(another));
+		now.addAndGet(PhotoCache.RETRY_MILLIS);
+		assertTrue(c.shouldRequest(another), "requests nobody answered don't hold the others up for good");
 	}
 
 	@Test

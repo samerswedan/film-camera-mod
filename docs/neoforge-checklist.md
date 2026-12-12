@@ -38,7 +38,8 @@ Tick each line when it looks right; write down anything that doesn't, and how it
 - [ ] **Print and shift-click.** Taking the print uses one paper; shift-clicking the result prints until the paper
   runs out, into the inventory.
 - [ ] **Held print and photo view.** A print in hand shows the photo on worn paper, two-handed when the other hand is
-  empty, like a map. Using it opens the full photo. → `held-print.png`, `photo-view.png`
+  empty, like a map. Using it opens the full photo; the corner button saves
+  it into `screenshots` and chat links to the file. → `held-print.png`, `photo-view.png`
 - [ ] **Frame.** A print in an item frame (and a glow frame) shows the photo on its paper and turns with the frame.
   → `framed-photo.png`
 - [ ] **Album in hand.** Using an album opens it; Add photo takes a print from the inventory, a caption can be typed,

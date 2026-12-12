@@ -31,6 +31,8 @@ public final class TripodView {
 
 	private static BlockPos viewing;
 	private static boolean useHeldSinceEnter;
+	/** The click that started the timer is still held: it does nothing more until it is let go. */
+	private static boolean useSpent;
 	private static int aimTicks;
 	private static float sentYaw;
 	private static float sentPitch;
@@ -124,6 +126,7 @@ public final class TripodView {
 		sentFocal = CameraInput.STATE.focalLengthMm();
 		aimTicks = 0;
 		useHeldSinceEnter = true;
+		turnOffToggledUse(client);
 		CameraInput.raiseForTripod(client);
 	}
 
@@ -142,21 +145,34 @@ public final class TripodView {
 
 	/**
 	 * Right-click while looking through: starts the self-timer and steps away from the camera. Returns true if the click
-	 * was ours, so vanilla doesn't use the item or block.
+	 * was ours, so vanilla doesn't use the item or block. That lasts until the button is let go: held a moment longer, it
+	 * would otherwise use the item in hand, or the tripod again, which stops the timer.
 	 */
 	public static boolean onUseKey(Minecraft client) {
 		if (viewing == null) {
-			return false;
+			return useSpent;
 		}
 		if (!useHeldSinceEnter && ClientPlatform.get().canSend(TripodTimerPayload.TYPE)) {
 			// The timer first: the server only takes it from the player looking through, which leaving ends.
 			ClientPlatform.get().sendToServer(new TripodTimerPayload(viewing));
 			leave(client);
+			useSpent = true;
+			turnOffToggledUse(client);
 		}
 		return true;
 	}
 
+	/** With "toggle use" on, a click leaves the use key on until the next one; here each click is a click of its own. */
+	private static void turnOffToggledUse(Minecraft client) {
+		if (client.options.toggleUse().get() && client.options.keyUse.isDown()) {
+			client.options.keyUse.setDown(true); // toggles it off
+		}
+	}
+
 	private static void tick(Minecraft client) {
+		if (!client.options.keyUse.isDown()) {
+			useSpent = false;
+		}
 		if (viewing == null) {
 			return;
 		}
@@ -195,5 +211,6 @@ public final class TripodView {
 	private static void reset() {
 		viewing = null;
 		capture = null;
+		useSpent = false;
 	}
 }

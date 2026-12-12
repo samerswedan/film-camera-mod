@@ -37,10 +37,10 @@ class ShotServiceTest {
 		return out.toByteArray();
 	}
 
-	private Optional<int[]> upload(ShotService s, UUID shotId, byte[] png) {
+	private Optional<byte[]> upload(ShotService s, UUID shotId, byte[] png) {
 		List<byte[]> parts = Chunks.split(png, Chunks.CHUNK_SIZE);
 		assertTrue(s.begin(player, shotId, parts.size(), png.length, 0, 5));
-		Optional<int[]> r = Optional.empty();
+		Optional<byte[]> r = Optional.empty();
 		for (int i = 0; i < parts.size(); i++) {
 			r = s.chunk(player, shotId, i, parts.get(i));
 		}
@@ -48,9 +48,10 @@ class ShotServiceTest {
 	}
 
 	@Test
-	void completeUploadReturnsPixels() {
+	void completeUploadReturnsThePng() {
 		var s = new ShotService(new UploadGuard(0, 100));
-		assertEquals(256 * 256, upload(s, UUID.randomUUID(), pngBytes(256, 256)).orElseThrow().length);
+		byte[] png = pngBytes(256, 256);
+		org.junit.jupiter.api.Assertions.assertArrayEquals(png, upload(s, UUID.randomUUID(), png).orElseThrow());
 	}
 
 	@Test
@@ -77,6 +78,13 @@ class ShotServiceTest {
 	void rejectsWrongSizeImage() {
 		var s = new ShotService(new UploadGuard(0, 100));
 		assertTrue(upload(s, UUID.randomUUID(), pngBytes(100, 100)).isEmpty());
+	}
+
+	@Test
+	void rejectsWhatIsntAPng() {
+		var s = new ShotService(new UploadGuard(0, 100));
+		assertTrue(upload(s, UUID.randomUUID(), new byte[5]).isEmpty());
+		assertTrue(upload(s, UUID.randomUUID(), new byte[5000]).isEmpty());
 	}
 
 	@Test
@@ -130,5 +138,16 @@ class ShotServiceTest {
 		var s = new ShotService(new UploadGuard(1000, 100));
 		assertTrue(s.begin(player, UUID.randomUUID(), 1, 10, 0, 5));
 		assertFalse(s.begin(player, UUID.randomUUID(), 1, 10, 500, 5));
+	}
+
+	/** Starting an upload says whether it went ahead, and if not, why. */
+	@Test
+	void startingSaysWhyAShotWasRefused() {
+		ShotService s = new ShotService(new UploadGuard(1000, 100));
+		assertEquals(ShotService.Begin.NO_FILM, s.start(player, UUID.randomUUID(), 1, 10, 0, 0));
+		assertEquals(ShotService.Begin.INVALID, s.start(player, UUID.randomUUID(), 7, 10, 0, 5));
+		assertEquals(ShotService.Begin.STARTED, s.start(player, UUID.randomUUID(), 1, 10, 0, 5));
+		assertEquals(ShotService.Begin.TOO_SOON, s.start(player, UUID.randomUUID(), 1, 10, 500, 5));
+		assertTrue(ShotService.Begin.TOO_SOON.tellsThePlayer() && !ShotService.Begin.INVALID.tellsThePlayer());
 	}
 }

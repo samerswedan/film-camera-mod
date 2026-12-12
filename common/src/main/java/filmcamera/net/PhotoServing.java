@@ -16,6 +16,7 @@ import filmcamera.net.ModPayloads.PhotoChunkPayload;
 import filmcamera.net.ModPayloads.PhotoMissingPayload;
 import filmcamera.net.ModPayloads.PhotoRequestPayload;
 import filmcamera.photo.PhotoDeveloper;
+import filmcamera.photo.cache.PhotoCache;
 import filmcamera.photo.ServerPhotos;
 import filmcamera.platform.Platform;
 
@@ -27,7 +28,7 @@ import filmcamera.platform.Platform;
 public final class PhotoServing {
 	public static final int CHUNKS_PER_TICK = 4;
 	/** Photos one player can have queued at once; extra requests are dropped and the client asks again later. */
-	public static final int MAX_IN_FLIGHT = 64;
+	public static final int MAX_IN_FLIGHT = PhotoCache.MAX_WAITING;
 
 	private static final SendQueue<PhotoChunkPayload> QUEUE = new SendQueue<>(CHUNKS_PER_TICK);
 	private static final Map<UUID, Set<UUID>> IN_FLIGHT = new HashMap<>();

@@ -35,6 +35,8 @@ public class ShotGameTest {
 
 		FilmRollContents film = CameraItem.loadedFilm(player.getMainHandItem()).orElseThrow();
 		helper.assertValueEqual(film.frames(), java.util.List.of(id), "frames");
+		// saved in the background
+		ServerPhotos.developer(helper.getLevel().getServer()).awaitIdle();
 		helper.assertTrue(ServerPhotos.get(helper.getLevel().getServer()).hasRaw(id), "raw file saved");
 		helper.succeed();
 	}

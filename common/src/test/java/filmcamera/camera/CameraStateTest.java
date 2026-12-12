@@ -200,4 +200,17 @@ class CameraStateTest {
 		s.shotTaken(5000);
 		assertFalse(s.blinkIsFlash());
 	}
+
+	/**
+	 * The cooldown runs again from when the shot's upload goes out, as the server times it from then: a flash shot,
+	 * which waits for its light, can't leave the next shot reaching the server too soon.
+	 */
+	@Test
+	void theCooldownRestartsWhenTheUploadGoesOut() {
+		CameraState s = new CameraState();
+		assertTrue(s.tryShoot(10_000));
+		s.uploadSent(10_300);
+		assertFalse(s.tryShoot(10_000 + CameraState.COOLDOWN_MILLIS));
+		assertTrue(s.tryShoot(10_300 + CameraState.COOLDOWN_MILLIS));
+	}
 }

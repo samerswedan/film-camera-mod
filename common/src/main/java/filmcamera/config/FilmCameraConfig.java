@@ -17,6 +17,11 @@ public final class FilmCameraConfig {
 	public int shotsPerRoll = 16;
 	public long shotCooldownMillis = 1000;
 	public int maxUploadsPerMinute = 20;
+	/**
+	 * The most disk the world's photos may use, in megabytes; 0 for no limit. Once it is reached no new pictures are
+	 * taken (players are told) until photo files are removed; the photos already kept are never touched.
+	 */
+	public int maxPhotoStorageMb = 1024;
 	/** Whether the game now and then takes a picture of each player, unseen, that may turn up later in a chest. */
 	public boolean watchedPhotos = true;
 	/** The least and most time between two watched pictures of one player, in minutes of play. */
@@ -35,6 +40,7 @@ public final class FilmCameraConfig {
 			try {
 				config = GSON.fromJson(Files.readString(file), FilmCameraConfig.class);
 			} catch (IOException | JsonParseException e) {
+				filmcamera.FilmCamera.LOGGER.warn("Film Camera: couldn't read {}, using the defaults: {}", file, e.getMessage());
 				config = null;
 			}
 		} else {
@@ -57,6 +63,7 @@ public final class FilmCameraConfig {
 		shotsPerRoll = Math.clamp(shotsPerRoll, 1, FilmRollContents.MAX_FRAMES);
 		shotCooldownMillis = Math.max(0, shotCooldownMillis);
 		maxUploadsPerMinute = Math.max(1, maxUploadsPerMinute);
+		maxPhotoStorageMb = Math.max(0, maxPhotoStorageMb);
 		watchedMinMinutes = Math.max(1, watchedMinMinutes);
 		watchedMaxMinutes = Math.max(watchedMinMinutes, watchedMaxMinutes);
 		watchedChestOneIn = Math.max(1, watchedChestOneIn);

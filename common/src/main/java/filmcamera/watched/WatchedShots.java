@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -20,10 +21,13 @@ import filmcamera.FilmCamera;
 import filmcamera.film.FilmLook;
 import filmcamera.film.FilmType;
 import filmcamera.net.ModPayloads.WatchedBeginPayload;
+import filmcamera.net.ModPayloads;
 import filmcamera.net.ModPayloads.WatchedBusyPayload;
 import filmcamera.net.ModPayloads.WatchedChunkPayload;
 import filmcamera.net.ModPayloads.WatchedRequestPayload;
 import filmcamera.net.UploadGuard;
+import filmcamera.photo.PhotoDeveloper;
+import filmcamera.photo.PhotoImages;
 import filmcamera.photo.PhotoStore;
 import filmcamera.photo.ServerPhotos;
 import filmcamera.platform.Platform;
@@ -55,6 +59,8 @@ public final class WatchedShots {
 		Permit permit;
 		/** The last picture kept of this player was taken through a window: the next one won't be. */
 		boolean lastWasWindow;
+		/** The player's game has turned watched pictures off: they aren't asked again until they next join. */
+		boolean declined;
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
@@ -73,11 +79,12 @@ public final class WatchedShots {
 	public static void register() {
 		Platform platform = Platform.get();
 		platform.receive(WatchedBusyPayload.TYPE, (payload, player) -> busy(player, payload.requestId()));
+		platform.receive(ModPayloads.WatchedDeclinedPayload.TYPE, (payload, player) -> declined(player, payload.requestId()));
 		platform.receive(WatchedBeginPayload.TYPE, (payload, player) ->
 			begin(player, payload.requestId(), payload.totalChunks(), payload.totalBytes()));
 		platform.receive(WatchedChunkPayload.TYPE, (payload, player) ->
 			UPLOADS.chunk(player.getUUID(), payload.requestId(), payload.index(), payload.data())
-				.ifPresent(pixels -> complete(player, payload.requestId(), pixels)));
+				.ifPresent(png -> complete(player, payload.requestId(), () -> PhotoImages.decodePng(png))));
 		platform.onServerTickEnd(WatchedShots::tick);
 		platform.onPlayerLeft(WatchedShots::left);
 		platform.onServerStopping(server -> {
@@ -124,6 +131,9 @@ public final class WatchedShots {
 			return Optional.empty();
 		}
 		State state = state(player, now);
+		if (state.declined) {
+			return Optional.empty();
+		}
 		if (state.permit != null) {
 			if (now <= state.permit.untilTick()) {
 				return Optional.empty();
@@ -138,7 +148,8 @@ public final class WatchedShots {
 			return Optional.empty();
 		}
 		MinecraftServer server = player.level().getServer();
-		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))) {
+		if (WatchedData.get(server).isFull(player.getUUID(), dimension(player.level().dimension()))
+			|| !filmcamera.photo.ServerPhotos.hasRoom(server)) {
 			return Optional.empty();
 		}
 		Optional<WatchedSpot> spot = picker.apply(player);
@@ -201,6 +212,16 @@ public final class WatchedShots {
 		return Viewpoints.pick(world, player.position(), player.getYRot(), RANDOM).map(pos -> new WatchedSpot(pos, false));
 	}
 
+	/** The player's game has watched pictures turned off: forget the request and don't ask them again this visit. */
+	public static void declined(ServerPlayer player, UUID requestId) {
+		State state = STATES.get(player.getUUID());
+		if (state == null || state.permit == null || !state.permit.requestId().equals(requestId)) {
+			return;
+		}
+		state.permit = null;
+		state.declined = true;
+	}
+
 	/** The player's game can't take it now: forget the request and ask again in a minute. */
 	public static void busy(ServerPlayer player, UUID requestId) {
 		State state = STATES.get(player.getUUID());
@@ -225,6 +246,11 @@ public final class WatchedShots {
 	 * @return the new photo's id, or empty if there was no live permit for this request
 	 */
 	public static Optional<UUID> complete(ServerPlayer player, UUID requestId, int[] pixels) {
+		return complete(player, requestId, () -> pixels);
+	}
+
+	/** As above; the pixels are made, and the picture saved and developed, in the background. */
+	private static Optional<UUID> complete(ServerPlayer player, UUID requestId, Supplier<int[]> pixels) {
 		Optional<Permit> permit = livePermit(player, requestId);
 		if (permit.isEmpty()) {
 			return Optional.empty();
@@ -238,8 +264,10 @@ public final class WatchedShots {
 		String dimension = dimension(permit.get().dimension());
 		Vec3 pos = permit.get().pos();
 		boolean window = permit.get().window();
-		store.saveRaw(id, pixels);
-		ServerPhotos.developer(server).develop(store, List.of(id), FilmLook.forType(FilmType.COLOR), true, (frame, result) ->
+		PhotoDeveloper developer = ServerPhotos.developer(server);
+		// One that can't be saved isn't developed either, and is forgotten below.
+		developer.save(store, id, pixels, e -> FilmCamera.LOGGER.warn("Couldn't save a watched picture", e));
+		developer.develop(store, List.of(id), FilmLook.forType(FilmType.COLOR), true, (frame, result) ->
 			server.execute(() -> {
 				if (result != PhotoStore.DevelopResult.DEVELOPED) {
 					store.delete(frame);

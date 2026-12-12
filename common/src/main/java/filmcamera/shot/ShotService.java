@@ -25,18 +25,49 @@ public final class ShotService {
 		this.guard = guard;
 	}
 
-	/** Starts an upload. Returns false if the roll is full, the player is rate-limited, or the sizes are invalid. */
-	public synchronized boolean begin(UUID player, UUID shotId, int totalChunks, int totalBytes, long now, int shotsLeft) {
-		// Check everything cheap first: the buffer is only allocated for an upload that is going ahead.
-		if (shotsLeft <= 0 || !ChunkAssembler.isValidShape(totalChunks, totalBytes) || !guard.tryBegin(player, now)) {
-			return false;
+	/** Whether an upload went ahead, and if not, why. */
+	public enum Begin {
+		STARTED, NO_FILM, INVALID, TOO_SOON, TOO_MANY;
+
+		/** Whether the player should hear about it: the camera wasn't ready. A broken or hostile upload just fails. */
+		public boolean tellsThePlayer() {
+			return this == TOO_SOON || this == TOO_MANY;
 		}
-		pending.put(player, new Pending(shotId, new ChunkAssembler(totalChunks, totalBytes, now)));
-		return true;
 	}
 
-	/** Adds one chunk. Returns the decoded 256x256 pixels once the upload is complete and valid. */
-	public synchronized Optional<int[]> chunk(UUID player, UUID shotId, int index, byte[] data) {
+	/** Starts an upload. Returns false if the roll is full, the player is rate-limited, or the sizes are invalid. */
+	public boolean begin(UUID player, UUID shotId, int totalChunks, int totalBytes, long now, int shotsLeft) {
+		return start(player, shotId, totalChunks, totalBytes, now, shotsLeft) == Begin.STARTED;
+	}
+
+	/** As {@link #begin}, saying why an upload was refused. */
+	public synchronized Begin start(UUID player, UUID shotId, int totalChunks, int totalBytes, long now, int shotsLeft) {
+		// Check everything cheap first: the buffer is only allocated for an upload that is going ahead.
+		if (shotsLeft <= 0) {
+			return Begin.NO_FILM;
+		}
+		if (!ChunkAssembler.isValidShape(totalChunks, totalBytes)) {
+			return Begin.INVALID;
+		}
+		switch (guard.check(player, now)) {
+			case TOO_SOON -> {
+				return Begin.TOO_SOON;
+			}
+			case TOO_MANY -> {
+				return Begin.TOO_MANY;
+			}
+			case OK -> {
+			}
+		}
+		pending.put(player, new Pending(shotId, new ChunkAssembler(totalChunks, totalBytes, now)));
+		return Begin.STARTED;
+	}
+
+	/**
+	 * Adds one chunk. Returns the uploaded PNG once it is complete, if its header is a photo's. It isn't decoded here:
+	 * that takes a good part of a tick, so it is done in the background (see PhotoDeveloper.save).
+	 */
+	public synchronized Optional<byte[]> chunk(UUID player, UUID shotId, int index, byte[] data) {
 		Pending p = pending.get(player);
 		if (p == null || !p.shotId().equals(shotId)) {
 			return Optional.empty();
@@ -52,11 +83,7 @@ public final class ShotService {
 			return Optional.empty();
 		}
 		pending.remove(player);
-		try {
-			return Optional.of(PhotoImages.decodePng(p.assembler().result()));
-		} catch (IllegalArgumentException e) {
-			return Optional.empty();
-		}
+		return Optional.of(p.assembler().result()).filter(PhotoImages::looksLikePhoto);
 	}
 
 	/** Drops uploads that stalled. */

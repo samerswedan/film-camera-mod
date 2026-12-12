@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "filmcamera:tripod"
+    "filmcamera:tripod",
+    "filmcamera:darkroom_table"
   ]
 }

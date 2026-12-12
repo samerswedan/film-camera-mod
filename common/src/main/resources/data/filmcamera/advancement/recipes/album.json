@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_photo": {
+      "conditions": {
+        "items": [
+          {
+            "items": "filmcamera:photo"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "filmcamera:album"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_photo"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "filmcamera:album"
+    ]
+  }
+}
