@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Openen belicht de film",
   "filmcamera.tooltip.flash_charge": "Lading: %s / %s",
   "filmcamera.flash_mode.off": "Uit",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "Aan",
   "filmcamera.flash.mode_set": "Flitser: %s",
   "filmcamera.flash.none": "Geen flitser op deze camera",

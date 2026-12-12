@@ -43,7 +43,7 @@ There is no preview. You find out what you got when you develop the roll.
 
 A flash runs on **glowstone dust**. Dust goes into a flash, or into a camera with a flash on it, the same way film goes into the camera: click it on in your inventory, or click the camera onto the dust. Each dust is 4 flashes, and a flash holds 32. A flash takes only whole dust, so it counts as full from 29 flashes. A new flash is empty. If you shoot when the flash should fire but it has no charge, the shot goes ahead without it and the screen says *Flash is out of power*.
 
-Press **G** (*Flash Mode* in Controls) while holding the camera to switch the flash between **Off**, **Auto** and **On**. Auto fires only in the dark, where the light is below 8: caves, unlit rooms and at night. The viewfinder shows the mode and the flashes left next to the focal length.
+Press **G** (*Flash Mode* in Controls) while holding the camera to switch the flash **On** or **Off**. A newly fitted flash starts on. In the viewfinder, the lamp in the top left corner glows amber while the flash is on, stays dark while it is off and blinks red when it is on but out of charge; the gauge beside it shows how much charge is left.
 
 When the flash fires, light floods out along the lens's line of sight for a moment, up to 32 blocks, and whatever the camera points at is lit at full strength. Everyone nearby sees it. The photo is taken once the light is up, a fraction of a second after the click. The flash needs a free block (air or water) at the camera or just in front of the lens. If there isn't one, it doesn't fire and uses no glowstone.
 

@@ -111,14 +111,12 @@ public final class ShotCapture {
 			// A tripod's shutter is heard at the tripod, played by the server for everyone.
 			CameraInput.playLocal(client, CameraItem.shutterSound(camera));
 		}
-		Vec3 lens = tripod.map(TripodView::lensPosition).orElse(client.player.getEyePosition());
 		Optional<AttachedFlash> flash = CameraItem.flash(camera);
-		int brightness = client.level.getMaxLocalRawBrightness(BlockPos.containing(lens));
-		if (tripod.isEmpty() && flash.isPresent() && flash.get().charges() == 0 && flash.get().wantsToFireAt(brightness)) {
+		if (tripod.isEmpty() && flash.isPresent() && flash.get().charges() == 0 && flash.get().wantsToFire()) {
 			// The flash would have gone off: say why it didn't. The shot still goes ahead, without it.
 			client.gui.hud.setOverlayMessage(Component.translatable("filmcamera.flash.out_of_power"), false);
 		}
-		if (flash.isPresent() && flash.get().firesAt(brightness)) {
+		if (flash.isPresent() && flash.get().fires()) {
 			FlashShot.request(tripod, lit -> capture(tripod, lit));
 		} else {
 			capture(tripod, false);

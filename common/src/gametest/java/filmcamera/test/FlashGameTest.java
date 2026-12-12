@@ -57,7 +57,7 @@ public class FlashGameTest {
 		ItemStack left = click(camera, flash(12), ClickAction.PRIMARY, player);
 		// With no film in, a right-click takes the flash off.
 		helper.assertTrue(left.isEmpty(), "flash used up");
-		helper.assertValueEqual(CameraItem.flash(camera).orElseThrow(), new AttachedFlash(12, FlashMode.AUTO), "fitted on auto");
+		helper.assertValueEqual(CameraItem.flash(camera).orElseThrow(), new AttachedFlash(12, FlashMode.ON), "fitted, switched on");
 
 		ItemStack back = click(camera, ItemStack.EMPTY, ClickAction.SECONDARY, player);
 		helper.assertTrue(back.is(ModItems.FLASH), "flash back");
@@ -128,7 +128,7 @@ public class FlashGameTest {
 	@ModGameTest
 	public void refusedCameraItemsDontSwap(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		ItemStack loaded = cameraWithFlash(29, FlashMode.AUTO);
+		ItemStack loaded = cameraWithFlash(29, FlashMode.ON);
 		ItemStack exposed = new ItemStack(ModItems.EXPOSED_COLOR_FILM_ROLL);
 		helper.assertTrue(handled(loaded, exposed, ClickAction.PRIMARY, player), "exposed roll claimed");
 		helper.assertValueEqual(click(loaded, exposed, ClickAction.PRIMARY, player), exposed, "exposed roll stays on the cursor");
@@ -222,7 +222,7 @@ public class FlashGameTest {
 		helper.assertValueEqual(FlashItem.charges(loose), 30, "one dust fits");
 		helper.assertValueEqual(dust.getCount(), 4, "the rest kept");
 
-		ItemStack camera = cameraWithFlash(0, FlashMode.AUTO);
+		ItemStack camera = cameraWithFlash(0, FlashMode.ON);
 		dust = click(camera, new ItemStack(Items.GLOWSTONE_DUST, 64), ClickAction.PRIMARY, player);
 		helper.assertValueEqual(CameraItem.flash(camera).orElseThrow().charges(), 32, "charged to full");
 		helper.assertValueEqual(dust.getCount(), 56, "eight dust used");

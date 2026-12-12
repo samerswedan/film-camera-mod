@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "開けるとフィルムが感光します",
   "filmcamera.tooltip.flash_charge": "充填量：%s / %s",
   "filmcamera.flash_mode.off": "オフ",
-  "filmcamera.flash_mode.auto": "自動",
   "filmcamera.flash_mode.on": "オン",
   "filmcamera.flash.mode_set": "フラッシュ：%s",
   "filmcamera.flash.none": "このカメラにはフラッシュがありません",

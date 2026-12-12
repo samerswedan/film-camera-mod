@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Abrir vai velar o filme",
   "filmcamera.tooltip.flash_charge": "Carga: %s / %s",
   "filmcamera.flash_mode.off": "Não",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "Sim",
   "filmcamera.flash.mode_set": "Flash: %s",
   "filmcamera.flash.none": "Esta câmera não tem flash",

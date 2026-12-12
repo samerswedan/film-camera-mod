@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "열면 필름이 빛에 노출됩니다",
   "filmcamera.tooltip.flash_charge": "충전량: %s / %s",
   "filmcamera.flash_mode.off": "꺼짐",
-  "filmcamera.flash_mode.auto": "자동",
   "filmcamera.flash_mode.on": "켜짐",
   "filmcamera.flash.mode_set": "플래시: %s",
   "filmcamera.flash.none": "이 카메라에는 플래시가 없습니다",

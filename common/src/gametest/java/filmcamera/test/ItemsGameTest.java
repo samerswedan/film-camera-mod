@@ -75,9 +75,9 @@ public class ItemsGameTest {
 
 	@ModGameTest
 	public void cameraTooltipLines(GameTestHelper helper) {
-		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(12, FlashMode.AUTO)),
+		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(12, FlashMode.ON)),
 			List.of("filmcamera.tooltip.flash_mode", "filmcamera.tooltip.uses_glowstone"), "flash with room");
-		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(30, FlashMode.AUTO)),
+		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(30, FlashMode.ON)),
 			List.of("filmcamera.tooltip.flash_mode"), "full flash");
 		ItemStack started = FlashGameTest.cameraWithStartedRoll(2);
 		helper.assertValueEqual(tooltipKeys(started), List.of(), "started roll, nothing highlighted");
@@ -220,7 +220,7 @@ public class ItemsGameTest {
 	public void highlightedCameraHashes(GameTestHelper helper) {
 		var ops = helper.getLevel().registryAccess().createSerializationContext(HashOps.CRC32C_INSTANCE);
 		HashedPatchMap.HashGenerator hasher = component -> ((HashCode) component.encodeValue(ops).getOrThrow()).asInt();
-		ItemStack highlighted = FlashGameTest.cameraWithFlash(12, FlashMode.AUTO);
+		ItemStack highlighted = FlashGameTest.cameraWithFlash(12, FlashMode.ON);
 		CameraItem.setHighlight(highlighted, Optional.of(CameraSlot.FLASH));
 		HashedPatchMap hash = HashedPatchMap.create(highlighted.getComponentsPatch(), hasher);
 		helper.assertTrue(hash.matches(highlighted.copy().getComponentsPatch(), hasher), "server copy matches");
@@ -231,7 +231,7 @@ public class ItemsGameTest {
 	@ModGameTest
 	public void highlightIsNotSaved(GameTestHelper helper) {
 		var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		ItemStack camera = FlashGameTest.cameraWithFlash(12, FlashMode.AUTO);
+		ItemStack camera = FlashGameTest.cameraWithFlash(12, FlashMode.ON);
 		CameraItem.setHighlight(camera, Optional.of(CameraSlot.FILM));
 		ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, camera).getOrThrow()).getOrThrow();
 		helper.assertTrue(CameraItem.highlight(loaded).isEmpty(), "no highlight after loading");

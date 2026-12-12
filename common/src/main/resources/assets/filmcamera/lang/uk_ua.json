@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Якщо відкрити, плівка засвітиться",
   "filmcamera.tooltip.flash_charge": "Заряд: %s / %s",
   "filmcamera.flash_mode.off": "Вимк.",
-  "filmcamera.flash_mode.auto": "Авто",
   "filmcamera.flash_mode.on": "Увімк.",
   "filmcamera.flash.mode_set": "Спалах: %s",
   "filmcamera.flash.none": "На фотоапараті немає спалаху",

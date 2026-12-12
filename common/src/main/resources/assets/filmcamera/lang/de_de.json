@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Öffnen belichtet den Film",
   "filmcamera.tooltip.flash_charge": "Ladung: %s / %s",
   "filmcamera.flash_mode.off": "Aus",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "An",
   "filmcamera.flash.mode_set": "Blitz: %s",
   "filmcamera.flash.none": "Kein Blitz an dieser Kamera",

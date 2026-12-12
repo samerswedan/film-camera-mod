@@ -2,10 +2,9 @@ package filmcamera.flash;
 
 import java.util.Optional;
 
-/** When a fitted flash fires: never, in the dark, or on every shot. Pure Java: no Minecraft imports. */
+/** Whether a fitted flash fires: never, or on every shot. Pure Java: no Minecraft imports. */
 public enum FlashMode {
 	OFF("off"),
-	AUTO("auto"),
 	ON("on");
 
 	private final String serializedName;
@@ -18,12 +17,16 @@ public enum FlashMode {
 		return serializedName;
 	}
 
-	/** The next mode the mode key moves to: off, auto, on, off, ... */
+	/** The mode the mode key switches to: off to on, on to off. */
 	public FlashMode next() {
 		return values()[(ordinal() + 1) % values().length];
 	}
 
+	/** The mode with this name. "auto", a mode flashes once had, is read as on, so saved cameras keep their flash. */
 	public static Optional<FlashMode> find(String name) {
+		if ("auto".equals(name)) {
+			return Optional.of(ON);
+		}
 		for (FlashMode mode : values()) {
 			if (mode.serializedName.equals(name)) {
 				return Optional.of(mode);
@@ -32,8 +35,8 @@ public enum FlashMode {
 		return Optional.empty();
 	}
 
-	/** For network data: an unknown name falls back to auto rather than failing. */
+	/** For network data: an unknown name falls back to on rather than failing. */
 	public static FlashMode bySerializedName(String name) {
-		return find(name).orElse(AUTO);
+		return find(name).orElse(ON);
 	}
 }

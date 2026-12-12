@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "打开会使胶卷曝光",
   "filmcamera.tooltip.flash_charge": "电量：%s / %s",
   "filmcamera.flash_mode.off": "关",
-  "filmcamera.flash_mode.auto": "自动",
   "filmcamera.flash_mode.on": "开",
   "filmcamera.flash.mode_set": "闪光灯：%s",
   "filmcamera.flash.none": "这台相机没有安装闪光灯",

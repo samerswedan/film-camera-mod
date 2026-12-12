@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "打開會使底片曝光",
   "filmcamera.tooltip.flash_charge": "電量：%s / %s",
   "filmcamera.flash_mode.off": "關閉",
-  "filmcamera.flash_mode.auto": "自動",
   "filmcamera.flash_mode.on": "開啟",
   "filmcamera.flash.mode_set": "閃光燈：%s",
   "filmcamera.flash.none": "這台相機沒有安裝閃光燈",

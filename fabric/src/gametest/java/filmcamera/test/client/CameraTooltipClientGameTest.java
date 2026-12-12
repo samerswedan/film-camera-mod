@@ -127,7 +127,7 @@ public class CameraTooltipClientGameTest implements FabricClientGameTest {
 			film = film.withFrame(UUID.randomUUID());
 		}
 		camera.set(ModComponents.LOADED_FILM, film);
-		camera.set(ModComponents.FLASH, new AttachedFlash(0, FlashMode.AUTO));
+		camera.set(ModComponents.FLASH, new AttachedFlash(0, FlashMode.ON));
 		return camera;
 	}
 
@@ -135,7 +135,7 @@ public class CameraTooltipClientGameTest implements FabricClientGameTest {
 	private static ItemStack loadedCameraWithFlash() {
 		ItemStack camera = new ItemStack(ModItems.CAMERA);
 		camera.set(ModComponents.LOADED_FILM, FilmRollContents.empty(FilmType.COLOR, 16));
-		camera.set(ModComponents.FLASH, new AttachedFlash(20, FlashMode.AUTO));
+		camera.set(ModComponents.FLASH, new AttachedFlash(20, FlashMode.ON));
 		return camera;
 	}
 

@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Opening exposes the film",
   "filmcamera.tooltip.flash_charge": "Charge: %s / %s",
   "filmcamera.flash_mode.off": "Off",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "On",
   "filmcamera.flash.mode_set": "Flash: %s",
   "filmcamera.flash.none": "No flash on this camera",

@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Otwarcie prześwietli film",
   "filmcamera.tooltip.flash_charge": "Ładunek: %s / %s",
   "filmcamera.flash_mode.off": "Wył.",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "Wł.",
   "filmcamera.flash.mode_set": "Lampa błyskowa: %s",
   "filmcamera.flash.none": "Ten aparat nie ma lampy błyskowej",

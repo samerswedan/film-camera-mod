@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Se la apri, la pellicola prende luce",
   "filmcamera.tooltip.flash_charge": "Carica: %s / %s",
   "filmcamera.flash_mode.off": "No",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "Sì",
   "filmcamera.flash.mode_set": "Flash: %s",
   "filmcamera.flash.none": "Nessun flash su questa macchina fotografica",

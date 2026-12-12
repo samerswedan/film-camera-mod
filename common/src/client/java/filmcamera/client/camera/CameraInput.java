@@ -27,7 +27,7 @@ import filmcamera.client.platform.ClientPlatform;
 public final class CameraInput {
 	public static final CameraState STATE = new CameraState();
 	private static CameraType cameraTypeBeforeRaise;
-	/** Cycles the flash between off, auto and on. G is free in vanilla. */
+	/** Switches the flash on and off. G is free in vanilla. */
 	public static final KeyMapping FLASH_MODE_KEY = new KeyMapping("key.filmcamera.flash_mode", InputConstants.KEY_G, KeyMapping.Category.GAMEPLAY);
 
 	private CameraInput() {

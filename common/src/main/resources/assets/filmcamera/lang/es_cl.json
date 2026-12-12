@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Si la abres, se velará el carrete",
   "filmcamera.tooltip.flash_charge": "Carga: %s / %s",
   "filmcamera.flash_mode.off": "No",
-  "filmcamera.flash_mode.auto": "Auto",
   "filmcamera.flash_mode.on": "Sí",
   "filmcamera.flash.mode_set": "Flash: %s",
   "filmcamera.flash.none": "Esta cámara no tiene flash",

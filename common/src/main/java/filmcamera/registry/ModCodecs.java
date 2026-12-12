@@ -87,7 +87,7 @@ public final class ModCodecs {
 
 	public static final Codec<AttachedFlash> ATTACHED_FLASH = RecordCodecBuilder.create(i -> i.group(
 		FLASH_CHARGE.fieldOf("charges").forGetter(AttachedFlash::charges),
-		FLASH_MODE.optionalFieldOf("mode", FlashMode.AUTO).forGetter(AttachedFlash::mode)
+		FLASH_MODE.optionalFieldOf("mode", FlashMode.ON).forGetter(AttachedFlash::mode)
 	).apply(i, AttachedFlash::new));
 
 	public static final StreamCodec<ByteBuf, AttachedFlash> ATTACHED_FLASH_STREAM = StreamCodec.composite(

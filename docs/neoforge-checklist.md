@@ -49,7 +49,7 @@ Tick each line when it looks right; write down anything that doesn't, and how it
 - [ ] **Third person and another player.** From the second player, watch the first raise the camera: the first
   player holds the camera up to the eye. Photos the first player develops and frames show up for the second.
   → `third-person.png`
-- [ ] **Flash.** Fit a flash, charge it with glowstone dust, press G to cycle Off/Auto/On (the viewfinder shows it).
+- [ ] **Flash.** Fit a flash, charge it with glowstone dust, press G to switch it On/Off (the viewfinder's lamp shows it).
   In a dark room, a shot with the flash on lights the room for a moment and comes out lit; the screen flashes white.
   → `flash.png`
 - [ ] **Tripod.** Put a camera on a tripod: it shows on the head, aimed where you faced. Right-click to look through,

@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "При открытии плёнка засветится",
   "filmcamera.tooltip.flash_charge": "Заряд: %s / %s",
   "filmcamera.flash_mode.off": "Выкл",
-  "filmcamera.flash_mode.auto": "Авто",
   "filmcamera.flash_mode.on": "Вкл",
   "filmcamera.flash.mode_set": "Вспышка: %s",
   "filmcamera.flash.none": "На фотоаппарате нет вспышки",

@@ -88,25 +88,18 @@ public final class ServerFlash {
 			return List.of();
 		}
 		Vec3 look = tripodPos.isPresent() ? lookOf(target.get().tripod().get()) : player.getLookAngle();
-		return fire((ServerLevel) player.level(), target.get(), look, player.getUUID(), false);
+		return fire((ServerLevel) player.level(), target.get(), look, player.getUUID());
 	}
 
-	/** Fires a tripod's flash for its self-timer shot, deciding auto from the light at the lens. */
+	/** Fires a tripod's flash for its self-timer shot, if it is on. */
 	public static List<BlockPos> fireForTimer(ServerLevel level, TripodBlockEntity tripod, ServerPlayer owner) {
 		ShotTarget target = new ShotTarget(tripod.camera(), Optional.of(tripod), TripodService.lensPosition(tripod));
-		return fire(level, target, lookOf(tripod), owner.getUUID(), true);
+		return fire(level, target, lookOf(tripod), owner.getUUID());
 	}
 
-	private static List<BlockPos> fire(ServerLevel level, ShotTarget target, Vec3 look, UUID owner, boolean decideAuto) {
+	private static List<BlockPos> fire(ServerLevel level, ShotTarget target, Vec3 look, UUID owner) {
 		Optional<AttachedFlash> flash = CameraItem.flash(target.camera());
-		if (flash.isEmpty() || flash.get().charges() <= 0) {
-			return List.of();
-		}
-		BlockPos lensBlock = BlockPos.containing(target.lens());
-		if (decideAuto && !flash.get().firesAt(level.getMaxLocalRawBrightness(lensBlock))) {
-			return List.of();
-		}
-		if (!decideAuto && flash.get().mode() == FlashMode.OFF) {
+		if (flash.isEmpty() || !flash.get().fires()) {
 			return List.of();
 		}
 		List<BlockPos> spots = spots(level, target.lens(), look);

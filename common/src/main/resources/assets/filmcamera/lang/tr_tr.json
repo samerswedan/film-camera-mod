@@ -44,7 +44,6 @@
   "filmcamera.tooltip.opening_exposes": "Açarsan film ışık alır",
   "filmcamera.tooltip.flash_charge": "Şarj: %s / %s",
   "filmcamera.flash_mode.off": "Kapalı",
-  "filmcamera.flash_mode.auto": "Oto",
   "filmcamera.flash_mode.on": "Açık",
   "filmcamera.flash.mode_set": "Flaş: %s",
   "filmcamera.flash.none": "Bu makinede flaş yok",

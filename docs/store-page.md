@@ -39,7 +39,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 
 - A **camera** you raise to your eye, with a viewfinder and an 18–55 mm zoom lens
 - **Black & white** and **colour** film, 16 shots a roll
-- A **flash** that runs on glowstone dust and really lights up the scene, for caves and night shots (off, auto or on)
+- A **flash** that runs on glowstone dust and really lights up the scene, for caves and night shots (switch it on or off)
 - A **tripod** to look through from a fixed spot, with a **self-timer** so you can be in the photo
 - **Developing** in a cauldron of water with sulfur, or sulfur and cinnabar for colour, from the sulfur caves added in 26.2
 - A **darkroom table** that shows the roll as a strip of negative film: pick a frame and print it on paper, as many times as you like
@@ -72,7 +72,7 @@ The camera loads like a bundle: click a roll of film onto it in your inventory, 
 
 **2. Shoot**
 
-Hold right-click to raise the camera, scroll to change the focal length, and left-click to take a photo. The counter shows how many shots are left. Press G to switch the flash between off, auto and on.
+Hold right-click to raise the camera, scroll to change the focal length, and left-click to take a photo. The counter shows how many shots are left. Press G to switch the flash on or off.
 
 Set the camera on a tripod and right-click the tripod to look through it. Right-click again from the view to start the clockwork self-timer, then step into the picture before it runs out.
 
@@ -161,7 +161,7 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 >
 > - Film camera with a viewfinder and an 18–55 mm zoom lens
 > - Black & white and colour film, 16 shots a roll (set by the server)
-> - Flash that runs on glowstone dust and lights the scene, with off, auto and on
+> - Flash that runs on glowstone dust and lights the scene, switched on or off with one key
 > - Tripod to look through, with a clockwork self-timer
 > - Developing in sulfur, or sulfur and cinnabar, baths made from water cauldrons
 > - Darkroom table with a strip of negatives for printing
