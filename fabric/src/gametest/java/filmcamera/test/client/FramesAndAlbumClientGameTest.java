@@ -23,11 +23,13 @@ import filmcamera.album.AlbumContents;
 import filmcamera.album.AlbumEntry;
 import filmcamera.album.LecternAlbums;
 import filmcamera.client.album.AlbumScreen;
+import filmcamera.client.photo.PhotoTextures;
 import filmcamera.film.FilmLook;
 import filmcamera.film.FilmType;
 import filmcamera.photo.PhotoData;
 import filmcamera.photo.PhotoStore;
 import filmcamera.photo.ServerPhotos;
+import filmcamera.photo.cache.PhotoCache;
 import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
@@ -100,6 +102,18 @@ public class FramesAndAlbumClientGameTest implements FabricClientGameTest {
 			sp.getConnection().waitForChunksRender();
 			ctx.waitTicks(60);
 			ctx.takeScreenshot("task12_frames_day");
+
+			// Out of sight, a photo gives its texture back; looking again loads it without another download.
+			check(ctx.computeOnClient(mc -> PhotoTextures.isLoaded(sky)), "the framed photo has a texture");
+			sp.getServer().runCommand("tp @a 0 -60 0 0 0");
+			ctx.waitTicks(40);
+			ctx.runOnClient(mc -> PhotoTextures.freeUnseen(500));
+			check(!ctx.computeOnClient(mc -> PhotoTextures.isLoaded(sky)), "unseen, its texture is freed");
+			check(ctx.computeOnClient(mc -> PhotoTextures.state(sky)) == PhotoCache.State.READY, "its download is kept");
+			sp.getServer().runCommand("tp @a 0 -60 0 180 0");
+			ctx.waitFor(mc -> PhotoTextures.isLoaded(sky), 40);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("task12_frames_loaded_again");
 
 			sp.getServer().runCommand("time set midnight");
 			ctx.waitTicks(20);

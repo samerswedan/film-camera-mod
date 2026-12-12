@@ -11,7 +11,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.imageio.ImageIO;
@@ -43,6 +46,61 @@ class PhotoStoreTest {
 		assertEquals(DevelopResult.DEVELOPED, s.develop(id, FilmLook.COLOR_WARM));
 		assertEquals(256 * 256, PhotoImages.decodePng(s.developedPng(id).orElseThrow()).length);
 		assertFalse(Files.exists(dir.resolve("raw").resolve(id + ".png")));
+	}
+
+	@Test
+	void photosSetAsideDontCountAndComeBackWhenWanted() {
+		var s = new PhotoStore(dir);
+		var developed = UUID.randomUUID();
+		var raw = UUID.randomUUID();
+		s.saveRaw(developed, gray());
+		s.develop(developed, FilmLook.COLOR_WARM);
+		s.saveRaw(raw, gray());
+		long before = s.usedBytes();
+		byte[] png = s.developedPng(developed).orElseThrow();
+
+		assertTrue(s.setAside(developed));
+		assertTrue(s.setAside(raw));
+		assertFalse(s.setAside(UUID.randomUUID()), "nothing to move");
+		assertEquals(0, s.usedBytes());
+		assertEquals(0, new PhotoStore(dir).usedBytes(), "nor after a restart");
+		assertEquals(new PhotoStore.Usage(2, before), s.unused());
+		assertEquals(0, s.developed().count() + s.undeveloped().count());
+
+		assertArrayEquals(png, s.developedPng(developed).orElseThrow(), "someone looked at it");
+		assertEquals(DevelopResult.DEVELOPED, s.develop(raw, FilmLook.COLOR_WARM), "its roll was developed");
+		assertEquals(0, s.unused().count());
+		assertEquals(2, s.developed().count());
+		assertEquals(s.developed().bytes(), s.usedBytes());
+	}
+
+	@Test
+	void deletingUnusedLeavesTheRest() {
+		var s = new PhotoStore(dir);
+		var gone = UUID.randomUUID();
+		var kept = UUID.randomUUID();
+		s.saveRaw(gone, gray());
+		s.saveRaw(kept, gray());
+		s.setAside(gone);
+		assertEquals(1, s.deleteUnused());
+		assertEquals(DevelopResult.MISSING, s.develop(gone, FilmLook.COLOR_WARM));
+		assertTrue(s.hasRaw(kept));
+		assertEquals(s.undeveloped().bytes(), s.usedBytes());
+	}
+
+	@Test
+	void onlyOlderPhotosAreListed() throws IOException {
+		var s = new PhotoStore(dir);
+		var old = UUID.randomUUID();
+		var fresh = UUID.randomUUID();
+		s.saveRaw(old, gray());
+		s.saveRaw(fresh, gray());
+		Files.write(dir.resolve("not-a-photo.png"), new byte[1]);
+		Instant hourAgo = Instant.now().minusSeconds(3600);
+		for (String name : new String[] {"raw/" + old + ".png", "not-a-photo.png"}) {
+			Files.setLastModifiedTime(dir.resolve(name), FileTime.from(hourAgo.minusSeconds(60)));
+		}
+		assertEquals(Set.of(old), s.writtenBefore(hourAgo));
 	}
 
 	@Test

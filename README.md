@@ -19,7 +19,7 @@ The recipe book shows the camera once you have a spyglass, the film, darkroom ta
 
 | Item | Recipe |
 |---|---|
-| Film Camera | Planks, gold ingot, planks on top; planks, spyglass, planks in the middle; three planks at the bottom (any kind of planks) |
+| Camera | Planks, gold ingot, planks on top; planks, spyglass, planks in the middle; three planks at the bottom (any kind of planks) |
 | Black & White Film (×2) | Paper + dried kelp + iron nugget (shapeless) |
 | Colour Film (×2) | Paper + dried kelp + iron nugget + cyan, magenta and yellow dye (shapeless): the colours real colour film forms when developed |
 | Darkroom Table | Paper, redstone lamp, paper on top; three planks in the middle row; one plank in each bottom corner |
@@ -65,7 +65,7 @@ You need sulfur, and cinnabar for colour film. Both come from the **sulfur caves
 3. For colour film, also right-click the bath with **cinnabar**. It becomes a colour developer bath.
 4. Right-click the bath with the exposed roll. The roll comes out developed and the bath loses one level.
 
-Black & white film needs the black & white bath, and colour film needs the colour bath. Breaking a bath gives back the cauldron.
+Black & white film needs the black & white bath, and colour film needs the colour bath. To empty a bath, right-click it with an empty bucket: the developer is poured away and the bucket stays empty. Breaking a bath gives back the cauldron.
 
 ### 4. Print
 
@@ -80,16 +80,23 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 
 ### Found in chests
 
-Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely at who is in them, and from where: now and then one was taken through your own window.
-
-**How they're made.** Every 20 to 40 minutes of play (by default), the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and kept, and later turns up in a chest as a Strange Photograph. So the picture shows whatever your game draws at that moment, including other players nearby. Drawing it means rendering the world a second time in one frame, which can show as a brief hitch on a slower computer. With a shader pack on it takes a few extra draws, so the hitch is longer, and soft clouds can look grainy for a moment afterwards. Nothing is taken while a menu is open or the game is paused.
-
-- **Players** can turn it off in `config/filmcamera-client.json` on their own computer: set `allowWatchedPictures` to `false`. The game then says no, and the server doesn't ask again that visit.
-- **Server owners** can turn it off for everyone with `watchedPhotos` in `config/filmcamera.json` (see [Configuration](#configuration)).
+Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely.
 
 ### On a server
 
-The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`, up to `maxPhotoStorageMb` (1 GB by default): once the world's photos reach it, no new pictures are taken, players are told so, and the server log says why. Photos are never deleted by the mod, just as the game keeps every map it has made. Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
+The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`, up to `maxPhotoStorageMb` (1 GB by default): once the world's photos reach it, no new pictures are taken, players are told so, and the server log says why. The mod never deletes photos by itself, just as the game keeps every map it has made; admins can [clean up the ones nothing uses](#cleaning-up-photos). Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
+
+### Cleaning up photos
+
+Commands for admins (permission level 3, or a singleplayer world with cheats on):
+
+| Command | What it does |
+|---|---|
+| `/filmcamera photos` | How many photos the world keeps, developed and not, and the disk they take |
+| `/filmcamera photos clean` | Looks through the whole saved world for photos nothing uses any more (no print, roll, album or Strange Photograph, in any container, frame or inventory) and sets them aside |
+| `/filmcamera photos delete_unused` | Deletes the photos set aside, for good |
+
+`clean` deletes nothing. It saves the world, reads it through in the background while everyone plays on, and does so twice before it believes a photo is unused. Unused photos move to `photos/unused/` and no longer count towards `maxPhotoStorageMb`. If a print of one turns up after all, the photo is put back the moment someone looks at it, so wait a while before `delete_unused`. Photos taken in the last hour are left alone. If part of the world can't be read, it stops, says which file, and sets nothing aside. It only looks in the world folder: if another mod keeps items somewhere else (a database, say), don't use `delete_unused`.
 
 ## Configuration
 
@@ -100,8 +107,29 @@ The mod has to be installed on the server and on every player's game. Photos are
 | `shotsPerRoll` | `16` | Shots on a newly loaded roll |
 | `shotCooldownMillis` | `1000` | Minimum time between two shots from one player |
 | `maxUploadsPerMinute` | `20` | Most shots one player can upload per minute |
-| `maxPhotoStorageMb` | `1024` | Most disk the world's photos may use, in megabytes; `0` for no limit. Past it no new pictures are taken (players are told); photos already kept are never touched |
-| `watchedPhotos` | `true` | Whether Strange Photographs are made at all: whether the server asks players' games for hidden pictures of them (see [Found in chests](#found-in-chests)). Off: none are asked for or found, and any already waiting are kept for when it is turned on again |
+| `maxPhotoStorageMb` | `1024` | Most disk the world's photos may use, in megabytes; `0` for no limit. Past it no new pictures are taken (players are told); photos already kept are never touched. See [Cleaning up photos](#cleaning-up-photos) |
+
+The other settings are under [Privacy (spoilers)](#privacy-spoilers).
+
+The sulfur and cinnabar items are taken from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can swap them.
+
+## Privacy (spoilers)
+
+What the mod sends from your game to the server besides the photos you take, and how to turn it off.
+
+<details>
+<summary>Show (spoils Strange Photographs)</summary>
+
+**How Strange Photographs are made.** Every 20 to 40 minutes of play (by default), the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and kept, and later turns up in a chest as a Strange Photograph. So the picture shows whatever your game draws at that moment, including other players nearby. Drawing it means rendering the world a second time in one frame, which can show as a brief hitch on a slower computer. With a shader pack on it takes a few extra draws, so the hitch is longer, and soft clouds can look grainy for a moment afterwards. Nothing is taken while a menu is open or the game is paused.
+
+- **Players** can turn it off in `config/filmcamera-client.json` on their own computer: set `allowWatchedPictures` to `false`. The game then says no, and the server doesn't ask again that visit.
+- **Server owners** can turn it off for everyone with `watchedPhotos` in `config/filmcamera.json` (below).
+
+The settings in `config/filmcamera.json` on the server:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `watchedPhotos` | `true` | Whether Strange Photographs are made at all: whether the server asks players' games for hidden pictures of them. Off: none are asked for or found, and any already waiting are kept for when it is turned on again |
 | `watchedMinMinutes` | `20` | Least time between two of them for one player, in minutes of play |
 | `watchedMaxMinutes` | `40` | Most time between two of them for one player |
 | `watchedChestOneIn` | `8` | About one structure chest in this many can hold one. Read when loot tables load: takes effect after `/reload` or a restart |
@@ -112,7 +140,11 @@ The mod has to be installed on the server and on every player's game. Photos are
 |---|---|---|
 | `allowWatchedPictures` | `true` | Whether servers may ask this game for hidden pictures of you for Strange Photographs. Off: the game says no, and the server doesn't ask again that visit |
 
-The sulfur and cinnabar items are taken from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can swap them.
+</details>
+
+## Languages
+
+English, Spanish, French, Portuguese (Brazil and Portugal), German, Italian, Dutch, Polish, Russian, Ukrainian, Turkish, Japanese, Korean, and Chinese (simplified and traditional). Corrections from native speakers are welcome: each language is one file in `common/src/main/resources/assets/filmcamera/lang/`. The Spanish files (`es_*`), French files (`fr_*`) and German files (`de_*`) are nearly the same text, so a fix usually belongs in all of them. A new text in `en_us.json` has to be added to every file, or the unit tests fail.
 
 ## Building
 
@@ -136,6 +168,9 @@ Shared code is in `common/`, which is compiled against plain Minecraft with no m
 
 ### Development commands
 
+<details>
+<summary>Show (spoils Strange Photographs)</summary>
+
 In a development run (`runClient`, the test runs; never in a released jar), game masters get commands for playing through the photographs found in chests without waiting:
 
 ```
@@ -146,6 +181,8 @@ In a development run (`runClient`, the test runs; never in a released jar), game
 ```
 
 With `watchedChestOneIn` set to `1` in the config, every listed structure chest tries for one (`/place structure` makes fresh ones).
+
+</details>
 
 ## Replacing the camera model
 

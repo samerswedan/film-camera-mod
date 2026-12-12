@@ -48,6 +48,20 @@ public final class PhotoTextures {
 	private static final long FADE_STEP_MILLIS = 33;
 	/** A developing picture nobody has drawn for this long is freed (its print was put away mid-fade). */
 	private static final long UNUSED_MILLIS = 5000;
+	/**
+	 * A photo nobody has drawn for this long gives its textures back (up to a megabyte or so each). Its download is kept,
+	 * so the next look only has to load it again.
+	 */
+	private static final long UNSEEN_MILLIS = 120_000;
+	/** How much the downloads may take; past it the longest unused are let go, and asked for again when wanted. */
+	private static final long MAX_DOWNLOADS_BYTES = 64L * 1024 * 1024;
+	/** Photos loaded into textures per tick, so turning to a big wall of them doesn't stop the game for a moment. */
+	private static final int LOADS_PER_TICK = 8;
+	private static final long SWEEP_MILLIS = 1000;
+	/** When each photo with a texture was last drawn. */
+	private static final Map<UUID, Long> LAST_DRAWN = new HashMap<>();
+	private static int loadsThisTick;
+	private static long lastSweep;
 	/** Set on the network thread when the player leaves a world; see {@link #register()}. */
 	private static final AtomicBoolean CLEAR_PENDING = new AtomicBoolean();
 
@@ -95,6 +109,12 @@ public final class PhotoTextures {
 		ClientPlatform.get().onClientTickEnd(client -> {
 			clearIfLeft();
 			freeUnusedDeveloping();
+			loadsThisTick = 0;
+			long now = System.currentTimeMillis();
+			if (now - lastSweep >= SWEEP_MILLIS) {
+				lastSweep = now;
+				freeUnseen(UNSEEN_MILLIS);
+			}
 		});
 	}
 
@@ -282,6 +302,32 @@ public final class PhotoTextures {
 		});
 	}
 
+	/** Frees the textures of photos not drawn for {@code unseenMillis}, then any downloads past the limit. Render thread only. */
+	public static void freeUnseen(long unseenMillis) {
+		long now = System.currentTimeMillis();
+		LAST_DRAWN.entrySet().removeIf(drawn -> {
+			if (now - drawn.getValue() < unseenMillis) {
+				return false;
+			}
+			UUID id = drawn.getKey();
+			for (Map<UUID, Identifier> map : List.of(LOADED, NEGATIVES, ON_PAPER)) {
+				Identifier location = map.remove(id);
+				if (location != null && !location.equals(PLACEHOLDER)) {
+					Minecraft.getInstance().getTextureManager().release(location);
+				}
+			}
+			TEXTURES.remove(id);
+			ON_PAPER_TEXTURES.remove(id);
+			return true;
+		});
+		CACHE.trim(MAX_DOWNLOADS_BYTES, LOADED::containsKey);
+	}
+
+	/** Whether the photo has a texture at the moment. Does not load it. */
+	public static boolean isLoaded(UUID id) {
+		return LOADED.containsKey(id);
+	}
+
 	/** The pixels of a print paper texture, read once; null if it can't be read. */
 	private static Paper paper(Identifier texture) {
 		Paper known = PAPERS.get(texture);
@@ -326,10 +372,16 @@ public final class PhotoTextures {
 		clearIfLeft();
 		Identifier loaded = LOADED.get(id);
 		if (loaded != null) {
+			LAST_DRAWN.put(id, System.currentTimeMillis());
 			return loaded;
 		}
 		switch (CACHE.state(id)) {
 			case READY -> {
+				if (loadsThisTick >= LOADS_PER_TICK) {
+					return PLACEHOLDER;
+				}
+				loadsThisTick++;
+				LAST_DRAWN.put(id, System.currentTimeMillis());
 				return upload(id);
 			}
 			case MISSING -> {
@@ -371,6 +423,7 @@ public final class PhotoTextures {
 		clearIfLeft();
 		Identifier negative = NEGATIVES.get(id);
 		if (negative != null) {
+			LAST_DRAWN.put(id, System.currentTimeMillis());
 			return negative;
 		}
 		if (resolve(id).equals(PLACEHOLDER)) {
@@ -408,6 +461,7 @@ public final class PhotoTextures {
 			}
 			map.clear();
 		}
+		LAST_DRAWN.clear();
 		TEXTURES.clear();
 		ON_PAPER_TEXTURES.clear();
 		PAPERS.clear();

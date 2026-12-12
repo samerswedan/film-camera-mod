@@ -10,6 +10,7 @@
     ],
     "fabric-client-gametest": [
       "filmcamera.test.client.ItemsLookClientGameTest",
+      "filmcamera.test.client.TranslationsClientGameTest",
       "filmcamera.test.client.BathsLookClientGameTest",
       "filmcamera.test.client.PhotoViewClientGameTest",
       "filmcamera.test.client.DarkroomLookClientGameTest",

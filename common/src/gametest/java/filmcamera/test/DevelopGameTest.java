@@ -93,6 +93,23 @@ public class DevelopGameTest {
 		helper.succeed();
 	}
 
+	/** An empty bucket tips a bath out, however full, and stays an empty bucket. */
+	@ModGameTest
+	public void bucketEmptiesTheBath(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		for (Block bath : List.of(ModBlocks.BW_DEVELOPER_CAULDRON, ModBlocks.COLOR_DEVELOPER_CAULDRON)) {
+			for (int level = 1; level <= 3; level++) {
+				cauldron(helper, bath, level);
+				ItemStack picked = helper.getBlockState(POS).getCloneItemStack(helper.getLevel(), helper.absolutePos(POS), false);
+				helper.assertTrue(picked.is(Items.CAULDRON), "picking a bath gives a cauldron, got " + picked);
+				use(helper, player, new ItemStack(Items.BUCKET));
+				helper.assertBlockPresent(Blocks.CAULDRON, POS);
+				helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "the bucket stays empty");
+			}
+		}
+		helper.succeed();
+	}
+
 	@ModGameTest
 	public void cinnabarOnWaterDoesNothing(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);

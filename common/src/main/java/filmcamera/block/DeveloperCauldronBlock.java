@@ -6,7 +6,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,6 +30,12 @@ public class DeveloperCauldronBlock extends LayeredCauldronBlock {
 	/** Which film this bath develops. */
 	public FilmType bathType() {
 		return bathType;
+	}
+
+	/** Picking a bath gives a cauldron: there is no item for a bath. */
+	@Override
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		return new ItemStack(Items.CAULDRON);
 	}
 
 	@Override

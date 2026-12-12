@@ -22,6 +22,7 @@ public final class ModGameTests {
 		ShotGameTest.class,
 		DevelopGameTest.class,
 		PrintGameTest.class,
+		PhotoCleanupGameTest.class,
 		AlbumGameTest.class,
 		FlashGameTest.class,
 		TripodGameTest.class,

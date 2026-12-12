@@ -12,6 +12,8 @@ import filmcamera.flash.ServerFlash;
 import filmcamera.item.CameraHighlights;
 import filmcamera.net.ModPayloads;
 import filmcamera.net.PhotoServing;
+import filmcamera.photo.cleanup.PhotoCleanup;
+import filmcamera.photo.cleanup.PhotoCommands;
 import filmcamera.platform.Platform;
 import filmcamera.pose.CameraPoseSync;
 import filmcamera.registry.ModItems;
@@ -61,6 +63,9 @@ public final class FilmCamera {
 		if (platform.isDevelopment()) {
 			platform.onRegisterCommands(filmcamera.watched.WatchedCommands::register);
 		}
+		// After those: the first to register /filmcamera decides who may use it at all, and theirs are for game masters too.
+		platform.onRegisterCommands(PhotoCommands::register);
+		platform.onServerStopping(PhotoCleanup::stop);
 		LOGGER.info("Film Camera loaded");
 	}
 }

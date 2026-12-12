@@ -72,6 +72,30 @@ class PhotoCacheTest {
 	}
 
 	@Test
+	void trimForgetsTheLongestUnusedButNotOnesInUse() {
+		AtomicLong now = new AtomicLong(1_000);
+		PhotoCache c = new PhotoCache(now::get);
+		UUID[] ids = new UUID[4];
+		byte[] png = png(100);
+		for (int i = 0; i < ids.length; i++) {
+			ids[i] = UUID.randomUUID();
+			now.incrementAndGet();
+			c.shouldRequest(ids[i]);
+			c.onChunk(ids[i], 0, 1, png.length, png);
+		}
+		c.trim(400, id -> false);
+		assertEquals(State.READY, c.state(ids[0]), "they all fit");
+		now.incrementAndGet();
+		c.png(ids[1]);
+		c.trim(200, id -> id.equals(ids[0]));
+		assertEquals(State.READY, c.state(ids[0]), "in use");
+		assertEquals(State.READY, c.state(ids[1]), "used most recently");
+		assertEquals(State.NONE, c.state(ids[2]));
+		assertEquals(State.NONE, c.state(ids[3]));
+		assertTrue(c.shouldRequest(ids[2]), "asked for again when wanted");
+	}
+
+	@Test
 	void unrequestedChunksIgnored() {
 		PhotoCache c = new PhotoCache();
 		UUID id = UUID.randomUUID();

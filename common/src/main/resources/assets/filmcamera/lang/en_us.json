@@ -1,5 +1,5 @@
 {
-  "item.filmcamera.camera": "Film Camera",
+  "item.filmcamera.camera": "Camera",
   "item.filmcamera.bw_film_roll": "Black & White Film",
   "item.filmcamera.color_film_roll": "Colour Film",
   "item.filmcamera.exposed_bw_film_roll": "Exposed Black & White Film",
@@ -59,5 +59,17 @@
   "filmcamera.subtitle.charge_flash": "Flash charged",
   "filmcamera.subtitle.refuse": "Camera won't take it",
   "filmcamera.tripod.in_use": "Someone is already looking through this tripod",
-  "filmcamera.watched.note": "Day %s"
+  "filmcamera.watched.note": "Day %s",
+  "commands.filmcamera.photos.used": "Photos use %s of %s MB",
+  "commands.filmcamera.photos.used_no_limit": "Photos use %s MB (no limit)",
+  "commands.filmcamera.photos.developed": "Developed: %s (%s MB)",
+  "commands.filmcamera.photos.undeveloped": "Not developed yet: %s (%s MB)",
+  "commands.filmcamera.photos.unused": "Set aside as unused: %s (%s MB, not counted above)",
+  "commands.filmcamera.photos.clean.started": "Looking through the world for photos nothing uses. In a big world this takes a while",
+  "commands.filmcamera.photos.clean.progress": "Looking for unused photos: %s%%",
+  "commands.filmcamera.photos.clean.running": "Already looking for unused photos",
+  "commands.filmcamera.photos.clean.failed": "Stopped looking for unused photos, and set none aside: %s",
+  "commands.filmcamera.photos.clean.none": "No unused photos found (%s checked; ones from the last hour are left alone)",
+  "commands.filmcamera.photos.clean.done": "Set aside %s unused photos of %s checked. One comes back if anyone looks at it; /filmcamera photos delete_unused deletes them for good",
+  "commands.filmcamera.photos.deleted": "Deleted %s unused photos for good"
 }

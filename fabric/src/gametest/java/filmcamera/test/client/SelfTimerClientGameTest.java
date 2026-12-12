@@ -17,9 +17,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import filmcamera.block.TripodBlockEntity;
 import filmcamera.client.camera.CameraInput;
+import filmcamera.client.camera.FlashShot;
 import filmcamera.client.tripod.TripodView;
 import filmcamera.film.FilmRollContents;
 import filmcamera.film.FilmType;
+import filmcamera.flash.AttachedFlash;
+import filmcamera.flash.FlashMode;
 import filmcamera.item.CameraItem;
 import filmcamera.registry.ModBlocks;
 import filmcamera.registry.ModComponents;
@@ -28,7 +31,7 @@ import filmcamera.tripod.TripodService;
 
 /**
  * The click that starts a self-timer does nothing else (it neither uses the held item nor stops the timer again), works
- * with "toggle use" on, and a self-timer's photo is taken even if its owner shoots in hand just before it.
+ * with "toggle use" on, and a self-timer's photo is taken even if its owner shoots in hand just before it or as it is taken, and so is theirs.
  */
 public class SelfTimerClientGameTest implements FabricClientGameTest {
 	private static final BlockPos TRIPOD = new BlockPos(20, -60, 0);
@@ -123,6 +126,26 @@ public class SelfTimerClientGameTest implements FabricClientGameTest {
 				int onTripod = server.computeOnServer(s -> frames(tripod(s).camera()));
 				check(inHand == 1 && onTripod == 1, "a shot " + before + " ticks before the timer: " + inHand + " in hand, " + onTripod + " on the tripod");
 			}
+
+			// --- A shot in hand while the timer's waits for its flash to light the scene: both photos are taken ---
+			server.runOnServer(s -> {
+				ItemStack lit = camera();
+				lit.set(ModComponents.FLASH, new AttachedFlash(4, FlashMode.ON));
+				tripod(s).setCamera(lit);
+				hand(s, camera());
+			});
+			ctx.waitTicks(25);
+			ctx.getInput().holdKey(o -> o.keyUse);
+			ctx.waitFor(mc -> CameraInput.STATE.isFullyRaised(CameraInput.now()), 100);
+			server.runOnServer(s -> tripod(s).startTimer(player(s).getUUID()));
+			ctx.waitFor(mc -> FlashShot.isBusy(), 400);
+			ctx.getInput().pressKey(o -> o.keyAttack);
+			ctx.waitTicks(80);
+			ctx.getInput().releaseKey(o -> o.keyUse);
+			ctx.waitTicks(5);
+			int inHand = server.computeOnServer(s -> frames(player(s).getMainHandItem()));
+			int onTripod = server.computeOnServer(s -> frames(tripod(s).camera()));
+			check(inHand == 1 && onTripod == 1, "a shot as the timer's flash goes off: " + inHand + " in hand, " + onTripod + " on the tripod");
 		}
 	}
 

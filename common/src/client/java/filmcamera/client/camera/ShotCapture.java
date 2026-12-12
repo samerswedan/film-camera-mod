@@ -52,6 +52,10 @@ public final class ShotCapture {
 	private static TimerShot pendingTimerShot;
 	/** A self-timer that ran out while another shot was being taken: its frame is taken straight after. */
 	private static TripodFirePayload waitingTimer;
+	/** A self-timer's shot is under way, from the timer running out until its frame is taken. */
+	private static boolean takingTimerShot;
+	/** The player shot while a self-timer's was under way: theirs is taken straight after. */
+	private static boolean waitingShot;
 
 	/**
 	 * How many frames meant for the screen were drawn from a hidden pose (a self-timer's or a watched picture's). Must
@@ -72,7 +76,11 @@ public final class ShotCapture {
 			client.gui.hud.setOverlayMessage(Component.translatable(
 				payload.storageFull() ? "filmcamera.shot.storage_full" : "filmcamera.shot.not_ready"), false);
 		});
-		ClientPlatform.get().onDisconnect(() -> waitingTimer = null);
+		ClientPlatform.get().onDisconnect(() -> {
+			waitingTimer = null;
+			takingTimerShot = false;
+			waitingShot = false;
+		});
 		WatchedCapture.register();
 	}
 
@@ -81,7 +89,11 @@ public final class ShotCapture {
 	}
 
 	static void shoot(Minecraft client) {
-		if (client.player == null || client.level == null || isCapturing()) {
+		if (client.player == null || client.level == null) {
+			return;
+		}
+		if (isCapturing()) {
+			waitingShot |= takingTimerShot;
 			return;
 		}
 		Optional<BlockPos> tripod = TripodView.viewingPos();
@@ -123,6 +135,7 @@ public final class ShotCapture {
 			return;
 		}
 		waitingTimer = null;
+		takingTimerShot = true;
 		FlashShot.awaitLight(payload.lights(), lit ->
 			pendingTimerShot = new TimerShot(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm(), lit));
 	}
@@ -144,8 +157,15 @@ public final class ShotCapture {
 		TimerShot timerShot = pendingTimerShot;
 		if (timerShot != null) {
 			pendingTimerShot = null;
+			takingTimerShot = false;
 			takeTimerShot(client, timerShot);
 			return;
+		}
+		if (waitingShot && !isCapturing()) {
+			waitingShot = false;
+			if (CameraInput.STATE.isFullyRaised(CameraInput.now()) && CameraInput.activeCamera(client).getItem() instanceof CameraItem) {
+				shoot(client);
+			}
 		}
 		if (WatchedCapture.onWorldRendered(client)) {
 			return;

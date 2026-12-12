@@ -1,7 +1,8 @@
 # Store page draft
 
 Text to paste into Modrinth and CurseForge. Both take Markdown. Everything between the two `---` lines under
-"Description" is the page body.
+"Description" is the page body. Check in the preview that the spoiler section (`<details>`) is collapsed;
+if a site shows it open, use that site's own spoiler block instead.
 
 ## Name
 
@@ -45,9 +46,10 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 - Prints you can hold like a map, view full-screen, hang in **item frames** and **glow item frames**, or keep in a **photo album** with captions
 - Albums go on **lecterns** for others to page through, and in **chiseled bookshelves**
 - Every new print develops in from blank paper the first time someone holds it
-- **Strange Photographs** turn up in structure chests: old, worn pictures of you, taken from somewhere nearby when you weren't looking
+- **Strange Photographs** turn up in old chests. Look closely
 - Shutter and film-advance sounds recorded from a real camera
 - Works on **multiplayer servers**: photos are stored on the server and everyone sees the same ones
+- Translated into Spanish, French, Portuguese, German, Italian, Dutch, Polish, Russian, Ukrainian, Turkish, Japanese, Korean and Chinese
 
 <!-- Image: the darkroom table screen with its film strip -->
 
@@ -57,7 +59,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 
 | Item | Recipe |
 |---|---|
-| Film Camera | Planks, a gold ingot and planks across the top; planks, a spyglass and planks in the middle; three planks across the bottom (any kind of planks) |
+| Camera | Planks, a gold ingot and planks across the top; planks, a spyglass and planks in the middle; three planks across the bottom (any kind of planks) |
 | Black & White Film (×2) | Paper, dried kelp and an iron nugget |
 | Colour Film (×2) | Paper, dried kelp, an iron nugget, and cyan, magenta and yellow dye |
 | Darkroom Table | Paper, redstone lamp, paper across the top; three planks in the middle; a plank in each bottom corner |
@@ -75,7 +77,7 @@ Set the camera on a tripod and right-click the tripod to look through it. Right-
 
 **3. Develop**
 
-Fill a cauldron with water and right-click it with sulfur to make a black & white bath. Add cinnabar as well for a colour bath. Right-click the bath with an exposed roll to develop it. Each roll uses one level of the bath.
+Fill a cauldron with water and right-click it with sulfur to make a black & white bath. Add cinnabar as well for a colour bath. Right-click the bath with an exposed roll to develop it. Each roll uses one level of the bath. An empty bucket pours a bath away.
 
 Sulfur and cinnabar come from the sulfur caves added in 26.2. They only generate in chunks created in 26.2 or later, so on an older world you may have to travel to new terrain to find them.
 
@@ -87,12 +89,7 @@ Put the developed roll and some paper in a darkroom table. Click a frame on the 
 
 ### Strange Photographs
 
-Now and then you'll find an old photograph in a structure chest, yellowed and worn, with a day written on the back. Look at who's in it.
-
-**How they're made.** Every 20 to 40 minutes of play, the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and later turns up in a chest. It shows whatever your game draws at that moment, including other players nearby. Drawing it renders the world a second time in one frame, which can show as a brief hitch on a slower computer. With a shader pack on it takes a few extra draws, so the hitch is longer, and soft clouds can look grainy for a moment afterwards. Nothing is taken while a menu is open or the game is paused.
-
-- **Players** can turn it off: set `allowWatchedPictures` to `false` in `config/filmcamera-client.json`.
-- **Server owners** can turn it off for everyone: set `watchedPhotos` to `false` in `config/filmcamera.json`.
+Now and then you'll find an old photograph in a structure chest, yellowed and worn, with a day written on the back. Look closely.
 
 ### Installing
 
@@ -105,7 +102,9 @@ The mod has to be installed on the server and on every player's game.
 
 Photos are saved in the world folder under `data/filmcamera/photos/`. Players download each photo the first time they see it, and shots that haven't been developed never leave the server.
 
-Photos are never deleted by the mod (just as the game keeps every map it has made), so `maxPhotoStorageMb` caps how much disk they may use. Once the world's photos reach it, no new pictures are taken, players are told, and the server log says why.
+The mod never deletes photos by itself (just as the game keeps every map it has made), so `maxPhotoStorageMb` caps how much disk they may use. Once the world's photos reach it, no new pictures are taken, players are told, and the server log says why.
+
+Admins can free space: `/filmcamera photos` shows what the photos take, `/filmcamera photos clean` looks through the world for photos nothing uses any more and sets them aside, and `/filmcamera photos delete_unused` deletes those for good. A photo set aside comes back by itself if someone looks at a print of it.
 
 `config/filmcamera.json`:
 
@@ -115,16 +114,39 @@ Photos are never deleted by the mod (just as the game keeps every map it has mad
 | `shotCooldownMillis` | `1000` | Shortest time between two shots from one player |
 | `maxUploadsPerMinute` | `20` | Most shots one player can take per minute |
 | `maxPhotoStorageMb` | `1024` | Most disk the world's photos may use, in megabytes; `0` for no limit |
-| `watchedPhotos` | `true` | Whether Strange Photographs are made: whether the server asks players' games for hidden pictures of them |
-| `watchedMinMinutes` | `20` | Least time between two of them for one player, in minutes of play |
-| `watchedMaxMinutes` | `40` | Most time between two of them for one player |
-| `watchedChestOneIn` | `8` | About one structure chest in this many can hold one (after `/reload` or a restart) |
+
+The other settings are under Privacy (spoilers), at the bottom of this page.
 
 The developing ingredients come from the item tags `filmcamera:developer_sulfur` and `filmcamera:developer_cinnabar`, so a data pack can change them.
 
 ### Compatibility
 
-Shader packs work on Fabric with Iris and Sodium, on both OpenGL and Vulkan, tested with Complementary (Reimagined and Unbound), BSL, Bliss, MakeUp Ultra Fast, Mellow, Solas, Photon and AstraLex. Soft clouds may be slightly grainy in self-timer photos and Strange Photographs. Other packs, and shaders on NeoForge, haven't been tested yet.
+Shader packs work on Fabric with Iris and Sodium, on both OpenGL and Vulkan, tested with Complementary (Reimagined and Unbound), BSL, Bliss, MakeUp Ultra Fast, Mellow, Solas, Photon and AstraLex. Soft clouds may be slightly grainy in self-timer photos. Other packs, and shaders on NeoForge, haven't been tested yet.
+
+### Privacy (spoilers)
+
+What the mod sends from your game to the server besides the photos you take, and how to turn it off.
+
+<details>
+<summary>Show (spoils Strange Photographs)</summary>
+
+**How Strange Photographs are made.** Every 20 to 40 minutes of play, the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and later turns up in a chest. It shows whatever your game draws at that moment, including other players nearby. Drawing it renders the world a second time in one frame, which can show as a brief hitch on a slower computer. With a shader pack on it takes a few extra draws, so the hitch is longer, and soft clouds can look grainy for a moment afterwards. Nothing is taken while a menu is open or the game is paused.
+
+- **Players** can turn it off: set `allowWatchedPictures` to `false` in `config/filmcamera-client.json`.
+- **Server owners** can turn it off for everyone: set `watchedPhotos` to `false` in `config/filmcamera.json`.
+
+With a shader pack, soft clouds may also be slightly grainy in the pictures themselves.
+
+More settings in `config/filmcamera.json`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `watchedPhotos` | `true` | Whether Strange Photographs are made: whether the server asks players' games for hidden pictures of them |
+| `watchedMinMinutes` | `20` | Least time between two of them for one player, in minutes of play |
+| `watchedMaxMinutes` | `40` | Most time between two of them for one player |
+| `watchedChestOneIn` | `8` | About one structure chest in this many can hold one (after `/reload` or a restart) |
+
+</details>
 
 ### Credits
 
@@ -144,8 +166,9 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 > - Darkroom table with a strip of negatives for printing
 > - Prints that can be held, viewed full-screen, framed, or kept in photo albums with captions
 > - Albums on lecterns and in chiseled bookshelves
-> - Strange Photographs found in structure chests, which players and servers can turn off
-> - Multiplayer: photos stored on the server and shared with every player, with a disk limit for server owners
+> - Strange Photographs found in structure chests
+> - Multiplayer: photos stored on the server and shared with every player, with a disk limit and cleanup commands for server owners
+> - 14 translations besides English
 > - Fabric and NeoForge versions
 
 ## Screenshots to take

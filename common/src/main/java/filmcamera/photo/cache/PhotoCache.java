@@ -1,11 +1,15 @@
 package filmcamera.photo.cache;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 import filmcamera.net.ChunkAssembler;
 
@@ -26,6 +30,7 @@ public final class PhotoCache {
 		long requestedAt;
 		ChunkAssembler assembler;
 		byte[] png;
+		long pngUsedAt;
 	}
 
 	private final LongSupplier clock;
@@ -80,6 +85,7 @@ public final class PhotoCache {
 				e.png = e.assembler.result();
 				e.assembler = null;
 				e.state = State.READY;
+				e.pngUsedAt = clock.getAsLong();
 				waiting.remove(id);
 			}
 		} catch (IllegalArgumentException ex) {
@@ -91,7 +97,35 @@ public final class PhotoCache {
 
 	public synchronized Optional<byte[]> png(UUID id) {
 		Entry e = entries.get(id);
-		return e == null || e.png == null ? Optional.empty() : Optional.of(e.png.clone());
+		if (e == null || e.png == null) {
+			return Optional.empty();
+		}
+		e.pngUsedAt = clock.getAsLong();
+		return Optional.of(e.png.clone());
+	}
+
+	/**
+	 * Forgets downloaded photos, those longest unused first, until the rest take at most {@code maxBytes}. Ones
+	 * {@code inUse} are kept whatever the total. A forgotten photo is asked for again when it is next wanted.
+	 */
+	public synchronized void trim(long maxBytes, Predicate<UUID> inUse) {
+		long total = 0;
+		for (Entry e : entries.values()) {
+			total += e.png == null ? 0 : e.png.length;
+		}
+		if (total <= maxBytes) {
+			return;
+		}
+		List<Map.Entry<UUID, Entry>> spare = new ArrayList<>(entries.entrySet());
+		spare.removeIf(e -> e.getValue().png == null || inUse.test(e.getKey()));
+		spare.sort(Comparator.comparingLong(e -> e.getValue().pngUsedAt));
+		for (Map.Entry<UUID, Entry> e : spare) {
+			if (total <= maxBytes) {
+				return;
+			}
+			total -= e.getValue().png.length;
+			entries.remove(e.getKey());
+		}
 	}
 
 	public synchronized void onMissing(UUID id) {

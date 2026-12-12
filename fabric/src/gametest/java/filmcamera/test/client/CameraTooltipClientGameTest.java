@@ -91,7 +91,7 @@ public class CameraTooltipClientGameTest implements FabricClientGameTest {
 				player(s).containerMenu.broadcastChanges();
 			});
 			ctx.waitTicks(5);
-			ctx.getInput().pressMouse(0); // GLFW_MOUSE_BUTTON_LEFT
+			ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
 			ctx.waitTicks(5);
 			int charges = server.computeOnServer(s -> CameraItem.flash(player(s).getInventory().getItem(3)).orElseThrow().charges());
 			check(charges == 28, "two dust went in while highlighted: " + charges);
