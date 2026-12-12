@@ -15,13 +15,15 @@ Tick each line when it looks right; write down anything that doesn't, and how it
 - [ ] **Creative tab.** Tools & Utilities ends with the camera, flash, tripod, B&W film, colour film, album and darkroom
   table, each once. → `creative-tab.png`
 - [ ] **Config.** `neoforge/run/config/filmcamera.json` exists after the first start, with `shotsPerRoll`,
-  `shotCooldownMillis` and `maxUploadsPerMinute`. (A file check; no screenshot.)
+  `shotCooldownMillis`, `maxUploadsPerMinute`, `maxPhotoStorageMb`, `watchedPhotos`, `watchedMinMinutes`,
+  `watchedMaxMinutes` and `watchedChestOneIn`, and `filmcamera-client.json` exists with `allowWatchedPictures`.
+  (A file check; no screenshot.)
 - [ ] **Raise the camera.** With film loaded, hold right-click: the camera comes up to the eye without the arm
   swinging, the hand disappears once the camera is at the eye, the hotbar, health, food and XP bar fade out, and
   the viewfinder shows. Let go and it comes down.
   → `viewfinder.png`
-- [ ] **Focal length.** Scroll while raised: the view narrows from 18 mm to 55 mm and back in steps, the readout at
-  the top left follows, and the hotbar slot doesn't change. Lower and raise again: the focal length is kept.
+- [ ] **Focal length.** Scroll while raised: the view narrows from 18 mm to 55 mm and back in steps, the wooden barrel at
+  the bottom of the ring turns, and the hotbar slot doesn't change. Lower and raise again: the focal length is kept.
   → `viewfinder-zoomed.png`
 - [ ] **Shoot.** Click once while raised: one shutter sound, one shot (the roll's count drops by one), no arm swing.
   Hold the left button while raised and looking at a block: no mining, no swing, no second shot. Lower the camera
@@ -33,7 +35,7 @@ Tick each line when it looks right; write down anything that doesn't, and how it
   frame of each and look at it closely: it shows only what was in the viewfinder square, with no hand, HUD,
   viewfinder frame or black blink in it.
   → `develop.png`
-- [ ] **Darkroom screen.** Open the darkroom table with negatives and paper: the contact sheet shows the frames,
+- [ ] **Darkroom screen.** Open the darkroom table with negatives and paper: the film strip shows the frames,
   clicking one selects it and puts a print in the result slot. → `darkroom-screen.png`
 - [ ] **Print and shift-click.** Taking the print uses one paper; shift-clicking the result prints until the paper
   runs out, into the inventory.
@@ -55,4 +57,10 @@ Tick each line when it looks right; write down anything that doesn't, and how it
 - [ ] **Tripod.** Put a camera on a tripod: it shows on the head, aimed where you faced. Right-click to look through,
   aim, zoom and shoot; you can't walk; sneak to leave, and the camera stays turned where you left it. Start the
   self-timer with right-click from the view, stand in front: the photo shows you. → `tripod.png`, `tripod-view.png`
+- [ ] **Photo commands.** `/filmcamera photos` reports the count and disk used; `/filmcamera photos clean` sets
+  unused photos aside and `/filmcamera photos delete_unused` deletes them. (Chat check; no screenshot.)
+- [ ] **Strange Photographs.** Set `watchedMinMinutes` and `watchedMaxMinutes` to 1 and `watchedChestOneIn` to 1, play a
+  few minutes, then open a new structure chest: a yellowed, worn print of you turns up. → `watched.png`
+- [ ] **Shaders (Oculus).** If Oculus works on this version, load a shader pack and take a photo and a self-timer
+  photo: both come out lit like the screen, with no black or blank frames. Skip if Oculus isn't out yet.
 - [ ] **Leaving.** Leave the world and join again: no errors in the log, photos still show.

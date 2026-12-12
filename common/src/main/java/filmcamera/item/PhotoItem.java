@@ -47,6 +47,8 @@ public class PhotoItem extends Item {
 		PhotoData photo = stack.get(ModComponents.PHOTO);
 		if (photo != null) {
 			builder.accept(Component.translatable("filmcamera.film_type." + photo.type().serializedName()).withStyle(ChatFormatting.GRAY));
+			photo.photographer().ifPresent(name ->
+				builder.accept(Component.translatable("filmcamera.tooltip.taken_by", name).withStyle(ChatFormatting.GRAY)));
 			WatchedPrints.note(photo).ifPresent(note -> builder.accept(note.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)));
 		} else {
 			builder.accept(Component.translatable("filmcamera.tooltip.blank_photo").withStyle(ChatFormatting.GRAY));

@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -115,7 +116,11 @@ public final class ServerShotHandler {
 				return;
 			}
 			boolean timer = payload.tripod().isPresent() && TripodService.hasPermit(player, payload.tripod().get());
-			if ((timer ? timerShots : shots).start(player, payload, shotsLeft).tellsThePlayer()) {
+			ShotService.Begin begin = (timer ? timerShots : shots).start(player, payload, shotsLeft);
+			if (begin == ShotService.Begin.TOO_MANY) {
+				// The server's limit on shots a minute, not the camera's own cooldown: say so, so it isn't a mystery.
+				player.sendOverlayMessage(Component.translatable("filmcamera.shot.too_many"));
+			} else if (begin.tellsThePlayer()) {
 				Platform.get().send(player, new ModPayloads.ShotRefusedPayload(false));
 			}
 		});
@@ -153,24 +158,33 @@ public final class ServerShotHandler {
 		return complete(player, () -> pixels, tripod);
 	}
 
+	/**
+	 * The name written beside a frame: the player's in multiplayer (a server, or a world open to LAN), so a print says
+	 * who took it; nothing in single player, where every photo is the player's own.
+	 */
+	static String photographerName(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		return server.isDedicatedServer() || server.isPublished() ? player.getPlainTextName() : "";
+	}
+
 	/** As above; the pixels are made, and the photo saved, in the background. */
 	private static Optional<UUID> complete(ServerPlayer player, Supplier<int[]> pixels, Optional<BlockPos> tripod) {
 		// A self-timer's shot: its shutter already went when the timer ran out, and nobody is at the camera to wind it on.
 		boolean timerShot = tripod.isPresent() && TripodService.hasPermit(player, tripod.get());
 		Optional<ShotTarget> target = ShotTarget.resolve(player, tripod);
-		if (target.isEmpty()) {
+		Optional<FilmRollContents> film = target.flatMap(t -> CameraItem.loadedFilm(t.camera()));
+		if (target.isEmpty() || film.isEmpty() || film.get().isFull()) {
+			// The shutter was heard, so say the picture didn't make it: the camera left the hand or the tripod, or the
+			// roll filled, while it was on its way.
+			player.sendOverlayMessage(Component.translatable("filmcamera.shot.lost"));
 			return Optional.empty();
 		}
 		ItemStack camera = target.get().camera();
-		Optional<FilmRollContents> film = CameraItem.loadedFilm(camera);
-		if (film.isEmpty() || film.get().isFull()) {
-			return Optional.empty();
-		}
 		UUID frameId = UUID.randomUUID();
 		MinecraftServer server = player.level().getServer();
 		ServerPhotos.developer(server).save(ServerPhotos.get(server), frameId, pixels,
 			e -> FilmCamera.LOGGER.error("A photo {} took couldn't be saved; its frame {} will be blank", player.getPlainTextName(), frameId, e));
-		camera.set(ModComponents.LOADED_FILM, film.get().withFrame(frameId));
+		camera.set(ModComponents.LOADED_FILM, film.get().withFrame(frameId, photographerName(player)));
 		target.get().changed();
 		int due = player.level().getServer().getTickCount() + ADVANCE_DELAY_TICKS;
 		if (timerShot) {

@@ -80,7 +80,14 @@ public final class DeveloperInteractions {
 		if (stack.is(CINNABAR)) {
 			if (bath.bathType() == FilmType.BLACK_AND_WHITE) {
 				convert(level, pos, state, ModBlocks.COLOR_DEVELOPER_CAULDRON, stack, player);
+			} else {
+				tell(player, level, "filmcamera.develop.already_color");
 			}
+			return InteractionResult.SUCCESS;
+		}
+		if (stack.is(SULFUR)) {
+			// Sulfur makes the bath; more does nothing. Say so rather than eat the click silently.
+			tell(player, level, "filmcamera.develop.already_developer");
 			return InteractionResult.SUCCESS;
 		}
 		if (stack.is(Items.BUCKET)) {

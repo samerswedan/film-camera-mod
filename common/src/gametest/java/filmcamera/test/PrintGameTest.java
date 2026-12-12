@@ -42,6 +42,22 @@ public class PrintGameTest {
 	}
 
 	@ModGameTest
+	public void printSaysWhoTookIt(GameTestHelper helper) {
+		ItemStack film = new ItemStack(ModItems.DEVELOPED_COLOR_FILM);
+		film.set(ModComponents.FILM_ROLL, new FilmRollContents(FilmType.COLOR, FRAMES, 16, List.of("Alex", "", "Sam")));
+		ItemStack byAlex = PrintService.print(film, 0);
+		helper.assertValueEqual(byAlex.get(ModComponents.PHOTO).photographer(), java.util.Optional.of("Alex"), "named frame");
+		helper.assertValueEqual(PrintService.print(film, 1).get(ModComponents.PHOTO).photographer(), java.util.Optional.<String>empty(),
+			"frame taken in single player");
+		java.util.List<String> lines = new java.util.ArrayList<>();
+		byAlex.getItem().appendHoverText(byAlex, net.minecraft.world.item.Item.TooltipContext.EMPTY,
+			net.minecraft.world.item.component.TooltipDisplay.DEFAULT, line -> lines.add(line.getString()),
+			net.minecraft.world.item.TooltipFlag.NORMAL);
+		helper.assertTrue(lines.stream().anyMatch(l -> l.contains("Alex")), "tooltip names the photographer: " + lines);
+		helper.succeed();
+	}
+
+	@ModGameTest
 	public void printOutOfRangeIsEmpty(GameTestHelper helper) {
 		helper.assertTrue(PrintService.print(developedColor(), 3).isEmpty(), "index 3 of 3");
 		helper.assertTrue(PrintService.print(developedColor(), -1).isEmpty(), "index -1");

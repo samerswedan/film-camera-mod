@@ -37,7 +37,7 @@ public class FilmRollItem extends Item {
 	@Override
 	@SuppressWarnings("deprecation")
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
-		builder.accept(Component.translatable("filmcamera.film_type." + type.serializedName()).withStyle(ChatFormatting.GRAY));
+		// The item's name already says the film type, so only the frames taken are added.
 		FilmRollContents film = stack.get(ModComponents.FILM_ROLL);
 		if (film != null && stage != Stage.FRESH) {
 			builder.accept(Component.translatable("filmcamera.tooltip.frames", film.frames().size()).withStyle(ChatFormatting.GRAY));

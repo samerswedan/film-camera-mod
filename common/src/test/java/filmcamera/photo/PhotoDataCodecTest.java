@@ -46,6 +46,31 @@ class PhotoDataCodecTest {
 	}
 
 	@Test
+	void thePhotographerSurvivesSavingAndTheNetwork() {
+		PhotoData photo = new PhotoData(ID, FilmType.COLOR, Optional.empty(), Optional.of("Alex"));
+		JsonElement json = ModCodecs.PHOTO.encodeStart(JsonOps.INSTANCE, photo).getOrThrow();
+		assertEquals(photo, ModCodecs.PHOTO.parse(JsonOps.INSTANCE, json).getOrThrow());
+		ByteBuf buf = Unpooled.buffer();
+		ModCodecs.PHOTO_STREAM.encode(buf, photo);
+		assertEquals(photo, ModCodecs.PHOTO_STREAM.decode(buf));
+		JsonElement plain = ModCodecs.PHOTO.encodeStart(JsonOps.INSTANCE, new PhotoData(ID, FilmType.COLOR)).getOrThrow();
+		assertFalse(plain.getAsJsonObject().has("photographer"), plain.toString());
+	}
+
+	@Test
+	void aRollSavesItsNamesOnlyWhenItHasSome() {
+		var roll = filmcamera.film.FilmRollContents.empty(FilmType.COLOR, 4).withFrame(ID, "Alex").withFrame(UUID.randomUUID());
+		JsonElement json = ModCodecs.FILM_ROLL.encodeStart(JsonOps.INSTANCE, roll).getOrThrow();
+		assertEquals(roll, ModCodecs.FILM_ROLL.parse(JsonOps.INSTANCE, json).getOrThrow());
+		ByteBuf buf = Unpooled.buffer();
+		ModCodecs.FILM_ROLL_STREAM.encode(buf, roll);
+		assertEquals(roll, ModCodecs.FILM_ROLL_STREAM.decode(buf));
+		var unnamed = filmcamera.film.FilmRollContents.empty(FilmType.COLOR, 4).withFrame(ID);
+		JsonElement plain = ModCodecs.FILM_ROLL.encodeStart(JsonOps.INSTANCE, unnamed).getOrThrow();
+		assertFalse(plain.getAsJsonObject().has("photographers"), plain.toString());
+	}
+
+	@Test
 	void theDaySurvivesTheNetwork() {
 		for (PhotoData photo : new PhotoData[] {new PhotoData(ID, FilmType.COLOR, Optional.of(14)), new PhotoData(ID, FilmType.COLOR)}) {
 			ByteBuf buf = Unpooled.buffer();

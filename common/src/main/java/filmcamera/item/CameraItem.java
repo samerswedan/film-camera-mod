@@ -248,9 +248,14 @@ public class CameraItem extends Item {
 		};
 	}
 
-	/** Plays a loading sound to the player, as the bundle plays its own. */
+	/**
+	 * Plays a loading sound to the player, as the bundle plays its own. The Brownie's back door, a real recording, varies
+	 * its pitch only a little (±5 %), so it still sounds like the same camera; the bundle stand-ins vary as vanilla's do.
+	 */
 	static void play(Player player, SoundEvent sound) {
-		player.playSound(sound, 0.8F, 0.8F + player.level().getRandom().nextFloat() * 0.4F);
+		boolean recorded = sound == ModSounds.LOAD_FILM || sound == ModSounds.UNLOAD_FILM;
+		float spread = recorded ? 0.1F : 0.4F;
+		player.playSound(sound, 0.8F, 1.0F - spread / 2 + player.level().getRandom().nextFloat() * spread);
 	}
 
 	@Override
@@ -262,9 +267,8 @@ public class CameraItem extends Item {
 	@Override
 	@SuppressWarnings("deprecation")
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+		// The flash's on/off setting isn't listed: the viewfinder's lamp shows it.
 		flash(stack).ifPresent(flash -> {
-			builder.accept(Component.translatable("filmcamera.tooltip.flash_mode",
-				Component.translatable("filmcamera.flash_mode." + flash.mode().serializedName())).withStyle(ChatFormatting.GRAY));
 			if (FlashCharge.canTakeDust(flash.charges())) {
 				builder.accept(Component.translatable("filmcamera.tooltip.uses_glowstone").withStyle(ChatFormatting.GRAY));
 			}

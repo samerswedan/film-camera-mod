@@ -34,7 +34,7 @@ To take something out, right-click the camera with an empty cursor. A plain righ
 ### 2. Shoot
 
 - **Hold right-click** with the camera to raise it to your eye. Let go to lower it.
-- **Scroll** to change the focal length (18 to 55 mm). The focal length shows at the top left, and the shots left at the top right (16 per roll).
+- **Scroll** to change the focal length (18 to 55 mm). The focal length shows on the wooden barrel set in the bottom of the brass ring, and the shots left on the counter at the top right (16 per roll). With a flash fitted, its lamp and glowstone vial sit at the top left: the lamp glows when the flash is on, stays dark when it's off, and blinks red when it's out of charges.
 - **Left-click** to take a photo.
 
 There is no preview. You find out what you got when you develop the roll.
@@ -65,7 +65,7 @@ You need sulfur, and cinnabar for colour film. Both come from the **sulfur caves
 3. For colour film, also right-click the bath with **cinnabar**. It becomes a colour developer bath.
 4. Right-click the bath with the exposed roll. The roll comes out developed and the bath loses one level.
 
-Black & white film needs the black & white bath, and colour film needs the colour bath. To empty a bath, right-click it with an empty bucket: the developer is poured away and the bucket stays empty. Breaking a bath gives back the cauldron.
+Black & white film needs the black & white bath, and colour film needs the colour bath. A bath can't be topped up with more sulfur or cinnabar; once it runs out, start a new one. To empty a bath, right-click it with an empty bucket: the developer is poured away and the bucket stays empty. Breaking a bath gives back the cauldron.
 
 ### 4. Print
 
@@ -80,11 +80,11 @@ Right-click a **Darkroom Table**. It works like the cartography table. Put the d
 
 ### Found in chests
 
-Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, temples, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely.
+Strange Photographs sometimes turn up in the chests and barrels of mineshafts, shipwrecks, ocean ruins, buried treasure, temples, igloos, pillager outposts, woodland mansions, abandoned camps, monster dungeons, strongholds, ancient cities, Nether fortresses, bastions, ruined portals and End cities. They are yellowed, each worn its own way: stained, creased, foxed, often torn at a corner or nicked at the edges. Each has a day written on the back. Look closely.
 
 ### On a server
 
-The mod has to be installed on the server and on every player's game. Photos are stored on the server in `<world>/data/filmcamera/photos/`, up to `maxPhotoStorageMb` (1 GB by default): once the world's photos reach it, no new pictures are taken, players are told so, and the server log says why. The mod never deletes photos by itself, just as the game keeps every map it has made; admins can [clean up the ones nothing uses](#cleaning-up-photos). Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
+The mod has to be installed on the server and on every player's game. Each photo says who took it: its prints show "Taken by" and the player's name when hovered. Names are written on a server or in a world open to LAN, not in single player, where every photo is your own. Photos are stored on the server in `<world>/data/filmcamera/photos/`, up to `maxPhotoStorageMb` (1 GB by default): once the world's photos reach it, no new pictures are taken, players are told so, and the server log says why. The mod never deletes photos by itself, just as the game keeps every map it has made; admins can [clean up the ones nothing uses](#cleaning-up-photos). Players download each developed photo the first time they see it, so a wall of photos fills in over a few seconds. Undeveloped shots never leave the server. If a photo file is deleted, its prints show a blank card.
 
 ### Cleaning up photos
 
@@ -144,7 +144,7 @@ The settings in `config/filmcamera.json` on the server:
 
 ## Languages
 
-English, Spanish, French, Portuguese (Brazil and Portugal), German, Italian, Dutch, Polish, Russian, Ukrainian, Turkish, Japanese, Korean, and Chinese (simplified and traditional). Corrections from native speakers are welcome: each language is one file in `common/src/main/resources/assets/filmcamera/lang/`. The Spanish files (`es_*`), French files (`fr_*`) and German files (`de_*`) are nearly the same text, so a fix usually belongs in all of them. A new text in `en_us.json` has to be added to every file, or the unit tests fail.
+English, Spanish, French, Portuguese (Brazil and Portugal), German, Italian, Dutch, Polish, Russian, Ukrainian, Turkish, Japanese, Korean, and Chinese (simplified and traditional). Corrections from native speakers are welcome: each language is one file in `common/src/main/resources/assets/filmcamera/lang/`. The Spanish files (`es_*`), French files (`fr_*`) and German files (`de_*`) are nearly the same text, so a fix usually belongs in all of them. The British, Canadian, Australian and New Zealand English files (`en_gb`, `en_ca`, `en_au`, `en_nz`) are the US text with "colour" for "color"; keep them the same. A new text in `en_us.json` has to be added to every file, or the unit tests fail.
 
 ## Building
 
@@ -249,21 +249,21 @@ python tools/sounds/timer_and_no_film.py tools/sounds/clean common/src/main/reso
 
 ### Loading sounds
 
-Loading and unloading the camera have their own sounds. Until they're recorded on the Brownie, each one plays a vanilla bundle sound as a stand-in:
+Loading and unloading the camera are recordings of the Brownie's back door: it clacks shut as a roll goes in (`load_film1-4.ogg`) and snaps open as a roll comes out (`unload_film1-4.ogg`). Each close take is trimmed to start at the clack, without the fumbling before it, so the sound lands on the click. Both were processed like the shutter, levelled to the shutter's peak, and crushed to 8 bits. The flash sounds aren't recorded yet; each plays a vanilla bundle sound as a stand-in:
 
-| Sound event | Plays when | Stand-in |
+| Sound event | Plays when | Sound |
 |-------------|------------|----------|
-| `camera.load_film` | a roll goes in | bundle insert |
-| `camera.unload_film` | a roll comes out | bundle remove |
+| `camera.load_film` | a roll goes in | Brownie back door closing |
+| `camera.unload_film` | a roll comes out | Brownie back door opening |
 | `camera.attach_flash` | a flash goes on | bundle insert |
 | `camera.remove_flash` | a flash comes off | bundle remove |
 | `camera.charge_flash` | glowstone dust goes into a flash | bundle insert |
-| `camera.refuse` | the camera won't take what was clicked onto it | bundle full |
+| `camera.refuse` | the camera won't take what was clicked onto it | bundle insert fail |
 
 To use your own recordings, no code changes are needed:
 
 1. Record and export them as above (mono OGG Vorbis), and put them in `common/src/main/resources/assets/filmcamera/sounds/camera/`, for example `load_film1.ogg`.
-2. In `common/src/main/resources/assets/filmcamera/sounds.json`, replace the event's stand-in, `{"name": "minecraft:item.bundle.insert", "type": "event"}`, with your files, for example `{"name": "filmcamera:camera/load_film1", "volume": 0.6}`. List several takes to have the game pick one at random.
+2. In `common/src/main/resources/assets/filmcamera/sounds.json`, replace the event's sounds, such as the stand-in `{"name": "minecraft:item.bundle.insert", "type": "event"}`, with your files, for example `{"name": "filmcamera:camera/load_film1", "volume": 0.6}`. List several takes to have the game pick one at random.
 3. Rebuild with `./gradlew build`.
 
 ## Credits

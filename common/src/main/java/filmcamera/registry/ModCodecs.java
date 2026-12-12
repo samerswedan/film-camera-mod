@@ -34,26 +34,35 @@ public final class ModCodecs {
 	public static final Codec<FilmRollContents> FILM_ROLL = RecordCodecBuilder.create(i -> i.group(
 		FILM_TYPE.fieldOf("type").forGetter(FilmRollContents::type),
 		UUIDUtil.CODEC.listOf().fieldOf("frames").forGetter(FilmRollContents::frames),
-		Codec.INT.fieldOf("capacity").forGetter(FilmRollContents::capacity)
+		Codec.INT.fieldOf("capacity").forGetter(FilmRollContents::capacity),
+		// Left out when no frame has a name (single player), so those rolls save as they always did.
+		Codec.STRING.listOf().optionalFieldOf("photographers", java.util.List.of()).forGetter(r ->
+			r.photographers().stream().allMatch(String::isEmpty) ? java.util.List.of() : r.photographers())
 	).apply(i, FilmRollContents::new));
+
+	/** A player's name is at most 16 characters; this leaves room without accepting junk. */
+	private static final int MAX_NAME = 64;
 
 	public static final StreamCodec<ByteBuf, FilmRollContents> FILM_ROLL_STREAM = StreamCodec.composite(
 		FILM_TYPE_STREAM, FilmRollContents::type,
 		UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(FilmRollContents.MAX_FRAMES)), FilmRollContents::frames,
 		ByteBufCodecs.VAR_INT, FilmRollContents::capacity,
+		ByteBufCodecs.stringUtf8(MAX_NAME).apply(ByteBufCodecs.list(FilmRollContents.MAX_FRAMES)), FilmRollContents::photographers,
 		FilmRollContents::new
 	);
 
 	public static final Codec<PhotoData> PHOTO = RecordCodecBuilder.create(i -> i.group(
 		UUIDUtil.CODEC.fieldOf("id").forGetter(PhotoData::id),
 		FILM_TYPE.fieldOf("type").forGetter(PhotoData::type),
-		Codec.INT.optionalFieldOf("watched_day").forGetter(PhotoData::watchedDay)
+		Codec.INT.optionalFieldOf("watched_day").forGetter(PhotoData::watchedDay),
+		Codec.STRING.optionalFieldOf("photographer").forGetter(PhotoData::photographer)
 	).apply(i, PhotoData::new));
 
 	public static final StreamCodec<ByteBuf, PhotoData> PHOTO_STREAM = StreamCodec.composite(
 		UUIDUtil.STREAM_CODEC, PhotoData::id,
 		FILM_TYPE_STREAM, PhotoData::type,
 		ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), PhotoData::watchedDay,
+		ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(MAX_NAME)), PhotoData::photographer,
 		PhotoData::new
 	);
 

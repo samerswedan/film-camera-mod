@@ -112,7 +112,7 @@ public final class ShotCapture {
 			CameraInput.playLocal(client, CameraItem.shutterSound(camera));
 		}
 		Optional<AttachedFlash> flash = CameraItem.flash(camera);
-		if (tripod.isEmpty() && flash.isPresent() && flash.get().charges() == 0 && flash.get().wantsToFire()) {
+		if (flash.isPresent() && flash.get().charges() == 0 && flash.get().wantsToFire()) {
 			// The flash would have gone off: say why it didn't. The shot still goes ahead, without it.
 			client.gui.hud.setOverlayMessage(Component.translatable("filmcamera.flash.out_of_power"), false);
 		}

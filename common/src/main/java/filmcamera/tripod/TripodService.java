@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 import filmcamera.block.TripodBlockEntity;
 import filmcamera.film.FilmRollContents;
+import filmcamera.flash.AttachedFlash;
 import filmcamera.flash.ServerFlash;
 import filmcamera.item.CameraItem;
 import filmcamera.net.ModPayloads.TripodAimPayload;
@@ -61,6 +62,12 @@ public final class TripodService {
 			.ifPresent(tripod -> tripod.setAim(payload.yaw(), payload.pitch(), payload.focalMm())));
 		Platform.get().receive(TripodTimerPayload.TYPE, (payload, player) -> nearbyTripod(player, payload.pos()).ifPresent(tripod -> {
 			if (!tripod.timerRunning()) {
+				// No point counting down to a shot that can't be taken: say so now, not when the timer runs out.
+				Optional<FilmRollContents> film = CameraItem.loadedFilm(tripod.camera());
+				if (film.isEmpty() || film.get().isFull()) {
+					player.sendOverlayMessage(Component.translatable(film.isEmpty() ? "filmcamera.camera.no_film" : "filmcamera.camera.roll_full"));
+					return;
+				}
 				tripod.startTimer(player.getUUID());
 				player.sendOverlayMessage(Component.translatable("filmcamera.tripod.timer_started"));
 			}
@@ -183,8 +190,8 @@ public final class TripodService {
 	}
 
 	/**
-	 * The self-timer ran out: if the camera has room and the player who set it is close by, fire the flash (deciding
-	 * auto here) and ask their game to take the frame from the tripod.
+	 * The self-timer ran out: if the camera has room and the player who set it is close by, fire the flash if it is on
+	 * and ask their game to take the frame from the tripod.
 	 */
 	public static void timerDone(ServerLevel level, TripodBlockEntity tripod, UUID ownerId) {
 		MinecraftServer server = level.getServer();
@@ -205,6 +212,11 @@ public final class TripodService {
 		BlockPos pos = tripod.getBlockPos();
 		PERMITS.put(owner.getUUID(), new Permit(level.dimension(), pos, server.getTickCount() + PERMIT_TICKS));
 		java.util.List<BlockPos> light = ServerFlash.fireForTimer(level, tripod, owner);
+		Optional<AttachedFlash> flash = CameraItem.flash(tripod.camera());
+		if (flash.isPresent() && flash.get().wantsToFire() && flash.get().charges() == 0) {
+			// The flash would have gone off: say why it didn't. The shot still goes ahead, without it.
+			owner.sendOverlayMessage(Component.translatable("filmcamera.flash.out_of_power"));
+		}
 		// The shutter goes as the timer runs out, heard by everyone near the tripod: the sign the photo is being taken.
 		level.playSound(null, lens.x, lens.y, lens.z, CameraItem.shutterSound(tripod.camera()), SoundSource.BLOCKS, 1.0F, 1.0F);
 		if (!Platform.get().canSend(owner, TripodFirePayload.TYPE)) {

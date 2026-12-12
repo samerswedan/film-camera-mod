@@ -30,6 +30,24 @@ class FilmRollContentsTest {
 	}
 
 	@Test
+	void eachFrameKeepsWhoTookIt() {
+		var a = UUID.randomUUID();
+		var b = UUID.randomUUID();
+		var r = FilmRollContents.empty(FilmType.COLOR, 4).withFrame(a, "Alex").withFrame(b);
+		assertEquals(List.of("Alex", ""), r.photographers());
+		assertEquals(java.util.Optional.of("Alex"), r.photographer(0));
+		assertEquals(java.util.Optional.empty(), r.photographer(1));
+		assertEquals(java.util.Optional.empty(), r.photographer(2));
+	}
+
+	@Test
+	void namesAlwaysMatchTheFrames() {
+		var frames = List.of(UUID.randomUUID(), UUID.randomUUID());
+		assertEquals(List.of("", ""), new FilmRollContents(FilmType.COLOR, frames, 16).photographers(), "an old roll");
+		assertEquals(List.of("A", "B"), new FilmRollContents(FilmType.COLOR, frames, 16, List.of("A", "B", "C")).photographers());
+	}
+
+	@Test
 	void fullRollRejectsFrame() {
 		var r = FilmRollContents.empty(FilmType.COLOR, 1).withFrame(UUID.randomUUID());
 		assertTrue(r.isFull());

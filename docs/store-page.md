@@ -49,7 +49,7 @@ A film camera for Minecraft. Load a roll, take your shots, then develop and prin
 - Every new print develops in from blank paper the first time someone holds it
 - **Strange Photographs** turn up in old chests. Look closely
 - Shutter and film-advance sounds recorded from a real camera
-- Works on **multiplayer servers**: photos are stored on the server and everyone sees the same ones
+- Works on **multiplayer servers**: photos are stored on the server, everyone sees the same ones, and each print says who took it
 - Translated into Spanish, French, Portuguese, German, Italian, Dutch, Polish, Russian, Ukrainian, Turkish, Japanese, Korean and Chinese
 
 <!-- Image: the darkroom table screen with its film strip -->
@@ -136,8 +136,6 @@ What the mod sends from your game to the server besides the photos you take, and
 - **Players** can turn it off: set `allowWatchedPictures` to `false` in `config/filmcamera-client.json`.
 - **Server owners** can turn it off for everyone: set `watchedPhotos` to `false` in `config/filmcamera.json`.
 
-With a shader pack, soft clouds may also be slightly grainy in the pictures themselves.
-
 More settings in `config/filmcamera.json`:
 
 | Key | Default | Meaning |
@@ -169,8 +167,8 @@ Inspired by [Exposure](https://github.com/mortuusars/Exposure) by mortuusars.
 > - Save photos to your computer as picture files
 > - Albums on lecterns and in chiseled bookshelves
 > - Strange Photographs found in structure chests
-> - Multiplayer: photos stored on the server and shared with every player, with a disk limit and cleanup commands for server owners
-> - 14 translations besides English
+> - Multiplayer: photos stored on the server and shared with every player, each print naming who took it, with a disk limit and cleanup commands for server owners
+> - Translated into 13 languages besides English
 > - Fabric and NeoForge versions
 
 ## Screenshots to take

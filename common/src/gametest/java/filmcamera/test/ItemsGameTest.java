@@ -67,7 +67,7 @@ public class ItemsGameTest {
 			ItemStack roll = new ItemStack(exposed);
 			FilmType type = ((FilmRollItem) exposed).type();
 			roll.set(ModComponents.FILM_ROLL, new FilmRollContents(type, List.of(UUID.randomUUID()), 16));
-			helper.assertValueEqual(tooltipKeys(roll), List.of("filmcamera.film_type." + type.serializedName(), "filmcamera.tooltip.frames"),
+			helper.assertValueEqual(tooltipKeys(roll), List.of("filmcamera.tooltip.frames"),
 				"exposed " + type.serializedName() + " film");
 		}
 		helper.succeed();
@@ -76,9 +76,9 @@ public class ItemsGameTest {
 	@ModGameTest
 	public void cameraTooltipLines(GameTestHelper helper) {
 		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(12, FlashMode.ON)),
-			List.of("filmcamera.tooltip.flash_mode", "filmcamera.tooltip.uses_glowstone"), "flash with room");
+			List.of("filmcamera.tooltip.uses_glowstone"), "flash with room");
 		helper.assertValueEqual(tooltipKeys(FlashGameTest.cameraWithFlash(30, FlashMode.ON)),
-			List.of("filmcamera.tooltip.flash_mode"), "full flash");
+			List.of(), "full flash");
 		ItemStack started = FlashGameTest.cameraWithStartedRoll(2);
 		helper.assertValueEqual(tooltipKeys(started), List.of(), "started roll, nothing highlighted");
 		CameraItem.setHighlight(started, Optional.of(CameraSlot.FILM));

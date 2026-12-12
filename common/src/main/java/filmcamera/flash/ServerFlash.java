@@ -74,7 +74,7 @@ public final class ServerFlash {
 
 	/**
 	 * Fires the flash of the camera a player is about to shoot with, if it has a flash with charge and film with room.
-	 * The client has already decided the flash should fire (its mode and the light); this checks it can.
+	 * The client asks only when the flash is on; this checks it can still fire.
 	 *
 	 * @return where the lights went, the one at the camera first, or none if the flash didn't fire
 	 */
