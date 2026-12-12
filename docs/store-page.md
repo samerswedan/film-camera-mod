@@ -89,7 +89,7 @@ Put the developed roll and some paper in a darkroom table. Click a frame on the 
 
 Now and then you'll find an old photograph in a structure chest, yellowed and worn, with a day written on the back. Look at who's in it.
 
-**How they're made.** Every 20 to 40 minutes of play, the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and later turns up in a chest. It shows whatever your game draws at that moment, including other players nearby. Drawing it renders the world a second time in one frame, which can show as a brief hitch on a slower computer. Nothing is taken while a menu is open, the game is paused or a shader pack is on.
+**How they're made.** Every 20 to 40 minutes of play, the server asks each player's game to draw one extra frame of the world, unseen, from a spot near the player and aimed at them, and send it to the server. That picture is aged and later turns up in a chest. It shows whatever your game draws at that moment, including other players nearby. Drawing it renders the world a second time in one frame, which can show as a brief hitch on a slower computer. With a shader pack on it takes a few extra draws, so the hitch is longer, and soft clouds can look grainy for a moment afterwards. Nothing is taken while a menu is open or the game is paused.
 
 - **Players** can turn it off: set `allowWatchedPictures` to `false` in `config/filmcamera-client.json`.
 - **Server owners** can turn it off for everyone: set `watchedPhotos` to `false` in `config/filmcamera.json`.
@@ -124,7 +124,7 @@ The developing ingredients come from the item tags `filmcamera:developer_sulfur`
 
 ### Compatibility
 
-Shader packs (Iris, Oculus) draw the world their own way, so no Strange Photographs are taken while one is on, and self-timer photos may not come out right. Other rendering mods such as Sodium haven't been tested yet.
+Shader packs work on Fabric with Iris and Sodium, on both OpenGL and Vulkan, tested with Complementary (Reimagined and Unbound), BSL, Bliss, MakeUp Ultra Fast, Mellow, Solas, Photon and AstraLex. Soft clouds may be slightly grainy in self-timer photos and Strange Photographs. Other packs, and shaders on NeoForge, haven't been tested yet.
 
 ### Credits
 

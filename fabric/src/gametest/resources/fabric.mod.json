@@ -25,7 +25,8 @@
       "filmcamera.test.client.CameraTooltipClientGameTest",
       "filmcamera.test.client.WatchedPrintsClientGameTest",
       "filmcamera.test.client.WatchedCaptureClientGameTest",
-      "filmcamera.test.client.WatchedShotClientGameTest"
+      "filmcamera.test.client.WatchedShotClientGameTest",
+      "filmcamera.test.client.ShaderPackClientGameTest"
     ]
   }
 }

@@ -6,8 +6,8 @@ import filmcamera.FilmCamera;
 
 /**
  * Whether a shader pack is in use, through Iris's public API (Oculus, its NeoForge port, has the same one), looked up by
- * name so neither is needed to build or run. Shader packs draw the world through their own pipeline, which the mod's
- * hidden second view (a watched picture, a self-timer frame) doesn't go through, so those pictures could come out wrong.
+ * name so neither is needed to build or run. Shader packs compare each frame with the one before (motion blur,
+ * anti-aliasing), so a hidden picture needs extra draws with one on: see ShotCapture.renderHidden.
  */
 public final class ShaderPacks {
 	private static final String API = "net.irisshaders.iris.api.v0.IrisApi";

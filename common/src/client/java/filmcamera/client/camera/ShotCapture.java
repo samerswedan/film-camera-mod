@@ -16,8 +16,9 @@ import net.minecraft.world.phys.Vec3;
 
 import filmcamera.registry.ModSounds;
 import filmcamera.FilmCamera;
+import filmcamera.client.compat.ShaderPacks;
 import filmcamera.client.platform.ClientPlatform;
-import filmcamera.client.tripod.TimerTarget;
+import filmcamera.client.tripod.ShownFrame;
 import filmcamera.client.tripod.TripodView;
 import filmcamera.client.watched.WatchedCapture;
 import filmcamera.film.FilmRollContents;
@@ -169,29 +170,39 @@ public final class ShotCapture {
 	/**
 	 * Draws one frame of the world from {@code pos}, looking this way through a lens of {@code focalMm}, with the
 	 * player's own body drawn, and hands it to {@code done} (which needn't close it). Called inside the normal frame once
-	 * the player's own view is drawn: the world is drawn again into an off-screen frame buffer ({@link TimerTarget}) the
-	 * player never sees and read back, then the camera and the snapshot of what to draw are put back to the player's view
-	 * for the rest of the frame (the HUD, post effects). Like vanilla's panorama screenshots, which draw several views in
-	 * one frame.
+	 * the player's own view is drawn: that view is set aside ({@link ShownFrame}), the world is drawn again over it and read
+	 * back, then the player's view, the camera and the snapshot of what to draw are put back for the rest of the frame (the
+	 * HUD, post effects), so the picture never reaches the screen. Like vanilla's panorama screenshots, which draw several
+	 * views in one frame.
+	 *
+	 * <p>A shader pack's motion blur smears the picture along the way from the last view drawn to this one. So with a pack
+	 * on, the picture's view is drawn twice and the second kept, and the player's view is drawn once more, unseen, so their
+	 * next frame isn't smeared either.
 	 */
 	public static void renderHidden(Minecraft client, Vec3 pos, float yaw, float pitch, int focalMm, Consumer<NativeImage> done) {
 		var renderer = client.gameRenderer;
 		boolean outline = ((filmcamera.mixin.client.BlockOutlineAccessor) renderer).filmcamera$renderBlockOutline();
+		var main = renderer.mainRenderTarget();
+		boolean shaderPack = ShaderPacks.inUse();
+		try {
+			ShownFrame.save(main);
+		} catch (RuntimeException e) {
+			// without a copy to put back, the picture would reach the screen
+			FilmCamera.LOGGER.warn("Couldn't take a hidden frame", e);
+			return;
+		}
 		TripodView.beginCapture(pos, yaw, pitch, focalMm);
 		try {
 			// The block the player is looking at is theirs alone: its outline isn't drawn into the picture.
 			renderer.setRenderBlockOutline(false);
-			renderer.update(client.getDeltaTracker());
-			renderer.extract(client.getDeltaTracker(), true);
-			updateGlobalSettings(renderer);
-			var target = TimerTarget.begin(renderer.mainRenderTarget());
-			com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
-				.clearColorAndDepthTextures(target.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), target.getDepthTexture(), 0.0);
+			if (shaderPack) {
+				drawView(client, main);
+			}
+			drawView(client, main);
 			if (((filmcamera.mixin.client.BlockOutlineAccessor) renderer).filmcamera$shouldRenderBlockOutline()) {
 				hiddenFramesWithOutlineForTests++;
 			}
-			renderer.renderLevel();
-			Screenshot.takeScreenshot(target, image -> {
+			Screenshot.takeScreenshot(main, image -> {
 				try (image) {
 					done.accept(image);
 				} catch (RuntimeException e) {
@@ -201,17 +212,35 @@ public final class ShotCapture {
 		} catch (RuntimeException e) {
 			FilmCamera.LOGGER.warn("Couldn't take a hidden frame", e);
 		} finally {
-			TimerTarget.end();
 			TripodView.endCapture();
 			renderer.setRenderBlockOutline(outline);
 			try {
-				renderer.update(client.getDeltaTracker());
-				renderer.extract(client.getDeltaTracker(), true);
-				updateGlobalSettings(renderer);
+				if (shaderPack) {
+					drawView(client, main);
+				}
+				prepareView(client);
 			} catch (RuntimeException e) {
 				FilmCamera.LOGGER.warn("Couldn't restore the view after a hidden frame", e);
+			} finally {
+				ShownFrame.restore(main);
 			}
 		}
+	}
+
+	/** Draws the world into {@code main} as the camera now stands, over whatever was there. */
+	private static void drawView(Minecraft client, com.mojang.blaze3d.pipeline.RenderTarget main) {
+		prepareView(client);
+		com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder()
+			.clearColorAndDepthTextures(main.getColorTexture(), new org.joml.Vector4f(0, 0, 0, 1), main.getDepthTexture(), 0.0);
+		client.gameRenderer.renderLevel();
+	}
+
+	/** Places the camera and takes a new snapshot of what to draw: each draw uses the snapshot's entities up. */
+	private static void prepareView(Minecraft client) {
+		var renderer = client.gameRenderer;
+		renderer.update(client.getDeltaTracker());
+		renderer.extract(client.getDeltaTracker(), true);
+		updateGlobalSettings(renderer);
 	}
 
 	/**

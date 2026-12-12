@@ -79,4 +79,16 @@ tasks.named("runClientGameTest") {
 	if (only.isPresent()) {
 		systemProperty "filmcamera.clientTests", only.get()
 	}
+	// -PshaderPack=<folder or zip in fabric/run/shaderpacks> also loads the mods in fabric/run/mods (Iris and Sodium) and
+	// runs ShaderPackClientGameTest with that pack. Neither is in the repository.
+	def pack = providers.gradleProperty("shaderPack")
+	if (pack.isPresent()) {
+		systemProperty "fabric.addMods", file("run/mods").absolutePath
+		systemProperty "filmcamera.shaderPack", file("run/shaderpacks/${pack.get()}").absolutePath
+	}
+	// -PgraphicsBackend=vulkan (or opengl) runs them on that renderer instead of the game's default.
+	def backend = providers.gradleProperty("graphicsBackend")
+	if (backend.isPresent()) {
+		args "--graphicsBackend", backend.get()
+	}
 }
