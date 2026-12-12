@@ -9,12 +9,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import filmcamera.film.FilmLook;
 
 /**
- * Develops frames on one background thread, so a full roll (about half a second of image processing)
- * never stalls the server tick. While a frame is being developed, {@link #isDeveloping} says so, letting
+ * Saves new shots and develops frames on one background thread, so neither a shot (about half a tick of decoding and
+ * encoding) nor a full roll (about half a second of image processing) ever stalls the server tick. The work is done in the
+ * order it was asked for, so a shot is always saved before it is developed. While a frame is being developed, {@link #isDeveloping} says so, letting
  * photo requests wait for it instead of being told the photo is missing. Pure Java: no Minecraft imports.
  */
 public final class PhotoDeveloper implements AutoCloseable {
@@ -24,6 +27,22 @@ public final class PhotoDeveloper implements AutoCloseable {
 		return thread;
 	});
 	private final Set<UUID> developing = ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Queues a new shot to be saved undeveloped, and returns at once.
+	 *
+	 * @param pixels makes its pixels, on the developer thread
+	 * @param onFailure told why, on the developer thread, if it couldn't be read or saved
+	 */
+	public CompletableFuture<Void> save(PhotoStore store, UUID frame, Supplier<int[]> pixels, Consumer<RuntimeException> onFailure) {
+		return CompletableFuture.runAsync(() -> {
+			try {
+				store.saveRaw(frame, pixels.get());
+			} catch (RuntimeException e) {
+				onFailure.accept(e);
+			}
+		}, executor);
+	}
 
 	/**
 	 * Queues the frames for developing and returns at once.
@@ -52,7 +71,7 @@ public final class PhotoDeveloper implements AutoCloseable {
 		}, executor);
 	}
 
-	/** Blocks until everything queued so far has been developed. */
+	/** Blocks until everything queued so far has been saved and developed. */
 	public void awaitIdle() {
 		CompletableFuture.runAsync(() -> { }, executor).join();
 	}

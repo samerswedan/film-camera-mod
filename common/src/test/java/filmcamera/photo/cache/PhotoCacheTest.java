@@ -101,6 +101,31 @@ class PhotoCacheTest {
 		assertTrue(c.shouldRequest(id), "a request with no answer is asked again");
 	}
 
+	/** The server answers only so many at once, so the rest wait here and are asked for as soon as one is answered. */
+	@Test
+	void asksForOnlyAsManyAsTheServerTakes() {
+		AtomicLong now = new AtomicLong(1_000);
+		PhotoCache c = new PhotoCache(now::get);
+		UUID[] wall = new UUID[PhotoCache.MAX_WAITING + 2];
+		for (int i = 0; i < wall.length; i++) {
+			wall[i] = UUID.randomUUID();
+			assertEquals(i < PhotoCache.MAX_WAITING, c.shouldRequest(wall[i]), "photo " + i);
+		}
+		UUID next = wall[PhotoCache.MAX_WAITING];
+		UUID last = wall[PhotoCache.MAX_WAITING + 1];
+		assertEquals(State.NONE, c.state(next), "not asked for yet");
+		byte[] png = png(10);
+		c.onChunk(wall[0], 0, 1, png.length, png);
+		assertTrue(c.shouldRequest(next), "one arrived, so the next is asked for at once");
+		assertFalse(c.shouldRequest(last));
+		c.onMissing(wall[1]);
+		assertTrue(c.shouldRequest(last), "a missing one makes room too");
+		UUID another = UUID.randomUUID();
+		assertFalse(c.shouldRequest(another));
+		now.addAndGet(PhotoCache.RETRY_MILLIS);
+		assertTrue(c.shouldRequest(another), "requests nobody answered don't hold the others up for good");
+	}
+
 	@Test
 	void readyPhotoKeepsItsBytes() {
 		PhotoCache c = new PhotoCache();

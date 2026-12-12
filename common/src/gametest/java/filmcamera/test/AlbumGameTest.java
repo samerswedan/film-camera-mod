@@ -126,6 +126,22 @@ public class AlbumGameTest {
 		helper.succeed();
 	}
 
+	/** As with a book: a player who can't build may read a lectern's album but not take it. */
+	@ModGameTest
+	public void adventurePlayerCantTakeTheAlbum(GameTestHelper helper) {
+		ServerPlayer player = survivalPlayer(helper);
+		helper.setBlock(POS, Blocks.LECTERN);
+		useOnLectern(helper, player, albumWith(UUID.randomUUID()));
+
+		player.setGameMode(GameType.ADVENTURE);
+		player.setShiftKeyDown(true);
+		useOnLectern(helper, player, ItemStack.EMPTY);
+
+		helper.assertBlockProperty(POS, LecternBlock.HAS_BOOK, true);
+		helper.assertFalse(player.getInventory().contains(stack -> stack.is(ModItems.ALBUM)), "the album stays on the lectern");
+		helper.succeed();
+	}
+
 	@ModGameTest
 	public void addPayloadMovesPhotoIntoAlbum(GameTestHelper helper) {
 		ServerPlayer player = survivalPlayer(helper);

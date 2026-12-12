@@ -63,8 +63,11 @@ public final class ShotService {
 		return Begin.STARTED;
 	}
 
-	/** Adds one chunk. Returns the decoded 256x256 pixels once the upload is complete and valid. */
-	public synchronized Optional<int[]> chunk(UUID player, UUID shotId, int index, byte[] data) {
+	/**
+	 * Adds one chunk. Returns the uploaded PNG once it is complete, if its header is a photo's. It isn't decoded here:
+	 * that takes a good part of a tick, so it is done in the background (see PhotoDeveloper.save).
+	 */
+	public synchronized Optional<byte[]> chunk(UUID player, UUID shotId, int index, byte[] data) {
 		Pending p = pending.get(player);
 		if (p == null || !p.shotId().equals(shotId)) {
 			return Optional.empty();
@@ -80,11 +83,7 @@ public final class ShotService {
 			return Optional.empty();
 		}
 		pending.remove(player);
-		try {
-			return Optional.of(PhotoImages.decodePng(p.assembler().result()));
-		} catch (IllegalArgumentException e) {
-			return Optional.empty();
-		}
+		return Optional.of(p.assembler().result()).filter(PhotoImages::looksLikePhoto);
 	}
 
 	/** Drops uploads that stalled. */

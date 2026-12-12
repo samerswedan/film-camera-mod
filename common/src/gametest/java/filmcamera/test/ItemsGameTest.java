@@ -35,6 +35,30 @@ import filmcamera.registry.ModComponents;
 import filmcamera.registry.ModItems;
 
 public class ItemsGameTest {
+	/** Every recipe of the mod's is learned by playing, so it shows in the recipe book before it has been crafted. */
+	@ModGameTest
+	public void everyRecipeCanBeLearned(GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		var learned = new java.util.HashSet<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>>();
+		server.getAdvancements().getAllAdvancements().forEach(a -> learned.addAll(a.value().rewards().recipes()));
+		int recipes = 0;
+		for (var recipe : server.getRecipeManager().getRecipes()) {
+			if (recipe.id().identifier().getNamespace().equals(FilmCamera.MOD_ID)) {
+				recipes++;
+				helper.assertTrue(learned.contains(recipe.id()), "nothing teaches " + recipe.id().identifier());
+			}
+		}
+		helper.assertTrue(recipes >= 7, "the mod's recipes are loaded: " + recipes);
+
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ItemStack camera = new ItemStack(ModItems.CAMERA);
+		player.getInventory().setItem(3, camera);
+		net.minecraft.advancements.triggers.CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), camera);
+		helper.assertTrue(player.getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, FilmCamera.id("bw_film_roll"))),
+			"a camera teaches how to make film");
+		helper.succeed();
+	}
+
 	/** Tooltips say what state an item is in, never how to use it: the translation keys of each line. */
 	@ModGameTest
 	public void tooltipsShowStateNotInstructions(GameTestHelper helper) {

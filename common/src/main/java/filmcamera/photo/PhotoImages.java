@@ -6,6 +6,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.Iterator;
 
 import javax.imageio.ImageIO;
@@ -17,6 +19,20 @@ public final class PhotoImages {
 	public static final int SIZE = 256;
 
 	private PhotoImages() {
+	}
+
+	private static final byte[] PNG_START = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+
+	/**
+	 * Whether the bytes start as a 256x256 PNG does. A quick look at the header, for turning away anything else at once:
+	 * whether the rest can be read shows only when it is decoded.
+	 */
+	public static boolean looksLikePhoto(byte[] png) {
+		if (png.length < PNG_START.length + 8 || !Arrays.equals(png, 0, PNG_START.length, PNG_START, 0, PNG_START.length)) {
+			return false;
+		}
+		ByteBuffer size = ByteBuffer.wrap(png, PNG_START.length, 8);
+		return size.getInt() == SIZE && size.getInt() == SIZE;
 	}
 
 	/**

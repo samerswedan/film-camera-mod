@@ -50,6 +50,8 @@ public final class ShotCapture {
 	}
 
 	private static TimerShot pendingTimerShot;
+	/** A self-timer that ran out while another shot was being taken: its frame is taken straight after. */
+	private static TripodFirePayload waitingTimer;
 
 	/**
 	 * How many frames meant for the screen were drawn from a hidden pose (a self-timer's or a watched picture's). Must
@@ -70,6 +72,7 @@ public final class ShotCapture {
 			client.gui.hud.setOverlayMessage(Component.translatable(
 				payload.storageFull() ? "filmcamera.shot.storage_full" : "filmcamera.shot.not_ready"), false);
 		});
+		ClientPlatform.get().onDisconnect(() -> waitingTimer = null);
 		WatchedCapture.register();
 	}
 
@@ -110,11 +113,16 @@ public final class ShotCapture {
 		}
 	}
 
-	/** The server says a self-timer ran out: take one frame from that tripod, once its flash (if any) shows. */
+	/**
+	 * The server says a self-timer ran out: take one frame from that tripod, once its flash (if any) shows. If another
+	 * shot is being taken just then, the timer's follows it.
+	 */
 	private static void timerShot(TripodFirePayload payload) {
 		if (isCapturing()) {
+			waitingTimer = payload;
 			return;
 		}
+		waitingTimer = null;
 		FlashShot.awaitLight(payload.lights(), lit ->
 			pendingTimerShot = new TimerShot(payload.pos(), payload.yaw(), payload.pitch(), payload.focalMm(), lit));
 	}
@@ -129,6 +137,9 @@ public final class ShotCapture {
 	public static void onWorldRendered(Minecraft client) {
 		if (TripodView.isCapturing()) {
 			hiddenFramesShownForTests++;
+		}
+		if (waitingTimer != null && !isCapturing()) {
+			timerShot(waitingTimer);
 		}
 		TimerShot timerShot = pendingTimerShot;
 		if (timerShot != null) {
@@ -148,7 +159,7 @@ public final class ShotCapture {
 		try {
 			Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
 				try (image) {
-					upload(image, tripod);
+					upload(image, tripod, false);
 				} catch (RuntimeException e) {
 					FilmCamera.LOGGER.warn("Couldn't process a shot", e);
 				}
@@ -164,7 +175,7 @@ public final class ShotCapture {
 	/** Takes a self-timer's frame from its tripod, as {@link #renderHidden} draws it, and uploads it for that tripod. */
 	private static void takeTimerShot(Minecraft client, TimerShot shot) {
 		Optional<BlockPos> tripod = Optional.of(shot.pos());
-		renderHidden(client, TripodView.lensPosition(shot.pos()), shot.yaw(), shot.pitch(), shot.focalMm(), image -> upload(image, tripod));
+		renderHidden(client, TripodView.lensPosition(shot.pos()), shot.yaw(), shot.pitch(), shot.focalMm(), image -> upload(image, tripod, true));
 	}
 
 	/**
@@ -260,14 +271,16 @@ public final class ShotCapture {
 			state.optionsRenderState.textureFiltering == net.minecraft.client.TextureFilteringMethod.RGSS);
 	}
 
-	private static void upload(NativeImage frame, Optional<BlockPos> tripod) {
+	private static void upload(NativeImage frame, Optional<BlockPos> tripod, boolean timer) {
 		byte[] png = PhotoImages.encodePng(toPhotoPixels(frame));
 		if (!ClientPlatform.get().canSend(ShotBeginPayload.TYPE)) {
 			return;
 		}
 		UUID shotId = UUID.randomUUID();
-		// The server times the cooldown from when this arrives: run the camera's from now too.
-		CameraInput.STATE.uploadSent(System.currentTimeMillis());
+		if (!timer) {
+			// The server times the cooldown from when this arrives: run the camera's from now too. A self-timer's shot has none.
+			CameraInput.STATE.uploadSent(System.currentTimeMillis());
+		}
 		sendChunks(png, (chunks, bytes) -> new ShotBeginPayload(shotId, chunks, bytes, tripod),
 			(index, data) -> new ShotChunkPayload(shotId, index, data));
 	}

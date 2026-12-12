@@ -21,6 +21,7 @@
       "filmcamera.test.client.LensClientGameTest",
       "filmcamera.test.client.LeavingWorldClientGameTest",
       "filmcamera.test.client.FlashAndTripodClientGameTest",
+      "filmcamera.test.client.SelfTimerClientGameTest",
       "filmcamera.test.client.TripodMultiplayerClientGameTest",
       "filmcamera.test.client.CameraTooltipClientGameTest",
       "filmcamera.test.client.WatchedPrintsClientGameTest",

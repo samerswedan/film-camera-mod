@@ -15,6 +15,8 @@ A server and its players all use the same loader.
 
 ### 1. Make a camera and film
 
+The recipe book shows the camera once you have a spyglass, the film, darkroom table, flash and tripod once you have a camera, and the album once you have a photo.
+
 | Item | Recipe |
 |---|---|
 | Film Camera | Planks, gold ingot, planks on top; planks, spyglass, planks in the middle; three planks at the bottom (any kind of planks) |
